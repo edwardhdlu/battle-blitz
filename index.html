@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Battle Blitz</title>
+<style>
+@font-face{font-family:Jersey;src:url(jersey.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#090c16;color:#fff4cf;font-family:Jersey,monospace;display:grid;place-items:center;height:100dvh;user-select:none;-webkit-user-select:none}
+main{width:min(100vw,56dvh,520px);height:min(100dvh,209vw,1000px);background:#141628;padding:0 0 max(2dvh,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:min(5vw,2.8dvh,26px);container-type:inline-size;touch-action:none}
+.row,nav{display:flex;align-items:center;justify-content:space-between}
+section,nav{margin:0 4cqw}
+#stage{color:#afaac9;font-size:4.5cqw;margin-left:2cqw}
+.row{font-size:5.4cqw;line-height:1.2}
+.track{height:3.2cqw;background:#353851;box-shadow:0 0 0 2px #080b15;margin:.8cqw 0;display:flex;gap:1cqw}
+.track i{flex:1;background:#39384f}
+#arena{position:relative;flex:1;min-height:0}
+#bossHud{position:absolute;inset:max(4cqw,env(safe-area-inset-top)) 0 auto;text-shadow:0 2px 1px #080915,0 0 4px #080915}
+#boss{display:block;background:transparent}#boss i{display:block;height:100%;background:#de445a;border-top:.8cqw solid #ff9383;transition:width .09s}
+#hp{gap:.5cqw}#hp .on{background:#4eb6bd;border-top:.8cqw solid #94fff1}
+#stamina .on::before{content:"";display:block;width:var(--fill);height:100%;box-sizing:border-box;background:#f19737;border-top:.8cqw solid #ffe289}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:6cqw}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;border-bottom:2px solid #353951}
+#hint{flex:0 0 1.1em;min-height:1.1em;text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}
+nav{gap:2.5cqw}
+button{font:5.7cqw Jersey;flex:1;display:grid;place-items:center;gap:1.2cqw;padding:2.5cqw 0;cursor:pointer;color:#fff7de;background:var(--bg);border:2px solid var(--rim);border-radius:1.7cqw;box-shadow:0 1.3cqw #080915,inset 0 -1cqw #0003;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active,button.down{transform:translateY(1cqw);filter:brightness(1.4)}
+button.cooling{filter:brightness(.65)}button:disabled{filter:grayscale(1);opacity:.52}
+svg{height:9cqw;width:10cqw;fill:var(--rim);shape-rendering:crispEdges}
+kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
+@media(pointer:fine){kbd{display:inline}}
+#attack{--bg:#693545;--rim:#ff9974}#block{--bg:#214764;--rim:#86e5fa}#jump{--bg:#383464;--rim:#c6b8ff}
+</style>
+<main>
+<div id="arena">
+<section id="bossHud"><div class="row"><span>OGRE BRUTE<span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i></div></section>
+<canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump twice. Jump over red attacks."></canvas>
+</div>
+<section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
+<p id="hint" aria-live="polite">Tap Attack to begin</p>
+<nav>
+<button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span>ATTACK <kbd>J</kbd></span></button>
+<button id="block" data-key="k"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><span>BLOCK <kbd>K</kbd></span></button>
+<button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
+</nav>
+</main>
+<script src="art.js?v=dust70"></script><script src="game.js?v=dust70"></script>
+</html>
