@@ -423,7 +423,7 @@ const fallenFace=face.slice()
 fallenFace[6]='.XGTGGGXGXGGGGGXGXGGTGTX.'
 fallenFace[7]='..XKTTGGXGGTTGGGXGTTKKX..'
 fallenFace[8]='...XXTGXGXGGGGGXGXTTXX...'
-const ogreFist=[
+const steelGlove=[
  '..XXXXXXX..',
  '.XBBBSBBSX.',
  'XSSSSSSSSMX',
@@ -497,7 +497,7 @@ function ogrePose(o,impact,dir,moveHit){
  // The ogre faces us. Its left glove starts on screen right.
  const hand=index===0?-1:1
  const dt=index<0?1:o.clock-comboTimes[index]
- const drive=heavy?.15:.12
+ const drive=index===0?.19:heavy?.15:.12
  const jab=ease((dt+drive)/drive)*(1-ease((dt-.035)/.185))
  const load=punchWindups[index]||.36
  const pull=ease((dt+load)/(index===0?.4:heavy?.38:load-drive))*(1-ease((dt+drive)/drive))
@@ -539,13 +539,12 @@ function ogrePose(o,impact,dir,moveHit){
     for(let axis=0;axis<2;axis++)rest[axis]=mix(rest[axis],target[axis],1-follow)
    }
   }else if(front){
-   // Keep the near shoulder outside the cheek. The fist leads the
-   // extension while the bent elbow follows underneath it.
-   const turn=lead?0:ease(jab*1.65)
-   const shoulderX=15-3*wind-14*turn
-   project(root,shoulderX,h+1+wind,17,24)
-   project(elbow,shoulderX-1-wind,h-9+wind,24,16)
-   project(fist,shoulderX+3,h+1+2*wind+turn,33,12)
+   // Turn the right shoulder away and keep the glove beside the jaw
+   // while the left hand travels across the body below it.
+   const turn=lead?0:ease((jab-.18)/.65)
+   project(root,15-3*wind-26*turn,h+1+wind,17,24)
+   project(elbow,14-4*wind-29*turn,h-9+wind+3*turn,24,16)
+   project(fist,18-3*wind-24*turn,h+1+2*wind+3*turn,33,12)
    const arc=4*swing*(1-swing)*guard
    fist[0]+=3*arc
    fist[1]+=2*arc
@@ -556,8 +555,9 @@ function ogrePose(o,impact,dir,moveHit){
    if(lead){
     const pass=4*jab*(1-jab)*guard
     fist[0]+=8*pass
-    fist[1]-=8*pass
+    fist[1]-=20*pass*(1-jab)
     elbow[0]+=3*pass
+    elbow[1]-=4*pass
    }
   }
   // The chest rises on the inhale while the guard stays steady.
@@ -757,7 +757,7 @@ function drawOgre(o,impact,dir,moveHit){
   bracer(elbow,along(.33))
   c.save();c.translate(round(x),-round(y))
   if(y<elbow[1]-3)c.scale(1,-1)
-  sprite(-5,-4,ogreFist,skin)
+  sprite(-5,-4,steelGlove,skin)
   c.restore()
   // A short glint on the cocked fist marks the release of the first jab.
   if(lead&&comboTimes.length&&!reduced.matches){

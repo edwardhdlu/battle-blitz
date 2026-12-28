@@ -39,7 +39,8 @@ const ui=id=>document.getElementById(id)
 let ogre,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
 let shakeAge=1,shakeStrength=0,slamAge=1
 let impactAge=1,moveHit=0,state='ready',message='',messageTime=0,viewHeight
-const deathDuration=1.05
+const deathDuration=1.05,victoryPause=.35
+function resultReady(){return deathAge>=deathDuration+(ogre.hp?0:victoryPause)}
 let deathAge=0,rageAge=Infinity
 function finished(){return !player.hp||!ogre.hp}
 function beep(freq,end,len,vol=.075,type='triangle'){
@@ -153,7 +154,7 @@ function sparks(x,y){
 }
 function press(key,source){
  unlock()
- if(finished()){if(deathAge>=deathDuration)reset();return}
+ if(finished()){if(resultReady())reset();return}
  if(state==='paused'){state='play';return}
  if(state==='ready'){if(key!=='j')return;player.x=startX;player.gait=0;ogre.clock=0;chooseAttack();state='play';return}
  const u=player
@@ -501,7 +502,7 @@ function draw(){
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
   label('Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
- }else if(finished()&&deathAge<deathDuration){
+ }else if(finished()&&!resultReady()){
   hint=''
  }else if(finished()||state==='paused'){
   box(0,0,worldWidth,viewHeight,'#090c1bab')
