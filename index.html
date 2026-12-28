@@ -16,7 +16,7 @@ section,nav{margin:0 4cqw}
 #arena{position:relative;flex:1;min-height:0}
 #bossHud{position:absolute;inset:max(4cqw,env(safe-area-inset-top)) 0 auto;text-shadow:0 2px 1px #080915,0 0 4px #080915}
 #boss{display:block;background:transparent}#boss i{display:block;height:100%;background:#de445a;border-top:.8cqw solid #ff9383;transition:width .09s}
-#hp{gap:.5cqw}#hp .on{background:#4eb6bd;border-top:.8cqw solid #94fff1}
+#hp{gap:.5cqw}#hp .on::before{content:"";display:block;width:var(--fill);height:100%;box-sizing:border-box;background:#4eb6bd;border-top:.8cqw solid #94fff1}
 #stamina .on::before{content:"";display:block;width:var(--fill);height:100%;box-sizing:border-box;background:#f19737;border-top:.8cqw solid #ffe289}
 #stats{display:grid;grid-template-columns:1fr 1fr;gap:6cqw}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;border-bottom:2px solid #353951}
@@ -32,7 +32,7 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 </style>
 <main>
 <div id="arena">
-<section id="bossHud"><div class="row"><span>OGRE BRUTE<span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i></div></section>
+<section id="bossHud"><div class="row"><span><span id="bossName">OGRE BRUTE</span><span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i></div></section>
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
@@ -43,5 +43,5 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
 </nav>
 </main>
-<script src="art.js?v=victory87"></script><script src="game.js?v=victory87"></script>
+<script src="art.js?v=volley99"></script><script src="assassin.js?v=volley99"></script><script src="game.js?v=volley99"></script>
 </html>

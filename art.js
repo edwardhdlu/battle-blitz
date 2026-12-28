@@ -773,10 +773,10 @@ function drawOgre(o,impact,dir,moveHit){
  c.restore()
 }
 function drawSlam(age){
- const t=ogre.clock-(ogre.doubleSlam&&ogre.clock>=slamBeats[1]?slamBeats[1]:slamTime)
- if(!ogre.hp)return
+ const t=enemy.clock-(enemy.doubleSlam&&enemy.clock>=slamBeats[1]?slamBeats[1]:slamTime)
+ if(!enemy.hp)return
  for(const side of [-1,1]){
-  c.save();c.translate(ogre.x,floor);c.scale(side,1)
+  c.save();c.translate(enemy.x,floor);c.scale(side,1)
   if(age<.38&&!reduced.matches){
    // Stone fragments follow short arcs from each point of contact.
    for(let i=0;i<9;i++){

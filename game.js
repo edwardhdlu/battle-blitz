@@ -1,21 +1,22 @@
-const playerMaxHP=100,bossMaxHP=500,tick=10,maxStamina=30,punchBeats=[1,1.6,2.6]
+const playerMaxHP=100,tick=10,maxStamina=30,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){
- const slam=ogre.streak>=3?!ogre.lastSlam:Math.random()<.5
- ogre.streak=slam===ogre.lastSlam?ogre.streak+1:1
- ogre.lastSlam=slam
+ if(level===2)return scheduleAssassin()
+ const slam=enemy.streak>=3?!enemy.lastSlam:Math.random()<.5
+ enemy.streak=slam===enemy.lastSlam?enemy.streak+1:1
+ enemy.lastSlam=slam
  scheduleAttack(slam)
 }
 function scheduleAttack(slam){
- ogre.parries=0
- ogre.doubleSlam=slam&&ogre.nextDouble
- if(slam)ogre.nextDouble=!ogre.nextDouble
+ enemy.parries=0
+ enemy.doubleSlam=slam&&enemy.nextDouble
+ if(slam)enemy.nextDouble=!enemy.nextDouble
  comboTimes=slam?[]:punchBeats
  slamTime=slam?1:Infinity
  slamBeats=slam?[slamTime]:[]
- if(ogre.doubleSlam)slamBeats.push(slamTime+slamGap)
+ if(enemy.doubleSlam)slamBeats.push(slamTime+slamGap)
  openingStart=slam?slamBeats[slamBeats.length-1]:punchBeats[2]+.18
  openingLength=slam?slamWindow:comboWindow
  cycleTime=openingStart+openingLength+.15
@@ -36,13 +37,13 @@ const jumpSpeed=168,riseGravity=478,fallGravity=530
 const guardWindow=.34,perfectWindow=.14,beatCue=.46
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
-let ogre,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
+let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
 let shakeAge=1,shakeStrength=0,slamAge=1
 let impactAge=1,moveHit=0,state='ready',message='',messageTime=0,viewHeight
 const deathDuration=1.05,victoryPause=.35
-function resultReady(){return deathAge>=deathDuration+(ogre.hp?0:victoryPause)}
+function resultReady(){return deathAge>=deathDuration+(enemy.hp?0:victoryPause)}
 let deathAge=0,rageAge=Infinity
-function finished(){return !player.hp||!ogre.hp}
+function finished(){return !player.hp||!enemy.hp}
 function beep(freq,end,len,vol=.075,type='triangle'){
  if(!audio||muted)return
  let o=audio.createOscillator(),g=audio.createGain(),a=audio.currentTime
@@ -95,7 +96,8 @@ function ringSteel(release=false){
 }
 function updateEffects(dt){
  impactAge+=dt;player.hurtAge+=dt
- if(ogre.looseArmor&&(ogre.looseArmor.age+=dt)>=.86)ogre.looseArmor=null
+ if(level===2)updateShadowLeaks(enemy,dt)
+ if(enemy.looseArmor&&(enemy.looseArmor.age+=dt)>=.86)enemy.looseArmor=null
  for(let s of particles){
   s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=260*dt;s.life-=dt
   if(s.y>floor){s.y=floor;s.vy=-Math.abs(s.vy)*.55}
@@ -120,29 +122,38 @@ function hud(){
  for(const [name,value,max] of [['hp',player.hp,playerMaxHP],['stamina',player.stamina,maxStamina]]){
   Array.from(ui(name).children).forEach((el,i)=>{
    el.classList.toggle('on',i*tick<value)
-   if(name==='stamina')el.style.setProperty('--fill',Math.max(0,Math.min(1,value/tick-i))*100+'%')
+   el.style.setProperty('--fill',Math.max(0,Math.min(1,value/tick-i))*100+'%')
   })
   ui(name==='hp'?'healthValue':'staminaValue').textContent=value+' / '+max
  }
- ui('bossValue').textContent=ogre.hp+' / '+bossMaxHP
- ui('boss').firstElementChild.style.width=ogre.hp/bossMaxHP*100+'%'
+ ui('bossValue').textContent=enemy.hp+' / '+bossMaxHP
+ ui('boss').firstElementChild.style.width=enemy.hp/bossMaxHP*100+'%'
  ui('block').disabled=player.stamina<tick&&!finished()
 }
 const blockInputs=new Set()
 function guardingNow(u){
  return u.stamina>=tick&&(u.guard>0||blockInputs.size>0)
 }
-function enraged(o){return o.hp<=bossMaxHP/2}
-function bossSpeed(){return enraged(ogre)?1.25:1}
-const startX=44,entryX=-18
-function reset(walkIn=false){
+function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
+function bossSpeed(){return enraged(enemy)?1.25:1}
+const initialLevel=new URLSearchParams(location.search).get('level')==='2'?2:1
+let level=initialLevel,startX,bossMaxHP
+const entryX=-18
+function reset(walkIn=false,nextLevel=level){
+ level=nextLevel
+ const name=level===2?'Elvish Assassin':'Ogre Brute'
+ startX=level===2?(worldWidth-assassinGap)/2:44
+ bossMaxHP=level===2?350:500
+ ui('bossName').textContent=name.toUpperCase()
+ ui('stage').textContent='LEVEL '+level
+ canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  deathAge=0;rageAge=Infinity;fallenOgre=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,clash:0,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,hit:false,combo:0,chain:0}
- ogre={hp:bossMaxHP,x:84,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
+ enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  scheduleAttack(false)
- slamAge=1;shakeAge=1;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
+ slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
 }
 function note(text,duration=.4){message=text;messageTime=duration}
@@ -154,9 +165,16 @@ function sparks(x,y){
 }
 function press(key,source){
  unlock()
- if(finished()){if(resultReady())reset();return}
+ if(finished()){
+  if(resultReady()){
+   if(!player.hp)reset()
+   else if(level===1)reset(true,2)
+   else reset(false,initialLevel)
+  }
+  return
+ }
  if(state==='paused'){state='play';return}
- if(state==='ready'){if(key!=='j')return;player.x=startX;player.gait=0;ogre.clock=0;chooseAttack();state='play';return}
+ if(state==='ready'){if(key!=='j')return;player.x=startX;player.gait=0;enemy.clock=0;chooseAttack();state='play';return}
  const u=player
  if(key==='k'&&u.stamina>=tick){
   if(blockInputs.size||u.guardCool>0){
@@ -164,7 +182,7 @@ function press(key,source){
    return
   }
   if(source)blockInputs.add(source)
-  u.guard=guardWindow;u.guardCool=.46;u.swing=0;u.boost=false
+  u.guard=guardWindow;u.guardCool=level===1?.46:enemy.attack==='flurry'?.20:.30;u.swing=0;u.boost=false
   noise(1900,430,.08,.12)
  }else if(key==='j'&&u.cool<=0&&!guardingNow(u)){
   u.combo=u.chain>0?(u.combo+1)%3:0
@@ -205,36 +223,37 @@ function hitEffects(x,y,dir,value,contactX,contactY){
 }
 function strike(u){
  u.hit=true
- if(!openingAt(ogre.clock)){
+ if(!openingAt(enemy.clock)){
+  if(level===2&&Math.abs(enemy.x-u.x)>assassinGap+1)return
   note('GUARDED',.26)
-  sparks(ogre.x-16,floor-17)
+  sparks(enemy.x+enemy.dir*(level===2?6:16),floor-17)
   noise(1800,480,.07,.21);beep(190,85,.09,.09)
   return
  }
  hitDir=u.dir;moveHit=u.combo;u.boost=u.charges>0
  if(u.boost)u.charges--
  const move=moves[moveHit]
- power=Math.min(ogre.hp,move.power+(u.boost?10:0))
- const wasRed=enraged(ogre)
- const previousStage=armorStage(ogre.hp)
- ogre.hp-=power;hud()
- const stage=armorStage(ogre.hp)
- if(stage>previousStage&&stage>=2){
+ power=Math.min(enemy.hp,move.power+(u.boost?10:0))
+ const wasRed=enraged(enemy)
+ const previousStage=armorStage(enemy.hp)
+ enemy.hp-=power;hud()
+ const stage=armorStage(enemy.hp)
+ if(level===1&&stage>previousStage&&stage>=2){
   const side=stage===2?-1:1
-  const {root}=ogrePose(ogre,impact,hitDir,moveHit).arms.find(a=>a.side===side)
-  ogre.looseArmor={age:0,x:ogre.x+ogre.dir*root[0],y:root[1],dir:side*ogre.dir}
+  const {root}=ogrePose(enemy,impact,hitDir,moveHit).arms.find(a=>a.side===side)
+  enemy.looseArmor={age:0,x:enemy.x+enemy.dir*root[0],y:root[1],dir:side*enemy.dir}
   noise(3600,420,.19,.23)
  }
- if(!wasRed&&enraged(ogre)){
+ if(!wasRed&&enraged(enemy)){
   rageAge=0
   noise(3200,600,.48,.15)
  }
  impactAge=0;impact=.24;freeze=move.stop
  if(u.boost){
-  ringSteel(true);freeze+=.042;shakeAge=0;shakeStrength=2.8
+  ringSteel(true);shakeAge=0;shakeStrength=2.8
   note('COUNTER +10',.34)
  }
- hitEffects(ogre.x,floor-52,-hitDir,power,ogre.x-u.dir*15,u.y-10)
+ hitEffects(enemy.x,floor-(level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red){
  const u=player
@@ -243,7 +262,7 @@ function incoming(amount,red){
   u.guard=0
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
-   if(++ogre.parries===punchBeats.length){
+   if(++enemy.parries===comboTimes.length){
     openingLength+=comboWindow
     cycleTime+=comboWindow
    }
@@ -258,13 +277,17 @@ function incoming(amount,red){
   u.hp-=loss;u.guard=0
   u.hurt=.24;u.hurtAge=0;u.hurtPower=amount
   freeze=moves[amount>=20?2:0].stop
-  shakeAge=0;shakeStrength=amount>=20?2.6:1.5
-  hitEffects(u.x,u.y-24,-u.dir,loss,u.x+u.dir*3,u.y-10)
+  const backstab=level===2&&red
+  shakeAge=0;shakeStrength=backstab?4.5:amount>=20?2.6:1.5
+  if(backstab){freeze=.08;beep(130,32,.18,.26)}
+  const source=level===2?-enemy.dir:u.dir
+  u.hitFrom=source
+  hitEffects(u.x,u.y-24,-source,loss,u.x+source*3,u.y-10)
  }
  hud()
 }
 function advanceBoss(dt){
- const before=ogre.clock
+ const before=enemy.clock
  // Enrage speeds up the attack, but not the final slam recovery.
  const speed=bossSpeed()
  let next=before+dt*speed
@@ -272,11 +295,11 @@ function advanceBoss(dt){
   const untilImpact=Math.max(0,(openingStart-before)/speed)
   next=Math.max(before,openingStart)+(dt-untilImpact)
  }
- ogre.clock=next%cycleTime
- if(ogre.clock<before){
+ enemy.clock=next%cycleTime
+ if(enemy.clock<before){
   chooseAttack()
  }
- const crossed=t=>before<t&&ogre.clock>=t
+ const crossed=t=>before<t&&enemy.clock>=t
  for(const beat of comboTimes){
   if(crossed(beat-.36))beep(240,370,.09,.065)
   if(crossed(beat)&&player.y>floor-20)incoming(beat===comboTimes[2]?20:10,false)
@@ -302,10 +325,10 @@ function step(dt){
  if(state!=='play')return
  updateEffects(dt);shakeAge+=dt;slamAge+=dt
  if(finished()){
-  if(!ogre.hp&&deathAge<ogreLanding&&deathAge+dt>=ogreLanding){
+  if(level===1&&!enemy.hp&&deathAge<ogreLanding&&deathAge+dt>=ogreLanding){
    shakeAge=0;shakeStrength=3
    noise(650,90,.17,.34)
-   sparks(ogre.x+28,floor-2)
+   sparks(enemy.x+28,floor-2)
   }
   if(!player.hp&&deathAge<.43&&deathAge+dt>=.43){
    shakeAge=0;shakeStrength=1.4
@@ -337,20 +360,21 @@ function step(dt){
    u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
- advanceBoss(dt)
- u.dir=ogre.x<u.x?-1:1
+ if(level===2)advanceAssassin(dt)
+ else{advanceBoss(dt);u.dir=enemy.x<u.x?-1:1}
  const move=moves[u.combo],age=move.length-u.swing
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
 }
 function redAttack(){
- const t=slamPhase(ogre)
+ if(level===2)return enemy.attack==='ambush'&&enemy.clock>=ambushStrike+dashOut[1]&&enemy.clock<ambushStrike
+ const t=slamPhase(enemy)
  return t>=-windup&&t<0
 }
 function label(text,y,color,size=12){
  c.textAlign='center';c.font=size+'px Jersey';c.lineWidth=2;c.strokeStyle=ink
  c.strokeText(text,72,y);c.fillStyle=color;c.fillText(text,72,y)
 }
-// At this point the scene contains only the ogre on transparency.
+// At this point the scene contains only the enemy on transparency.
 const mask=document.createElement('canvas'),mc=mask.getContext('2d')
 function dangerOutline(pulse){
  if(mask.width!==scene.width||mask.height!==scene.height){
@@ -408,7 +432,7 @@ const ogreLanding=.62
 function drawFallingOgre(){
  if(!fallenOgre){
   // Capture a relaxed pose without the final hit's recoil.
-  drawOgre({...ogre,clock:openingStart+.32},0,hitDir,moveHit)
+  drawOgre({...enemy,clock:openingStart+.32},0,hitDir,moveHit)
   const {e,f}=c.getTransform()
   const layer=document.createElement('canvas')
   layer.width=worldWidth;layer.height=floor+4
@@ -421,7 +445,7 @@ function drawFallingOgre(){
   for(let x=0;x<layer.width;x++){
    for(let y=layer.height-1;y>=0;y--){
     if(!pixels[(y*layer.width+x)*4+3])continue
-    bottom.push([x+1-ogre.x,y+1-floor])
+    bottom.push([x+1-enemy.x,y+1-floor])
     break
    }
   }
@@ -436,9 +460,9 @@ function drawFallingOgre(){
  for(const [x,y] of fallenOgre.bottom)lift=Math.max(lift,x*sin+y*cos)
  c.save()
  c.imageSmoothingEnabled=false
- c.translate(ogre.x+round(5*t),floor-lift-2*bounce)
+ c.translate(enemy.x+round(5*t),floor-lift-2*bounce)
  c.rotate(angle)
- c.drawImage(fallenOgre.layer,-ogre.x,-floor)
+ c.drawImage(fallenOgre.layer,-enemy.x,-floor)
  c.restore()
 }
 function fall(x,y){
@@ -454,7 +478,7 @@ function fall(x,y){
 function draw(){
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
  ui('block').classList.toggle('cooling',player.guardCool>0&&!finished())
- const u=player,t=ogre.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
+ const u=player,t=enemy.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
  const opening=openingAt(t)
  const beat=comboTimes.findIndex(b=>t>=b-beatCue&&t<b)
  c.clearRect(0,0,worldWidth,viewHeight)
@@ -466,8 +490,9 @@ function draw(){
  const shakeY=slamKick>kick?slamKick*Math.cos(slamAge*78):kick*Math.sin(shakeAge*100)
  c.translate(round(shakeX),round(viewHeight*.78-floor+shakeY))
 
- if(!ogre.hp&&deathAge>=.09)drawFallingOgre()
- else drawOgre(ogre,impact,hitDir,moveHit)
+ if(level===2)drawAssassin(enemy)
+ else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
+ else drawOgre(enemy,impact,hitDir,moveHit)
  if(impactAge<.055){
   c.globalCompositeOperation='source-atop'
   box(0,0,worldWidth,floor,u.boost?sky:ivory)
@@ -475,24 +500,32 @@ function draw(){
  }
  if(red&&!finished())dangerOutline(f)
  c.globalCompositeOperation='destination-over'
- arena(time)
+ if(level===2){drawShadows(enemy);drawCistern(time)}
+ else arena(time)
  c.globalCompositeOperation='source-over'
- box(-8,floor,160,2,'#747d99')
- if(!finished()||deathAge<.09)drawSlam(slamAge)
- drawLooseArmor(ogre)
+ box(-8,floor,160,2,level===2?'#59828c':'#747d99')
+ if(level===1){
+  if(!finished()||deathAge<.09)drawSlam(slamAge)
+  drawLooseArmor(enemy)
+ }else drawKnives(enemy)
  if(u.hurtAge<.055)spriteFlash=ivory
  if(u.clash>.26)spriteFlash=sky
  c.save()
  if(u.hurt>0){
   const recoil=hitRecoil(u.hurt)
   const heavy=u.hurtPower>=20
-  c.translate(-u.dir*round((heavy?6:4)*recoil),-round((heavy?2:1)*recoil))
+  c.translate(-u.hitFrom*round((heavy?6:4)*recoil),-round((heavy?2:1)*recoil))
  }
  if(!u.hp)fall(u.x,u.y)
+ if(u.hp&&u.swing>0){
+  const move=moves[u.combo],age=move.length-u.swing
+  const stepIn=easeStep(age,0,move.start)*(1-easeStep(age,move.start+move.active,move.length))
+  c.translate(u.dir*round(6*stepIn),0)
+ }
  knight(u,time,u.gait>0);spriteFlash=null
  c.restore()
  if(u.clash>0)parryFlash(u.x+6,u.y-10,1-u.clash/.30)
- if(u.boost&&impactAge<.24)burst(ogre.x-16,u.y-10,impactAge/.24)
+ if(u.boost&&impactAge<.24)burst(enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.24)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
@@ -500,18 +533,20 @@ function draw(){
  if(state==='ready'){
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label('Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  label(level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
  }else if(finished()||state==='paused'){
   box(0,0,worldWidth,viewHeight,'#090c1bab')
   label(finished()?(u.hp?'VICTORY':'DEFEATED'):'PAUSED',viewHeight*.5,ivory,17)
-  hint=finished()?'Tap any button to reset':'Tap any button to resume'
+  hint=!finished()?'Tap any button to resume':!u.hp?'Tap to retry Level '+level:
+    level===1?'Tap for Level 2  ·  Elvish Assassin':'Tap to play again'
  }else{
-  if(red){
-   hint=ogre.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
-  }else if(ogre.doubleSlam&&t>=slamTime&&slamIndex(ogre)===0){
+  if(level===2)hint=assassinHint()
+  else if(red){
+   hint=enemy.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
+  }else if(enemy.doubleSlam&&t>=slamTime&&slamIndex(enemy)===0){
    hint='One more slam coming'
   }else if(beat>=0){
    hint='Block just before impact to parry'
