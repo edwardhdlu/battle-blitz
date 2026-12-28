@@ -425,13 +425,13 @@ fallenFace[7]='..XKTTGGXGGTTGGGXGTTKKX..'
 fallenFace[8]='...XXTGXGXGGGGGXGXTTXX...'
 const ogreFist=[
  '..XXXXXXX..',
- '.XLLGLGLGX.',
- 'XGGTGTGTGGX',
- 'XGTGTGTGTGX',
- 'XTGGGGGTTTX',
- '.XTTXXGGGTX',
- '..XKKTTTTX.',
- '...XXXXXX..'
+ '.XBBBSBBSX.',
+ 'XSSSSSSSSMX',
+ 'XYYMSYMSYYX',
+ 'XSSMSSMSSMX',
+ 'XMMMMMMMMMX',
+ '.XHHHHHYYX.',
+ '..XXXXXXX..'
 ]
 const ogrePauldron=[
  '.....XXXXXXX......',
@@ -489,7 +489,7 @@ function ogrePose(o,impact,dir,moveHit){
   pose=a.map((v,i)=>mix(v,b[i],weight))
  }
  const idle=clamp(Math.max(-windup-t,t-.68)*4)
- const breath=Math.sin(o.clock*2*Math.PI*3/cycleTime)*idle
+ const breath=reduced.matches?0:Math.sin(time*2.4)*idle
  const recoil=hitRecoil(impact)
  const ease=n=>{const v=clamp(n);return v*v*(3-2*v)}
  const index=comboTimes.findIndex((beat,i)=>o.clock>=beat-punchWindups[i]&&o.clock<beat+.22)
@@ -509,8 +509,8 @@ function ogrePose(o,impact,dir,moveHit){
  const weight=round((heavy?9:7)*jab-(heavy?4:2)*pull-3*brace)
  const dx=weight+round(dir*o.dir*[4,3,6][moveHit]*recoil)
  const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-2*pull-2*brace)
- const head=[2+dx+round(4*guard),round(pose[1]+breath*1.5+dy-2*guard-(stunned(o)?3:0))]
- const hip=round(pose[5]+breath*.5-jab-2*brace)
+ const head=[2+dx+round(4*guard),round(pose[1]+breath*.85+dy-2*guard-(stunned(o)?3:0))]
+ const hip=round(pose[5]+3-jab-2*brace)
  const shoulder=round(pose[2]+breath+dy)
  const arms=[],feet=[]
  for(const side of [-1,1]){
@@ -560,6 +560,11 @@ function ogrePose(o,impact,dir,moveHit){
     elbow[0]+=3*pass
    }
   }
+  // The chest rises on the inhale while the guard stays steady.
+  if(index<0&&guard===1){
+   elbow[1]-=breath*.45
+   fist[1]-=breath*.8
+  }
   // Limit projected length as each arm turns toward the camera.
   for(const [a,b,length] of [[root,elbow,11],[elbow,fist,12]]){
    const scale=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1])/length)
@@ -568,12 +573,37 @@ function ogrePose(o,impact,dir,moveHit){
   }
   arms.push({root,elbow,fist,side,lead})
   const step=side===1?round((heavy?8:5)*jab):0
-  feet.push({x:side*9+step+round(side*guard),up:side===1?round(8*jab*(1-jab)):0,knee:side*7+round(weight*.5+guard*2)})
+  feet.push({side,x:side*12+step,up:side===1?round(8*jab*(1-jab)):0,knee:side*11+round(weight*.56)})
+ }
+ // Fold the lower arm over the belly so the ribs take the landing.
+ if(!o.hp){
+  head[0]=-4
+  Object.assign(arms[0],{root:[-8,30],elbow:[-5,20],fist:[5,18]})
+  Object.assign(arms[1],{root:[13,30],elbow:[17,21],fist:[12,11]})
+  Object.assign(feet[0],{x:-8,knee:-8})
  }
  return {arms,feet,head,hip,shoulder,dx,t,twist,guard}
 }
+function armorStage(hp){
+ return hp<=bossMaxHP*.25?3:hp<=bossMaxHP*.5?2:hp<=bossMaxHP*.75?1:0
+}
+function drawLooseArmor(o){
+ const piece=o.looseArmor
+ if(!piece||reduced.matches)return
+ const {age,dir,x,y}=piece
+ const height=y+46*age-220*age*age
+ const bounce=Math.max(0,1-((age-.55)/.09)**2)
+ c.save()
+ c.globalAlpha=Math.min(1,(.86-age)*5)
+ c.translate(round(x+dir*45*age),floor-round(Math.max(8,height)+4*bounce))
+ c.rotate(dir*Math.min(age,.5)*Math.PI*2)
+ c.scale(dir,1)
+ sprite(-8,-6,ogrePauldron)
+ c.restore()
+}
 const ragePalette={...colors,G:'#ee473c',L:'#ff9570',T:'#b32539',K:'#681e35'}
 function drawOgre(o,impact,dir,moveHit){
+ const damage=armorStage(o.hp)
  const skin=enraged(o)?ragePalette:colors
  const {arms,feet,head,hip,shoulder,dx,t,twist,guard}=ogrePose(o,impact,dir,moveHit)
  c.save();c.translate(round(o.x),floor);c.scale(o.dir,1)
@@ -598,35 +628,106 @@ function drawOgre(o,impact,dir,moveHit){
    box(x-r,y-r+1,2*r,2*r-2,col);box(x-r+1,y-r,2*r-2,2*r,col)
   }
  }
- for(const {x,up,knee} of feet){
-  const joint=[knee,hip-1],ankle=[x,up+4]
-  limb(joint,ankle,6,ink);limb(joint,ankle,5,skin.K)
-  box(knee-4,1-hip,8,3,skin.T)
-  box(x-6,-5-up,13,5,ink);box(x-5,-4-up,11,3,colors.H)
-  box(x-5,-4-up,11,1,colors.C)
-  for(let i=0;i<3;i++)box(x-1+i*3,-2-up,2,1,ivory)
+ for(const {side,x,up,knee} of feet){
+  const thigh=[side*7+round(dx*.24),hip-1],joint=[knee,up+10]
+  limb(thigh,joint,7,ink);limb(thigh,joint,6,skin.K)
+  limb([thigh[0],hip-2],[knee+side,up+10],4,skin.T)
+  box(knee-2,-up-13,5,2,skin.G)
+  // Riveted greaves and outward-facing iron boots.
+  c.save();c.translate(x,-up);c.scale(side,1)
+  sprite(-6,-10,[
+   '..XXXXXXXXXX....',
+   '.XBBSSSSSSSMX...',
+   '.XSSSSSSSMMMX...',
+   '.XMMYYMMMMMMX...',
+   '..XMMMMMMMXX....',
+   '..XHHHHHHHHXX...',
+   '..XMMMMMSSSSXX..',
+   '.XMMMMMMMSSSSSX.',
+   '.XHHHHHHHHHHHHX.',
+   '.XXXXXXXXXXXXXX.'
+  ])
+  c.restore()
  }
  for(const {root,elbow,fist} of arms){
   for(const [r,col] of [[6,ink],[5,skin.T],[3,skin.G]]){
    limb(root,elbow,r,col);limb(elbow,fist,r,col)
   }
  }
- // Taper the cuirass from the shoulders to the anchored waist.
+ // The breastplate turns with the shoulders above an exposed midriff.
  for(let y=hip;y<=shoulder+2;y++){
-  const f=(y-hip)/(shoulder+2-hip),x=round(dx*f),w=10+round(f*(5-3*Math.abs(twist)))
-  box(x-w,-y,w*2,1,ink)
-  box(x-w+1,-y,w*2-2,1,f>.55?colors.S:colors.M)
-  if((y-hip)%5===2)box(x-w+2,-y,w*2-4,1,f>.55?colors.B:ink)
-  const strap=round(x+Math.max(3-w,Math.min(w-3,8-17*f+twist*8*f)))
-  box(strap-2,-y,5,1,ink);box(strap-1,-y,3,1,colors.H);box(strap-1,-y,1,1,colors.C)
+  const f=(y-hip)/(shoulder+2-hip),x=round(dx*f)
+  const w=11+round(Math.sin(f*2.1)*(7-3*Math.abs(twist)))
+  const mid=x+round(2+twist*4*f)
+  const back=o.hp?x-w:Math.min(x-w,-14-Math.min(4,y-hip))
+  for(let u=back;u<x+w;u++){
+   const edge=Math.min(u-back,x+w-1-u)
+   const d=Math.abs(u-mid)
+   const row=y-hip-round(d*.22)
+   let col=ink
+   if(edge>0){
+    if(damage===3){
+     col=edge<3?skin.K:edge<6||f>.89||f<.2?skin.T:skin.G
+     if((f>.51&&f<.61&&d<10)||(d===0&&f>.61))col=skin.T
+    }else if(row<8){
+     col=edge<4?skin.K:edge<7||y-hip<4?skin.T:skin.G
+    }else if(row===8)col=ink
+    else if(row===9)col=gold
+    else if(row===10)col=colors.H
+    else if(f>.94)col=colors.M
+    else if(edge<3)col='#30334c'
+    else if(u===mid)col=colors.B
+    else if(u<mid)col=d>9?'#364465':'#485784'
+    else col=d>7?colors.S:'#637eac'
+   }
+   box(u,-y,1,1,col)
+  }
  }
- box(-12,-hip-2,24,5,ink);box(-11,-hip-1,22,3,colors.H)
- box(-3,-hip-2,7,5,gold);box(-2,-hip-1,5,3,colors.H)
+ if(damage){
+  // A fracture through the gold edging follows the turning chest.
+  const x=round(dx*.64)-5,y=-hip-10
+  if(damage<3){
+   line(x-2,y-4,x,y-2,ink);line(x-2,y-1,x,y-2,ink)
+   line(x-2,y-1,x,y+2,ink);box(x-1,y-2,1,1,colors.B)
+  }
+  if(damage>=2){
+   for(const offset of [0,4]){
+    line(x+6+offset,y+3,x+3+offset,y+6,skin.K)
+    line(x+7+offset,y+3,x+4+offset,y+6,'#ffac80')
+   }
+  }
+ }
+ const belt=round(dx*.2)
+ sprite(belt-5,-hip+1,[
+  'XMMMMMMMMMX',
+  'XMSSSMMMSMX',
+  'XMSSSMMMSMX',
+  '.XMSSMMMMX.',
+  '.XMSSMYMMX.',
+  '.XMYYMMMX..',
+  '..XMMXMMX..',
+  '...XX.XX...'
+ ])
+ box(belt-13,-hip-2,26,5,ink);box(belt-12,-hip-1,24,3,colors.H)
+ for(const offset of [-10,-6,7,11])box(belt+offset,-hip,1,1,gold)
+ sprite(belt-3,-hip-3,['.XXXXX.','XYYYYYX','XYHHHYX','XYHYYYX','XYHHHYX','.XYYYX.','..XXX..'])
  box(dx-8,-head[1]+11,17,7,skin.K)
  for(const {root:[x,y],side} of arms){
   c.save();c.translate(x,-y);c.scale(side,1)
-  for(const u of [-4,3])for(let j=0;j<5;j++)box(u+3-j,-10+j,j+1,1,ivory)
-  sprite(-8,-6,ogrePauldron)
+  if(damage>=(side<0?2:3)){
+   disk(0,0,6,ink);disk(0,0,5,skin.T);disk(1,-1,4,skin.G)
+   line(-3,-3,2,-5,skin.L)
+   line(-1,2,3,-2,skin.K);line(0,2,4,-2,'#ffac80')
+   box(-4,3,9,2,colors.H);box(2,3,2,1,gold)
+  }else{
+   for(const u of [-4,3])for(let j=0;j<5;j++)box(u+3-j,-10+j,j+1,1,ivory)
+   sprite(-8,-6,ogrePauldron)
+   if(damage>=(side<0?1:2)){
+    line(1,-6,4,-3,ink);line(4,-3,1,-1,ink)
+    line(1,-1,5,3,ink);line(2,-1,5,-1,ink)
+    line(2,-5,5,-2,colors.B)
+   }
+  }
   c.restore()
  }
  sprite(head[0]-12,-head[1],o.hp?face:fallenFace,skin)
@@ -671,11 +772,27 @@ function drawOgre(o,impact,dir,moveHit){
  }
  c.restore()
 }
-function drawSlam(){
+function drawSlam(age){
  const t=ogre.clock-(ogre.doubleSlam&&ogre.clock>=slamBeats[1]?slamBeats[1]:slamTime)
  if(!ogre.hp)return
  for(const side of [-1,1]){
   c.save();c.translate(ogre.x,floor);c.scale(side,1)
+  if(age<.38&&!reduced.matches){
+   // Stone fragments follow short arcs from each point of contact.
+   for(let i=0;i<9;i++){
+    const progress=age/(.22+.02*i)
+    if(progress>=1)continue
+    const x=30+(i-3)*5*progress
+    const y=-4*progress*(1-progress)*(6+(i*7)%16)
+    const size=i%3===0?3:2
+    box(x,y-size,size,size,'#515571')
+    box(x,y-size,size-1,1,'#b1b7c9')
+   }
+   if(age<.09){
+    const width=round(14*(1-age/.09))
+    box(30-width,-2,width*2,2,ivory)
+   }
+  }
   if(t>=0&&t<.18){
    for(let i=0;i<9;i++){
     const h=round((1-t/.18)*(6+(i*7)%14))

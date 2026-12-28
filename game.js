@@ -37,7 +37,7 @@ const guardWindow=.34,perfectWindow=.14,beatCue=.46
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
 let ogre,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
-let shakeAge=1,shakeStrength=0
+let shakeAge=1,shakeStrength=0,slamAge=1
 let impactAge=1,moveHit=0,state='ready',message='',messageTime=0,viewHeight
 const deathDuration=1.05
 let deathAge=0,rageAge=Infinity
@@ -94,6 +94,7 @@ function ringSteel(release=false){
 }
 function updateEffects(dt){
  impactAge+=dt;player.hurtAge+=dt
+ if(ogre.looseArmor&&(ogre.looseArmor.age+=dt)>=.86)ogre.looseArmor=null
  for(let s of particles){
   s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=260*dt;s.life-=dt
   if(s.y>floor){s.y=floor;s.vy=-Math.abs(s.vy)*.55}
@@ -140,7 +141,7 @@ function reset(walkIn=false){
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,hit:false,combo:0,chain:0}
  ogre={hp:bossMaxHP,x:84,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  scheduleAttack(false)
- shakeAge=1;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
+ slamAge=1;shakeAge=1;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
 }
 function note(text,duration=.4){message=text;messageTime=duration}
@@ -214,7 +215,15 @@ function strike(u){
  const move=moves[moveHit]
  power=Math.min(ogre.hp,move.power+(u.boost?10:0))
  const wasRed=enraged(ogre)
+ const previousStage=armorStage(ogre.hp)
  ogre.hp-=power;hud()
+ const stage=armorStage(ogre.hp)
+ if(stage>previousStage&&stage>=2){
+  const side=stage===2?-1:1
+  const {root}=ogrePose(ogre,impact,hitDir,moveHit).arms.find(a=>a.side===side)
+  ogre.looseArmor={age:0,x:ogre.x+ogre.dir*root[0],y:root[1],dir:side*ogre.dir}
+  noise(3600,420,.19,.23)
+ }
  if(!wasRed&&enraged(ogre)){
   rageAge=0
   noise(3200,600,.48,.15)
@@ -274,6 +283,7 @@ function advanceBoss(dt){
  for(const beat of slamBeats){
   if(crossed(beat-windup))noise(120,700,.55,.18)
   if(crossed(beat)){
+   slamAge=0
    noise(800,75,.32,.6);beep(108,29,.26,.3)
    if(player.y>floor-waveHeight)incoming(10,true)
   }
@@ -281,7 +291,7 @@ function advanceBoss(dt){
 }
 function step(dt){
  if(state==='ready'){
-  time+=dt;ogre.clock=.24+.22*Math.sin(time*3)
+  time+=dt
   if(player.x<startX){
    player.x=Math.min(startX,player.x+39*dt)
    player.phase=((player.x-entryX)/15.5)%1
@@ -289,7 +299,7 @@ function step(dt){
   }
  }
  if(state!=='play')return
- updateEffects(dt);shakeAge+=dt
+ updateEffects(dt);shakeAge+=dt;slamAge+=dt
  if(finished()){
   if(!ogre.hp&&deathAge<ogreLanding&&deathAge+dt>=ogreLanding){
    shakeAge=0;shakeStrength=3
@@ -419,7 +429,7 @@ function drawFallingOgre(){
  const t=Math.min(1,(deathAge-.09)/(ogreLanding-.09))
  const bounce=Math.max(0,1-((deathAge-ogreLanding-.08)/.08)**2)
  const angle=(t*t-.06*bounce)*Math.PI/2
- // Rest the lowest rotated pixel on the floor, from heel to shoulder.
+ // Rest the lowest rotated pixel on the floor, from heel to ribs.
  const sin=Math.sin(angle),cos=Math.cos(angle)
  let lift=-Infinity
  for(const [x,y] of fallenOgre.bottom)lift=Math.max(lift,x*sin+y*cos)
@@ -448,9 +458,12 @@ function draw(){
  const beat=comboTimes.findIndex(b=>t>=b-beatCue&&t<b)
  c.clearRect(0,0,worldWidth,viewHeight)
  c.save()
- // Keep the HUD still while the arena recoils from the shield impact.
+ // Use the stronger impulse so a missed dodge cannot double the shake.
  const kick=reduced.matches?0:shakeStrength*Math.max(0,1-shakeAge/.15)**2
- c.translate(round(kick*Math.cos(shakeAge*124)),round(viewHeight*.78-floor+kick*Math.sin(shakeAge*100)))
+ const slamKick=reduced.matches?0:4*Math.max(0,1-slamAge/.22)**2
+ const shakeX=slamKick>kick?slamKick*.35*Math.sin(slamAge*113):kick*Math.cos(shakeAge*124)
+ const shakeY=slamKick>kick?slamKick*Math.cos(slamAge*78):kick*Math.sin(shakeAge*100)
+ c.translate(round(shakeX),round(viewHeight*.78-floor+shakeY))
 
  if(!ogre.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(ogre,impact,hitDir,moveHit)
@@ -464,7 +477,8 @@ function draw(){
  arena(time)
  c.globalCompositeOperation='source-over'
  box(-8,floor,160,2,'#747d99')
- if(!finished()||deathAge<.09)drawSlam()
+ if(!finished()||deathAge<.09)drawSlam(slamAge)
+ drawLooseArmor(ogre)
  if(u.hurtAge<.055)spriteFlash=ivory
  if(u.clash>.26)spriteFlash=sky
  c.save()
