@@ -418,6 +418,11 @@ const face=[
 '......XKTTTTTTTTTKX......',
 '.......XXKKKKKKKXX.......',
 '.........XXXXXXX.........']
+// Replace the brows and pupils so the crosses sit directly on the face.
+const fallenFace=face.slice()
+fallenFace[6]='.XGTGGGXGXGGGGGXGXGGTGTX.'
+fallenFace[7]='..XKTTGGXGGTTGGGXGTTKKX..'
+fallenFace[8]='...XXTGXGXGGGGGXGXTTXX...'
 const ogreFist=[
  '..XXXXXXX..',
  '.XLLGLGLGX.',
@@ -466,6 +471,7 @@ function armJoint([x,y],side,length,degrees){
 function hitRecoil(remaining){
  return Math.cos((.24-remaining)*24)*(remaining/.24)**2
 }
+const punchWindups=[.78,.36,.68]
 function ogrePose(o,impact,dir,moveHit){
  const t=slamPhase(o)
  const clamp=x=>Math.max(0,Math.min(1,x))
@@ -486,27 +492,25 @@ function ogrePose(o,impact,dir,moveHit){
  const breath=Math.sin(o.clock*2*Math.PI*3/cycleTime)*idle
  const recoil=hitRecoil(impact)
  const ease=n=>{const v=clamp(n);return v*v*(3-2*v)}
- const index=comboTimes.findIndex((beat,i)=>o.clock>=beat-[.48,.36,.68][i]&&o.clock<beat+.22)
+ const index=comboTimes.findIndex((beat,i)=>o.clock>=beat-punchWindups[i]&&o.clock<beat+.22)
  const heavy=index===2
  // The ogre faces us. Its left glove starts on screen right.
  const hand=index===0?-1:1
  const dt=index<0?1:o.clock-comboTimes[index]
- const drive=heavy?.18:.12
+ const drive=heavy?.15:.12
  const jab=ease((dt+drive)/drive)*(1-ease((dt-.035)/.185))
- const load=heavy?.68:index===0?.48:.36
- const pull=ease((dt+load)/(load-drive))*(1-ease((dt+drive)/drive))
+ const load=punchWindups[index]||.36
+ const pull=ease((dt+load)/(index===0?.4:heavy?.38:load-drive))*(1-ease((dt+drive)/drive))
+ const brace=index===0?pull:0
  // Lower both arms during recovery. Keep the guard closed between attacks.
- let guard=1
- for(const [start,duration] of openings){
-  guard-=ease((o.clock-start+.12)/.12)*(1-ease((o.clock-start-duration)/.12))
- }
- guard*=1-ease((o.clock-slamTime+windup)/.17)*(1-ease((o.clock-slamBeats[slamBeats.length-1]-.13)/.12))
+ let guard=1-ease((o.clock-openingStart+.12)/.12)*(1-ease((o.clock-openingStart-openingLength)/.12))
+ if(slamBeats.length)guard*=1-ease((o.clock-slamTime+windup)/.17)*(1-ease((o.clock-openingStart)/.12))
  const twist=hand*(jab-.36*pull)
- const weight=round((heavy?9:7)*jab-(heavy?4:2)*pull)
+ const weight=round((heavy?9:7)*jab-(heavy?4:2)*pull-3*brace)
  const dx=weight+round(dir*o.dir*[4,3,6][moveHit]*recoil)
- const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-2*pull)
+ const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-2*pull-2*brace)
  const head=[2+dx+round(4*guard),round(pose[1]+breath*1.5+dy-2*guard-(stunned(o)?3:0))]
- const hip=round(pose[5]+breath*.5-jab)
+ const hip=round(pose[5]+breath*.5-jab-2*brace)
  const shoulder=round(pose[2]+breath+dy)
  const arms=[],feet=[]
  for(const side of [-1,1]){
@@ -523,21 +527,32 @@ function ogrePose(o,impact,dir,moveHit){
    point[1]=mix(point[1],mix(y,endY,swing),guard)
   }
   const h=shoulder
-  if(front){
+  if(front&&heavy){
+   // Raise the fist above the helmet, then drive the elbow down first.
+   const raise=ease((dt+load)/.38)
+   const drop=ease((dt+drive)/drive)
+   const follow=ease((dt+.035)/.215)
+   const armBase=[mix(15+dx,17,drop),h+1+3*wind]
+   const joint=armJoint(armBase,1,11,mix(mix(-95,68,raise),-50,drop))
+   const knuckles=armJoint(joint,1,12,mix(mix(70,105,raise),-26,ease((dt+.125)/.125)))
+   for(const [rest,target] of [[root,armBase],[elbow,joint],[fist,knuckles]]){
+    for(let axis=0;axis<2;axis++)rest[axis]=mix(rest[axis],target[axis],1-follow)
+   }
+  }else if(front){
    // Keep the near shoulder outside the cheek. The fist leads the
    // extension while the bent elbow follows underneath it.
    const turn=lead?0:ease(jab*1.65)
    const shoulderX=15-3*wind-14*turn
-   project(root,shoulderX,h+1+wind,17,heavy?22:24)
-   project(elbow,shoulderX-1-wind,h-9+wind,24,heavy?15:16)
-   project(fist,shoulderX+3,h+1+2*wind+turn,heavy?34:33,heavy?9:12)
+   project(root,shoulderX,h+1+wind,17,24)
+   project(elbow,shoulderX-1-wind,h-9+wind,24,16)
+   project(fist,shoulderX+3,h+1+2*wind+turn,33,12)
    const arc=4*swing*(1-swing)*guard
    fist[0]+=3*arc
    fist[1]+=2*arc
   }else{
-   project(root,mix(-10,-4,wind)-(lead?0:jab*3),h-1+wind*2,15,24)
-   project(elbow,mix(-9,-10,wind)-(lead?0:jab*2),h-9-wind,24,18)
-   project(fist,mix(-5,-7,wind),h+3+wind*3,33,12)
+   project(root,mix(-10,-13,wind)-(lead?0:jab*3),h-1+wind*2,15,24)
+   project(elbow,mix(-9,-21,wind)-(lead?0:jab*2),h-9+4*wind,24,18)
+   project(fist,mix(-5,-20,wind),h+3+wind*3,33,12)
    if(lead){
     const pass=4*jab*(1-jab)*guard
     fist[0]+=8*pass
@@ -614,7 +629,7 @@ function drawOgre(o,impact,dir,moveHit){
   sprite(-8,-6,ogrePauldron)
   c.restore()
  }
- sprite(head[0]-12,-head[1],face,skin)
+ sprite(head[0]-12,-head[1],o.hp?face:fallenFace,skin)
  box(head[0]-7,-head[1],15,2,colors.D);box(head[0]-6,-head[1],13,1,colors.R)
  if(o.hp&&stunned(o)){
   for(let i=0;i<3;i++){
@@ -634,7 +649,7 @@ function drawOgre(o,impact,dir,moveHit){
    box(round(x)-1,-round(y)-1,2,2,ivory)
   }
  }
- for(const {elbow,fist} of arms.sort((a,b)=>Number(a.lead)-Number(b.lead))){
+ for(const {elbow,fist,lead} of arms.sort((a,b)=>Number(a.lead)-Number(b.lead))){
   const [x,y]=fist
   const along=f=>[x+(elbow[0]-x)*f,y+(elbow[1]-y)*f]
   limb(elbow,fist,5,ink);limb(elbow,fist,4,skin.T)
@@ -643,6 +658,16 @@ function drawOgre(o,impact,dir,moveHit){
   if(y<elbow[1]-3)c.scale(1,-1)
   sprite(-5,-4,ogreFist,skin)
   c.restore()
+  // A short glint on the cocked fist marks the release of the first jab.
+  if(lead&&comboTimes.length&&!reduced.matches){
+   const flash=1-Math.abs(o.clock-(comboTimes[0]-.24))/.12
+   if(flash>0){
+    const r=round(6*flash)
+    box(x-4-r,-y-3,2*r+1,1,gold)
+    box(x-4,-y-3-r,1,2*r+1,gold)
+    if(r>2)disk(x-4,-y-3,1,ivory)
+   }
+  }
  }
  c.restore()
 }

@@ -33,7 +33,7 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <main>
 <div id="arena">
 <section id="bossHud"><div class="row"><span>OGRE BRUTE<span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i></div></section>
-<canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump twice. Jump over red attacks."></canvas>
+<canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
 <p id="hint" aria-live="polite">Tap Attack to begin</p>
@@ -463,6 +463,11 @@ const face=[
 '......XKTTTTTTTTTKX......',
 '.......XXKKKKKKKXX.......',
 '.........XXXXXXX.........']
+// Replace the brows and pupils so the crosses sit directly on the face.
+const fallenFace=face.slice()
+fallenFace[6]='.XGTGGGXGXGGGGGXGXGGTGTX.'
+fallenFace[7]='..XKTTGGXGGTTGGGXGTTKKX..'
+fallenFace[8]='...XXTGXGXGGGGGXGXTTXX...'
 const ogreFist=[
  '..XXXXXXX..',
  '.XLLGLGLGX.',
@@ -511,6 +516,7 @@ function armJoint([x,y],side,length,degrees){
 function hitRecoil(remaining){
  return Math.cos((.24-remaining)*24)*(remaining/.24)**2
 }
+const punchWindups=[.78,.36,.68]
 function ogrePose(o,impact,dir,moveHit){
  const t=slamPhase(o)
  const clamp=x=>Math.max(0,Math.min(1,x))
@@ -531,27 +537,25 @@ function ogrePose(o,impact,dir,moveHit){
  const breath=Math.sin(o.clock*2*Math.PI*3/cycleTime)*idle
  const recoil=hitRecoil(impact)
  const ease=n=>{const v=clamp(n);return v*v*(3-2*v)}
- const index=comboTimes.findIndex((beat,i)=>o.clock>=beat-[.48,.36,.68][i]&&o.clock<beat+.22)
+ const index=comboTimes.findIndex((beat,i)=>o.clock>=beat-punchWindups[i]&&o.clock<beat+.22)
  const heavy=index===2
  // The ogre faces us. Its left glove starts on screen right.
  const hand=index===0?-1:1
  const dt=index<0?1:o.clock-comboTimes[index]
- const drive=heavy?.18:.12
+ const drive=heavy?.15:.12
  const jab=ease((dt+drive)/drive)*(1-ease((dt-.035)/.185))
- const load=heavy?.68:index===0?.48:.36
- const pull=ease((dt+load)/(load-drive))*(1-ease((dt+drive)/drive))
+ const load=punchWindups[index]||.36
+ const pull=ease((dt+load)/(index===0?.4:heavy?.38:load-drive))*(1-ease((dt+drive)/drive))
+ const brace=index===0?pull:0
  // Lower both arms during recovery. Keep the guard closed between attacks.
- let guard=1
- for(const [start,duration] of openings){
-  guard-=ease((o.clock-start+.12)/.12)*(1-ease((o.clock-start-duration)/.12))
- }
- guard*=1-ease((o.clock-slamTime+windup)/.17)*(1-ease((o.clock-slamBeats[slamBeats.length-1]-.13)/.12))
+ let guard=1-ease((o.clock-openingStart+.12)/.12)*(1-ease((o.clock-openingStart-openingLength)/.12))
+ if(slamBeats.length)guard*=1-ease((o.clock-slamTime+windup)/.17)*(1-ease((o.clock-openingStart)/.12))
  const twist=hand*(jab-.36*pull)
- const weight=round((heavy?9:7)*jab-(heavy?4:2)*pull)
+ const weight=round((heavy?9:7)*jab-(heavy?4:2)*pull-3*brace)
  const dx=weight+round(dir*o.dir*[4,3,6][moveHit]*recoil)
- const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-2*pull)
+ const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-2*pull-2*brace)
  const head=[2+dx+round(4*guard),round(pose[1]+breath*1.5+dy-2*guard-(stunned(o)?3:0))]
- const hip=round(pose[5]+breath*.5-jab)
+ const hip=round(pose[5]+breath*.5-jab-2*brace)
  const shoulder=round(pose[2]+breath+dy)
  const arms=[],feet=[]
  for(const side of [-1,1]){
@@ -568,21 +572,32 @@ function ogrePose(o,impact,dir,moveHit){
    point[1]=mix(point[1],mix(y,endY,swing),guard)
   }
   const h=shoulder
-  if(front){
+  if(front&&heavy){
+   // Raise the fist above the helmet, then drive the elbow down first.
+   const raise=ease((dt+load)/.38)
+   const drop=ease((dt+drive)/drive)
+   const follow=ease((dt+.035)/.215)
+   const armBase=[mix(15+dx,17,drop),h+1+3*wind]
+   const joint=armJoint(armBase,1,11,mix(mix(-95,68,raise),-50,drop))
+   const knuckles=armJoint(joint,1,12,mix(mix(70,105,raise),-26,ease((dt+.125)/.125)))
+   for(const [rest,target] of [[root,armBase],[elbow,joint],[fist,knuckles]]){
+    for(let axis=0;axis<2;axis++)rest[axis]=mix(rest[axis],target[axis],1-follow)
+   }
+  }else if(front){
    // Keep the near shoulder outside the cheek. The fist leads the
    // extension while the bent elbow follows underneath it.
    const turn=lead?0:ease(jab*1.65)
    const shoulderX=15-3*wind-14*turn
-   project(root,shoulderX,h+1+wind,17,heavy?22:24)
-   project(elbow,shoulderX-1-wind,h-9+wind,24,heavy?15:16)
-   project(fist,shoulderX+3,h+1+2*wind+turn,heavy?34:33,heavy?9:12)
+   project(root,shoulderX,h+1+wind,17,24)
+   project(elbow,shoulderX-1-wind,h-9+wind,24,16)
+   project(fist,shoulderX+3,h+1+2*wind+turn,33,12)
    const arc=4*swing*(1-swing)*guard
    fist[0]+=3*arc
    fist[1]+=2*arc
   }else{
-   project(root,mix(-10,-4,wind)-(lead?0:jab*3),h-1+wind*2,15,24)
-   project(elbow,mix(-9,-10,wind)-(lead?0:jab*2),h-9-wind,24,18)
-   project(fist,mix(-5,-7,wind),h+3+wind*3,33,12)
+   project(root,mix(-10,-13,wind)-(lead?0:jab*3),h-1+wind*2,15,24)
+   project(elbow,mix(-9,-21,wind)-(lead?0:jab*2),h-9+4*wind,24,18)
+   project(fist,mix(-5,-20,wind),h+3+wind*3,33,12)
    if(lead){
     const pass=4*jab*(1-jab)*guard
     fist[0]+=8*pass
@@ -659,7 +674,7 @@ function drawOgre(o,impact,dir,moveHit){
   sprite(-8,-6,ogrePauldron)
   c.restore()
  }
- sprite(head[0]-12,-head[1],face,skin)
+ sprite(head[0]-12,-head[1],o.hp?face:fallenFace,skin)
  box(head[0]-7,-head[1],15,2,colors.D);box(head[0]-6,-head[1],13,1,colors.R)
  if(o.hp&&stunned(o)){
   for(let i=0;i<3;i++){
@@ -679,7 +694,7 @@ function drawOgre(o,impact,dir,moveHit){
    box(round(x)-1,-round(y)-1,2,2,ivory)
   }
  }
- for(const {elbow,fist} of arms.sort((a,b)=>Number(a.lead)-Number(b.lead))){
+ for(const {elbow,fist,lead} of arms.sort((a,b)=>Number(a.lead)-Number(b.lead))){
   const [x,y]=fist
   const along=f=>[x+(elbow[0]-x)*f,y+(elbow[1]-y)*f]
   limb(elbow,fist,5,ink);limb(elbow,fist,4,skin.T)
@@ -688,6 +703,16 @@ function drawOgre(o,impact,dir,moveHit){
   if(y<elbow[1]-3)c.scale(1,-1)
   sprite(-5,-4,ogreFist,skin)
   c.restore()
+  // A short glint on the cocked fist marks the release of the first jab.
+  if(lead&&comboTimes.length&&!reduced.matches){
+   const flash=1-Math.abs(o.clock-(comboTimes[0]-.24))/.12
+   if(flash>0){
+    const r=round(6*flash)
+    box(x-4-r,-y-3,2*r+1,1,gold)
+    box(x-4,-y-3-r,1,2*r+1,gold)
+    if(r>2)disk(x-4,-y-3,1,ivory)
+   }
+  }
  }
  c.restore()
 }
@@ -715,31 +740,39 @@ function drawSlam(){
   c.restore()
  }
 }
-</script><script>const playerMaxHP=100,bossMaxHP=500,tick=10,maxStamina=30,comboTimes=[1,1.6,2.6]
+</script><script>const playerMaxHP=100,bossMaxHP=500,tick=10,maxStamina=30,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
-let slamTime,slamBeats,cycleTime,openings
-function scheduleCycle(parries){
- ogre.parries=parries
- const bonus=parries===comboTimes.length?comboWindow:0
- slamTime=4.32+bonus
- slamBeats=ogre.doubleSlam?[slamTime,slamTime+slamGap]:[slamTime]
- const lastSlam=slamBeats[slamBeats.length-1]
- const recovery=lastSlam+.13
- cycleTime=recovery+slamWindow+.15
- openings=[[comboTimes[2]+.18,comboWindow+bonus],[recovery,slamWindow]]
+let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
+function chooseAttack(){
+ const slam=ogre.streak>=3?!ogre.lastSlam:Math.random()<.5
+ ogre.streak=slam===ogre.lastSlam?ogre.streak+1:1
+ ogre.lastSlam=slam
+ scheduleAttack(slam)
+}
+function scheduleAttack(slam){
+ ogre.parries=0
+ ogre.doubleSlam=slam&&ogre.nextDouble
+ if(slam)ogre.nextDouble=!ogre.nextDouble
+ comboTimes=slam?[]:punchBeats
+ slamTime=slam?1:Infinity
+ slamBeats=slam?[slamTime]:[]
+ if(ogre.doubleSlam)slamBeats.push(slamTime+slamGap)
+ openingStart=slam?slamBeats[slamBeats.length-1]:punchBeats[2]+.18
+ openingLength=slam?slamWindow:comboWindow
+ cycleTime=openingStart+openingLength+.15
 }
 function slamIndex(o){
  return o.doubleSlam&&o.clock>=slamBeats[1]-windup?1:0
 }
 function slamPhase(o){
- return o.clock-slamBeats[slamIndex(o)]
+ return o.clock-(slamIndex(o)?slamBeats[1]:slamTime)
 }
 function stunned(o){
- return o.parries===comboTimes.length&&openingAt(o.clock)===openings[0]
+ return o.parries===punchBeats.length&&openingAt(o.clock)
 }
 function openingAt(t){
- return openings.find(([start,length])=>t>=start&&t<start+length)
+ return t>=openingStart&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
 const guardWindow=.34,perfectWindow=.14,beatCue=.46
@@ -843,12 +876,12 @@ function enraged(o){return o.hp<=bossMaxHP/2}
 function bossSpeed(){return enraged(ogre)?1.25:1}
 const startX=44,entryX=-18
 function reset(walkIn=false){
- deathAge=0;rageAge=Infinity;dust=null
+ deathAge=0;rageAge=Infinity;fallenOgre=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,clash:0,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,airJump:true,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,hit:false,combo:0,chain:0}
- ogre={hp:bossMaxHP,x:84,dir:-1,clock:0,doubleSlam:false}
- scheduleCycle(0)
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,hit:false,combo:0,chain:0}
+ ogre={hp:bossMaxHP,x:84,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
+ scheduleAttack(false)
  shakeAge=1;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
 }
@@ -863,7 +896,7 @@ function press(key,source){
  unlock()
  if(finished()){if(deathAge>=deathDuration)reset();return}
  if(state==='paused'){state='play';return}
- if(state==='ready'){if(key!=='j')return;player.x=startX;player.gait=0;ogre.clock=0;state='play';return}
+ if(state==='ready'){if(key!=='j')return;player.x=startX;player.gait=0;ogre.clock=0;chooseAttack();state='play';return}
  const u=player
  if(key==='k'&&u.stamina>=tick){
   if(blockInputs.size||u.guardCool>0){
@@ -879,10 +912,9 @@ function press(key,source){
   u.chain=u.combo===2?0:.95
   u.swing=move.length;u.cool=move.cool;u.hit=false;u.boost=false
   noise(2950,410,.13,.25)
- }else if(key===' '&&(u.floor||u.airJump)){
-  if(!u.floor){u.airJump=false;sparks(u.x,u.y)}
+ }else if(key===' '&&u.floor){
   u.jumping=true;u.vy=-jumpSpeed;u.floor=false
-  beep(u.airJump?210:340,u.airJump?490:720,.12)
+  beep(210,490,.12)
  }
 }
 for(const b of document.querySelectorAll('button')){
@@ -943,7 +975,10 @@ function incoming(amount,red){
   u.guard=0
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
-   scheduleCycle(ogre.parries+1)
+   if(++ogre.parries===punchBeats.length){
+    openingLength+=comboWindow
+    cycleTime+=comboWindow
+   }
    u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.30
    note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
    ringSteel();freeze=.058
@@ -962,10 +997,16 @@ function incoming(amount,red){
 }
 function advanceBoss(dt){
  const before=ogre.clock
- ogre.clock=(before+dt*bossSpeed())%cycleTime
+ // Enrage speeds up the attack, but not the final slam recovery.
+ const speed=bossSpeed()
+ let next=before+dt*speed
+ if(slamBeats.length&&speed>1&&next>=openingStart&&before<openingStart+slamWindow){
+  const untilImpact=Math.max(0,(openingStart-before)/speed)
+  next=Math.max(before,openingStart)+(dt-untilImpact)
+ }
+ ogre.clock=next%cycleTime
  if(ogre.clock<before){
-  ogre.doubleSlam=!ogre.doubleSlam
-  scheduleCycle(0)
+  chooseAttack()
  }
  const crossed=t=>before<t&&ogre.clock>=t
  for(const beat of comboTimes){
@@ -992,7 +1033,11 @@ function step(dt){
  if(state!=='play')return
  updateEffects(dt);shakeAge+=dt
  if(finished()){
-  if(!ogre.hp&&deathAge<.09&&deathAge+dt>=.09)noise(3200,130,.72,.18)
+  if(!ogre.hp&&deathAge<ogreLanding&&deathAge+dt>=ogreLanding){
+   shakeAge=0;shakeStrength=3
+   noise(650,90,.17,.34)
+   sparks(ogre.x+28,floor-2)
+  }
   if(!player.hp&&deathAge<.43&&deathAge+dt>=.43){
    shakeAge=0;shakeStrength=1.4
    noise(2800,90,.17,.34)
@@ -1020,7 +1065,7 @@ function step(dt){
   u.vy+=(u.vy<0?riseGravity:fallGravity)*dt;u.y+=u.vy*dt
   if(u.y>=floor){
    u.landAge=0;u.landForce=Math.min(1,u.vy/jumpSpeed)
-   u.airJump=true;u.jumping=false;u.floor=true;u.vy=0;u.y=floor
+   u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
  advanceBoss(dt)
@@ -1030,7 +1075,7 @@ function step(dt){
 }
 function redAttack(){
  const t=slamPhase(ogre)
- return t>=-windup&&t<.12
+ return t>=-windup&&t<0
 }
 function label(text,y,color,size=12){
  c.textAlign='center';c.font=size+'px Jersey';c.lineWidth=2;c.strokeStyle=ink
@@ -1089,43 +1134,42 @@ function parryFlash(x,y,f){
  c.restore()
  burst(x,y,f)
 }
-let dust=null
-function dissolveOgre(){
- if(deathAge>=deathDuration)return
- if(!dust){
-  // Sample the actual pose before the arena and HUD are composited.
-  drawOgre(ogre,impact,hitDir,moveHit)
+let fallenOgre=null
+const ogreLanding=.62
+function drawFallingOgre(){
+ if(!fallenOgre){
+  // Capture a relaxed pose without the final hit's recoil.
+  drawOgre({...ogre,clock:openingStart+.32},0,hitDir,moveHit)
   const {e,f}=c.getTransform()
   const layer=document.createElement('canvas')
-  layer.width=worldWidth;layer.height=floor
+  layer.width=worldWidth;layer.height=floor+4
   const ctx=layer.getContext('2d')
   ctx.imageSmoothingEnabled=false
   ctx.drawImage(scene,-e/arenaScale,-f/arenaScale,worldWidth,viewHeight)
-  const pixels=ctx.getImageData(0,0,worldWidth,floor).data
   c.clearRect(0,0,worldWidth,floor+4)
-  dust=[]
-  for(let i=0;i<pixels.length;i+=4){
-   if(!pixels[i+3])continue
-   const x=i/4%worldWidth,y=Math.floor(i/4/worldWidth)
-   const start=.09+.42*Math.max(0,1-(floor-y)/54)+Math.random()*.15
-   const color='rgb('+pixels[i]+','+pixels[i+1]+','+pixels[i+2]+')'
-   dust.push({x,y,color,start,life:.2+Math.random()*.18,
-    vx:(x-ogre.x)*.55+Math.random()*21-6,vy:6+Math.random()*20,
-    ash:['#bc9988','#e8cfab','#8c7980','#ffb55b'][Math.floor(Math.random()*4)]})
+  const pixels=ctx.getImageData(0,0,layer.width,layer.height).data
+  const bottom=[]
+  for(let x=0;x<layer.width;x++){
+   for(let y=layer.height-1;y>=0;y--){
+    if(!pixels[(y*layer.width+x)*4+3])continue
+    bottom.push([x+1-ogre.x,y+1-floor])
+    break
+   }
   }
+  fallenOgre={layer,bottom}
  }
+ const t=Math.min(1,(deathAge-.09)/(ogreLanding-.09))
+ const bounce=Math.max(0,1-((deathAge-ogreLanding-.08)/.08)**2)
+ const angle=(t*t-.06*bounce)*Math.PI/2
+ // Rest the lowest rotated pixel on the floor, from heel to shoulder.
+ const sin=Math.sin(angle),cos=Math.cos(angle)
+ let lift=-Infinity
+ for(const [x,y] of fallenOgre.bottom)lift=Math.max(lift,x*sin+y*cos)
  c.save()
- for(const p of dust){
-  const t=(deathAge-p.start)/p.life
-  if(t>=1)continue
-  if(t<0){
-   c.globalAlpha=1;box(p.x,p.y,1,1,p.color)
-  }else{
-   const drift=reduced.matches?0:t
-   c.globalAlpha=1-t*t
-   box(p.x+p.vx*drift,p.y-p.vy*drift+6*drift*drift,1,1,p.ash)
-  }
- }
+ c.imageSmoothingEnabled=false
+ c.translate(ogre.x+round(5*t),floor-lift-2*bounce)
+ c.rotate(angle)
+ c.drawImage(fallenOgre.layer,-ogre.x,-floor)
  c.restore()
 }
 function fall(x,y){
@@ -1150,7 +1194,7 @@ function draw(){
  const kick=reduced.matches?0:shakeStrength*Math.max(0,1-shakeAge/.15)**2
  c.translate(round(kick*Math.cos(shakeAge*124)),round(viewHeight*.78-floor+kick*Math.sin(shakeAge*100)))
 
- if(!ogre.hp&&deathAge>=.09)dissolveOgre()
+ if(!ogre.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(ogre,impact,hitDir,moveHit)
  if(impactAge<.055){
   c.globalCompositeOperation='source-atop'
@@ -1201,7 +1245,7 @@ function draw(){
   }else if(opening){
    hint=u.charges?`Sword ×${u.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
   }else if(t>comboTimes[1]&&t<comboTimes[2]){
-   hint='Wait for the heavy right'
+   hint='Block the overhead smash'
   }else{
    hint='Guard up  ·  Wait for an opening'
   }
