@@ -910,7 +910,7 @@ function shard(x,h,w,t){
 function drawSlam(age){
  // The golem stamps on his own schedule and from further away. His wave
  // starts at the knight's feet, where the blow lands.
- const golem=level===4,start=golem?47:waveStart
+ const golem=level===4,start=golem?52:waveStart
  const t=golem?age:enemy.clock-(enemy.doubleSlam&&enemy.clock>=slamBeats[1]?slamBeats[1]:slamTime)
  if(!enemy.hp)return
  for(const side of [-1,1]){

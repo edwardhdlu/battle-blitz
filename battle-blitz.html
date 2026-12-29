@@ -1131,7 +1131,7 @@ function shard(x,h,w,t){
 function drawSlam(age){
  // The golem stamps on his own schedule and from further away. His wave
  // starts at the knight's feet, where the blow lands.
- const golem=level===4,start=golem?47:waveStart
+ const golem=level===4,start=golem?52:waveStart
  const t=golem?age:enemy.clock-(enemy.doubleSlam&&enemy.clock>=slamBeats[1]?slamBeats[1]:slamTime)
  if(!enemy.hp)return
  for(const side of [-1,1]){
@@ -2340,14 +2340,14 @@ const golemAttacks={
 }
 // Every chain hands over at least one parry, so no exchange is a dead end.
 const golemPatterns={
- fists:[['fist',1],['hammer',.95]],
- boulder:[['boulder',1.4],['fist',.85]],
- stomp:[['stomp',1.05],['fist',.9]]
+ fists:[['fist',1],['hammer',1]],
+ boulder:[['boulder',1.4],['fist',1.02]],
+ stomp:[['stomp',1.05],['fist',1.02]]
 }
 const moltenPatterns={
- fists:[['fist',.95],['fist',.68],['hammer',.92]],
- boulder:[['boulder',1.35],['boulder',.95],['fist',.8]],
- stomp:[['stomp',1],['hammer',.95],['fist',.72]]
+ fists:[['fist',1],['fist',1],['hammer',1]],
+ boulder:[['boulder',1.4],['boulder',1.38],['fist',1]],
+ stomp:[['stomp',1.05],['hammer',1.02],['fist',1]]
 }
 const golemReset=.04
 function golemArmoured(o){return o.cracks<golemCracks}
@@ -2396,11 +2396,11 @@ function advanceGolem(o,dt){
  if(crossed(openingStart)&&golemArmoured(o)&&!player.charges)cutOpening(o,.36)
  for(const a of o.attacks){
   if(a.kind==='boulder'){
-   if(crossed(a.at-1.12)){noise(420,120,.3,.3);shakeAge=0;shakeStrength=1}
+   if(crossed(a.at-1.14)){noise(420,120,.3,.3);shakeAge=0;shakeStrength=1}
    if(crossed(a.at-boulderFlight))noise(900,260,.3,.28)
   }else if(a.red){
    if(crossed(a.at-.82))noise(90,380,.6,.2)
-  }else if(crossed(a.at-.19))noise(1200,190,.22,.32)
+  }else if(crossed(a.at-.24))noise(1100,170,.27,.32)
   if(!a.red&&crossed(a.at-.27))beep(1500,2100,.1,.06)
   if(!crossed(a.at))continue
   if(a.red){
@@ -2408,7 +2408,7 @@ function advanceGolem(o,dt){
    noise(800,75,.32,.6);beep(100,27,.28,.3)
    if(player.y>floor-waveHeight)incoming(a.damage,true)
   }else{
-   if(a.kind==='boulder')shatterBoulder(player.x+7,floor-12)
+   if(a.kind==='boulder')shatterBoulder(player.x+boulderReach-6,floor-14)
    if(player.y>floor-20)incoming(a.damage,false)
   }
  }
@@ -2606,7 +2606,11 @@ function golemBody(o){
  // Closing runs back through the same stages.
  return golemBodies[Math.max(o.cracks,golemCracks-Math.floor(o.closing/.15),0)]
 }
-const boulderFlight=.48
+// Where the front of a boulder meets the shield.
+const boulderReach=23
+const boulderFlight=.5
+// Both hands hold it up behind his shoulder, so the throw has room to travel.
+const heldHigh=[[0,-79],[-28,-75]]
 let golemChips=[]
 function chip(x,y,color){
  const a=Math.random()*6.3,v=20+Math.random()*50
@@ -2629,19 +2633,20 @@ function golemPose(o){
  const t=o.clock,open=easeStep(t,openingStart-.12,openingStart+.1)*(1-easeStep(t,cycleTime-.16,cycleTime))
  const kneel=o.staggered?open:0
  const breath=reduced.matches?0:Math.sin(time*2.4)
- const p={dx:0,dy:round(breath*.7+3*open+5*kneel),foot:0,front:false,cock:null,
+ const p={dx:0,dy:round(breath*.7+3*open+5*kneel),foot:0,front:false,over:false,cock:null,
   // The hands hang nearly on the ground, too heavy to carry any higher.
-  near:[32-2*open,-15+breath*.6+3*open],far:[-32,-15-breath*.6+3*open]}
+  near:[28-2*open,-15+breath*.6+3*open],far:[-32,-15-breath*.6+3*open]}
  for(const a of o.attacks){
   const s=t-a.at
   if(a.kind==='boulder'){
    // Dig both hands in, heave the block overhead, then hurl it.
-   const dig=easeStep(s,-1.34,-1.1)*(1-easeStep(s,-1.02,-.72))
-   const heave=easeStep(s,-1.02,-.72)*(1-easeStep(s,-.6,-.44))
-   const hurl=easeStep(s,-.6,-.44)*(1-easeStep(s,-.26,.08))
-   p.near=toward(toward(toward(p.near,[36,-7],dig),[13,-77],heave),[42,-52],hurl)
-   p.far=toward(toward(toward(p.far,[20,-7],dig),[-9,-77],heave),[24,-56],hurl)
-   p.dx+=5*dig-4*heave+6*hurl;p.dy+=6*dig-2*heave+2*hurl
+   // The hands let go at the start of the hurl and follow it through from behind.
+   const dig=easeStep(s,-1.36,-1.12)*(1-easeStep(s,-1.04,-.74))
+   const heave=easeStep(s,-1.04,-.74)*(1-easeStep(s,-boulderFlight,-.24))
+   const hurl=easeStep(s,-boulderFlight,-.24)*(1-easeStep(s,-.02,.4))
+   p.near=toward(toward(toward(p.near,[34,-7],dig),heldHigh[0],heave),[22,-58],hurl)
+   p.far=toward(toward(toward(p.far,[18,-7],dig),heldHigh[1],heave),[-4,-62],hurl)
+   p.dx+=5*dig-7*heave+7*hurl;p.dy+=6*dig-2*heave+2*hurl
    if(dig+heave+hurl>.4)p.front=true
   }else if(a.red){
    const lift=easeStep(s,-.92,-.32)*(1-easeStep(s,-.17,0))
@@ -2653,21 +2658,26 @@ function golemPose(o){
   }else{
    // Haul back for as long as the previous blow allows, hang, then let go.
    const room=a.at-(o.attacks[o.attacks.indexOf(a)-1]?.at??0)
-   const wind=easeStep(s,-Math.min(.95,room-.08),-.3)*(1-easeStep(s,-.18,0))
-   const hit=easeStep(s,-.18,0)*(1-easeStep(s,.14,.6))
+   const wind=easeStep(s,-Math.min(.98,room-.06),-.36)*(1-easeStep(s,-.24,0))
+   const hit=easeStep(s,-.24,0)*(1-easeStep(s,.14,.6))
    if(a.kind==='hammer'){
     // Both fists locked together overhead.
-    p.near=toward(toward(p.near,[8,-79],wind),[43,-15],hit)
-    p.far=toward(toward(p.far,[-7,-77],wind),[31,-19],hit)
+    p.near=toward(toward(p.near,[8,-79],wind),[37,-15],hit)
+    p.far=toward(toward(p.far,[-7,-77],wind),[25,-19],hit)
     p.dx+=-6*wind+9*hit;p.dy+=-3*wind+5*hit
     if(wind+hit>.3)p.front=true
     if(wind>.5)p.cock=p.near
    }else{
     const lead=o.attacks.indexOf(a)%2===0
-    if(lead)p.near=toward(toward(p.near,[13,-52],wind),[45,-20],hit)
-    else p.far=toward(toward(p.far,[-37,-46],wind),[43,-24],hit)
+    if(lead)p.near=toward(toward(p.near,[13,-52],wind),[36,-18],hit)
+    else{
+     // The far hand comes over the top, where it can be seen, and the near one
+     // draws back to let it through.
+     p.far=toward(toward(p.far,[-12,-75],wind),[40,-20],hit)
+     p.near=toward(p.near,[17,-13],Math.max(wind,hit))
+     if(wind>.45||hit>.02)p.over=true
+    }
     p.dx+=(lead?-3:-6)*wind+(lead?7:9)*hit;p.dy+=2*hit
-    if(!lead&&hit>.3)p.front=true
     if(wind>.5)p.cock=lead?p.near:p.far
    }
   }
@@ -2691,7 +2701,7 @@ function golemParts(o,p){
   if(p.sleep<=.5)add(upper,...toward(at(side*28,-48),hand,.46))
   add(fist,...hand)
  }
- if(!p.front)arm(-1,p.far,st.farArm,st.far)
+ if(!p.front&&!p.over)arm(-1,p.far,st.farArm,st.far)
  for(const [thigh,foot,side] of [[st.farThigh,st.farFoot,-1],[st.nearThigh,st.nearFoot,1]]){
   // He stamps with the near leg, and the knee swings out as the foot comes up.
   const x=side>0?14:-15,up=side>0?p.foot:0,bend=(o.staggered?4:Math.min(4,p.dy*.5))*(1-p.sleep)
@@ -2699,8 +2709,9 @@ function golemParts(o,p){
   add(foot,x+2*side+up*.26,-6-up*.85+buried)
  }
  add(golemBody(o),...at(0,-42),{body:true})
- if(p.front)arm(-1,p.far,st.farArm,st.far)
+ if(p.front&&!p.over)arm(-1,p.far,st.farArm,st.far)
  arm(1,p.near,st.nearArm,st.near)
+ if(p.over)arm(-1,p.far,st.farArm,st.far)
  return parts
 }
 // Break a big stone along seeded lines so it can come apart.
@@ -2805,21 +2816,23 @@ function drawBoulders(o){
  for(const a of o.attacks){
   if(a.kind!=='boulder')continue
   const s=o.clock-a.at
-  if(s<-1.12||s>=0)continue
+  if(s<-1.14||s>=0)continue
   const p=golemPose(o)
   let x,y
   if(s<-boulderFlight){
    x=o.x+o.dir*(p.near[0]+p.far[0])/2;y=floor+(p.near[1]+p.far[1])/2-(s<-1?2:11)
   }else{
-   const f=1+s/boulderFlight,from=[o.x+o.dir*14,floor-84],to=[player.x+9,floor-12]
-   ;[x,y]=toward(from,to,f);y-=10*Math.sin(Math.PI*f)
+   const f=1+s/boulderFlight,from=[o.x+o.dir*(heldHigh[0][0]+heldHigh[1][0])/2,floor+(heldHigh[0][1]+heldHigh[1][1])/2-11],to=[player.x+boulderReach,floor-14]
+   // Steady across, falling under its own weight, so the arc can be read.
+   const lob=q=>[from[0]+(to[0]-from[0])*q,from[1]-14*q+(to[1]-from[1]+14)*q*q]
+   ;[x,y]=lob(f)
    if(!reduced.matches)for(let i=1;i<5;i++){
-    const q=Math.max(0,f-i*.06),[tx,ty]=toward(from,to,q)
-    box(tx+3*Math.sin(i*4),ty-10*Math.sin(Math.PI*q)-3,2,2,granite[4-i%3])
+    const [tx,ty]=lob(Math.max(0,f-i*.07))
+    box(tx+3*Math.sin(i*4),ty-3,2,2,granite[4-i%3])
    }
   }
   drawStone(golemStones.boulder,x,y,0)
-  const f=1-Math.abs(s+.3)/.1
+  const f=1-Math.abs(s+.21)/.1
   if(f>0){
    const r=round(12*f)
    box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(round(x),round(y),round(r*.3),sky)
@@ -3115,7 +3128,7 @@ const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
- startX=level===4?42:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ startX=level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
  bossMaxHP=level>=3?400:level===2?350:500
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
@@ -3126,7 +3139,7 @@ function reset(walkIn=false,nextLevel=level){
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
- if(level===4)Object.assign(enemy,{x:95,wake:0,cracks:0,closing:9,crackAge:9,molten:false,staggered:false,attack:null,attacks:[]})
+ if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'

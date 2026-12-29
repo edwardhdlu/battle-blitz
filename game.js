@@ -152,7 +152,7 @@ const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
- startX=level===4?42:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ startX=level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
  bossMaxHP=level>=3?400:level===2?350:500
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
@@ -163,7 +163,7 @@ function reset(walkIn=false,nextLevel=level){
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
- if(level===4)Object.assign(enemy,{x:95,wake:0,cracks:0,closing:9,crackAge:9,molten:false,staggered:false,attack:null,attacks:[]})
+ if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
