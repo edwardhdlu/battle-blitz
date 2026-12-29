@@ -417,7 +417,7 @@ function drawHelmBreak(o){
  halves.forEach((h,side)=>{
   const dir=side?1:-1,rest=floor+2-h.lying.length,drop=y+h.y-34*t+230*t*t,land=drop>=rest-h.H*.4&&t>.12
   const X=round(x+h.x+dir*(3*Math.min(1,t/.06)+34*Math.min(t,.52)))
-  if(land)sprite(X-3,round(Math.min(rest,drop+h.H*.4)),h.lying,duelistPalette)
+  if(land)sprite(X-3,round(Math.min(rest,drop+h.H*.4)),h.lying,coldPalette())
   else sprite(X,round(drop),h.up,duelistPalette)
  })
 }
