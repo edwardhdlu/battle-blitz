@@ -3,6 +3,7 @@ const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){
+ if(level===3)return startMageCycle(enemy)
  if(level===2)return scheduleAssassin()
  const slam=enemy.streak>=3?!enemy.lastSlam:Math.random()<.5
  enemy.streak=slam===enemy.lastSlam?enemy.streak+1:1
@@ -138,14 +139,15 @@ function guardingNow(u){
 }
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return enraged(enemy)?1.25:1}
-const initialLevel=new URLSearchParams(location.search).get('level')==='2'?2:1
+const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
+const initialLevel=[2,3].includes(requestedLevel)?requestedLevel:1
 let level=initialLevel,startX,bossMaxHP
 const entryX=-18
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
- const name=level===2?'Elven Assassin':'Ogre Brute'
- startX=level===2?(worldWidth-assassinGap)/2:44
- bossMaxHP=level===2?350:500
+ const name=level===3?'Skeletal Mage':level===2?'Elven Assassin':'Ogre Brute'
+ startX=level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ bossMaxHP=level===3?400:level===2?350:500
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
@@ -154,6 +156,7 @@ function reset(walkIn=false,nextLevel=level){
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
+ if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,spells:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -178,7 +181,7 @@ function press(key,source){
  if(finished()){
   if(resultReady()){
    if(!player.hp)reset()
-   else if(level===1)reset(true,2)
+   else if(level<3)reset(true,level+1)
    else reset(false,initialLevel)
   }
   return
@@ -233,7 +236,9 @@ function hitEffects(x,y,dir,value,contactX,contactY){
 }
 function strike(u){
  u.hit=true
- if(!openingAt(enemy.clock)){
+ if(level===3){
+  if(!mageContact(u,enemy))return
+ }else if(!openingAt(enemy.clock)){
   if(level===2&&Math.abs(enemy.x-u.x)>assassinGap+1)return
   note('GUARDED',.26)
   sparks(enemy.x+enemy.dir*(level===2?6:16),floor-17)
@@ -263,16 +268,16 @@ function strike(u){
   ringSteel(true);shakeAge=0;shakeStrength=1.7
   note('COUNTER +10',.34)
  }
- hitEffects(enemy.x,floor-(level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
+ hitEffects(enemy.x,floor-(level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
-function incoming(amount,red){
+function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
   const perfect=u.guard>=guardWindow-perfectWindow
   u.guard=0
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
-   u.stunFlash=++enemy.parries===comboTimes.length
+   u.stunFlash=comboHit&&++enemy.parries===comboTimes.length
    if(u.stunFlash){
     openingLength+=comboWindow
     cycleTime+=comboWindow
@@ -373,12 +378,14 @@ function step(dt){
    u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
- if(level===2)advanceAssassin(dt)
+ if(level===3)advanceMage(enemy,dt)
+ else if(level===2)advanceAssassin(dt)
  else{advanceBoss(dt);u.dir=enemy.x<u.x?-1:1}
  const move=moves[u.combo],age=move.length-u.swing
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
 }
 function redAttack(){
+ if(level===3)return mageDanger(enemy)
  if(level===2)return enemy.attack==='ambush'&&enemy.clock>=ambushStrike+dashOut[1]&&enemy.clock<ambushStrike
  const t=slamPhase(enemy)
  return t>=-windup&&t<0
@@ -518,6 +525,7 @@ function fall(x,y){
  c.translate(-x,-y)
 }
 function draw(){
+ ui('attack').classList.toggle('aerial',level===3&&state==='play'&&!finished()&&aerialReach(player,enemy)&&player.cool<=0&&!guardingNow(player))
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
  ui('block').classList.toggle('cooling',player.guardCool>0&&!finished())
  const u=player,t=enemy.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
@@ -532,7 +540,8 @@ function draw(){
  const shakeY=slamKick>kick?slamKick*Math.cos(slamAge*78):kick*Math.sin(shakeAge*100)
  c.translate(round(shakeX),round(viewHeight*.78-floor+shakeY))
 
- if(level===2)drawAssassin(enemy)
+ if(level===3)drawMage(enemy)
+ else if(level===2)drawAssassin(enemy)
  else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(enemy,impact,hitDir,moveHit)
  if(impactAge<(u.boost?.04:.055)){
@@ -549,7 +558,8 @@ function draw(){
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
- }else drawKnives(enemy)
+ }else if(level===2)drawKnives(enemy)
+ else drawMagic(enemy)
  if(u.hurtAge<.055)spriteFlash=ivory
  if(u.clash>.26&&!u.stunFlash)spriteFlash=sky
  c.save()
@@ -576,7 +586,7 @@ function draw(){
  if(state==='ready'){
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  label(level===3?mageCrystalCount+' air hits stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
@@ -584,9 +594,10 @@ function draw(){
   box(0,0,worldWidth,viewHeight,'#090c1bab')
   label(finished()?(u.hp?'VICTORY':'DEFEATED'):'PAUSED',viewHeight*.5,ivory,17)
   hint=!finished()?'Tap any button to resume':!u.hp?'Tap to retry Level '+level:
-    level===1?'Tap for Level 2  ·  Elven Assassin':'Tap to play again'
+    level===1?'Tap for Level 2  ·  Elven Assassin':level===2?'Tap for Level 3  ·  Skeletal Mage':'Tap to play again'
  }else{
-  if(level===2)hint=assassinHint()
+  if(level===3)hint=mageHint(enemy)
+  else if(level===2)hint=assassinHint()
   else if(red){
    hint=enemy.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
   }else if(enemy.doubleSlam&&t>=slamTime&&slamIndex(enemy)===0){
@@ -602,7 +613,7 @@ function draw(){
   }
   if(messageTime>0)label(message,viewHeight*.78-60,message==='PERFECT'||message==='COUNTER +10'?sky:message==='BLOCK'?gold:'#ff8787',10)
  }
- if(state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
+ if(level!==3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
  display.drawImage(scene,0,0,canvas.width,canvas.height)
 }

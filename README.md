@@ -28,4 +28,15 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Block cooldown is 200 ms during dagger cuts and 300 ms otherwise in Level 2. Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, art.js and assassin.js for development. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, art.js, assassin.js and mage.js for development. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+
+## Level 3 · Skeletal Mage
+
+Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. At half health, the next rotation chains spells together and shortens the grounded opening.
+
+- Bone Spikes erupt under the knight for 20 damage.
+- Necrotic Wave sends two or three waves for 10 damage each.
+- Soul Harvest sweeps for 20 damage. Stay grounded and block as the scythe glints.
+- Grave Collapse lasts 0.32 seconds and deals 30 damage once. Jump about 0.2 seconds before it erupts.
+
+Jump on red and slash while airborne. Each aerial hit breaks one purple crystal. Progress carries across spell rotations. After the fifth hit the mage finishes the current spell, skips the rest of the chain and stays grounded for 2.35 seconds. All five crystals return when he rises.
