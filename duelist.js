@@ -120,7 +120,7 @@ function shatterGhost(x,y){
 // The suit goes a piece at a time. Each one cracks, then breaks away at the
 // second mark. The helm only ever cracks.
 const armourMarks={rear:[.9,.75],chest:[.65,.5],plate:[.4,.25],helm:[.5,.25]}
-const armourPieces={rear:['pFar',11,-51,17],chest:['pChest',1,-46,-22],plate:['pNear',-9,-50,-30]}
+const armourPieces={rear:['pFar',11,-51,9],chest:['pChest',1,-46,-22],plate:['pNear',-9,-50,-30]}
 const pieceName=key=>armourPieces[key][0]+(key==='chest'?'':duelistPads)
 // Where the light shows through, relative to each piece.
 const armourCracks={
@@ -141,10 +141,11 @@ function hurtDuelist(o,damage){
  if(!o.hp)return
  for(const key of Object.keys(armourPieces)){
   if(o.lost[key]||part>armourMarks[key][1])continue
-  const [,x,y,vx]=armourPieces[key],s=duelistPieces[pieceName(key)]
+  const [,x,y,vx]=armourPieces[key],flat=key==='chest'?'pFlatChest':'pFlatPad',s=duelistPieces[flat],far=key==='rear'
   o.lost[key]=true
-  fallenArmour.push({name:pieceName(key),x:o.x+p.dx+x,y:floor+p.dy+y,vx,vy:-105,rest:floor+2-s.y-s.rows.length,bounce:0,still:false})
-  for(let i=0;i<12;i++)bronzeChip(o.x+p.dx+x,floor+p.dy+y,i)
+  // The far one slips off behind him. Each lies flat once it has landed.
+  fallenArmour.push({name:pieceName(key),flat,far,x:o.x+p.dx+x,y:floor+p.dy+y,vx,vy:far?-12:-70,rest:floor+(far?0:2)-s.y-s.rows.length,bounce:0,still:false})
+  for(let i=0;i<(far?6:12);i++)bronzeChip(o.x+p.dx+x,floor+p.dy+y,i)
   shakeAge=0;shakeStrength=Math.max(shakeStrength,3)
   noise(5200,700,.22,.4);beep(1250,310,.28,.2,'triangle');beep(820,150,.4,.16,'triangle')
  }
@@ -166,8 +167,8 @@ function updateEmbers(o,dt){
  for(const f of fallenArmour)if(!f.still){
   f.vy+=430*dt;f.x+=f.vx*dt;f.y+=f.vy*dt
   if(f.y>=f.rest&&f.vy>0){
-   f.y=f.rest;f.vy*=-.34;f.vx*=.45;noise(1900,300,.09,.2/(1+f.bounce))
-   if(++f.bounce>2||f.vy>-14)f.still=true
+   f.y=f.rest;f.vy*=-.2;f.vx*=.4;noise(1900,300,.09,.2/(1+f.bounce))
+   if(++f.bounce>1||f.vy>-14)f.still=true
   }
  }
  if(!o.hp||o.wake<.2||reduced.matches)return
@@ -193,6 +194,9 @@ function updateEmbers(o,dt){
   const life=.4+Math.random()*.6
   embers.push({x:X+x,y:Y+y,vx,vy,life,max:life,size:Math.random()<.2?2:1,tall:Math.random()<.6,sway:1+Math.random()*6,back:Math.random()<.45,lift:o.felled?14:46})
  }
+}
+function drawFallen(far){
+ for(const f of fallenArmour)if(f.far===far)drawPiece(f.bounce?f.flat:f.name,f.x,f.y)
 }
 function drawEmbers(back){
  for(const e of embers){
@@ -519,7 +523,7 @@ function drawDuelistFront(o){
   const a=i*Math.PI/18,d=10+66*Math.sqrt(r),s=r<.4?3:r<.75?2:1,x=o.x+Math.cos(a)*d,y=floor-36+Math.sin(a)*d*.75
   if(y<floor)box(x,y,s,s,r<.35?ghostFire[3]:i%2?ghostFire[2]:ghostFire[1])
  }
- for(const f of fallenArmour)drawPiece(f.name,f.x,f.y)
+ drawFallen(false)
  drawEmbers(false)
  for(const s of ghostShards){const l=s.life>.15?2:1;box(s.x,s.y,l,s.bronze?l:l+1,s.bronze?['#fff0b8','#d8a456','#8a5a2c'][s.bronze-1]:s.life>.2?ghostFire[3]:ghostFire[2])}
  if(o.hp&&o.felled){
@@ -537,11 +541,11 @@ function drawDuelistFront(o){
  c.restore()
 }
 function drawDuelistGlow(o){
- drawEmbers(true)
+ drawEmbers(true);drawFallen(true)
  const life=o.hp?easeStep(o.wake,0,.4):Math.max(0,1-deathAge*2)
  if(life)drawGlow(o.x,floor-32,46,'#2a86c8',life*(.3+.4*Math.max(0,1-o.flare/.6)))
 }
-const duelistPalette={a:'#0b0d1b',b:'#fff0b8',c:'#e6bd6a',d:'#bb8440',e:'#4a2a20',f:'#80502c',g:'#070912',h:'#7fe6f8',i:'#e8ffff',j:'#2fb4e8',k:'#f6d894',l:'#33201c',m:'#a06c34',n:'#a5f1ff',o:'#ecc878',p:'#c99544',q:'#9a6a30',r:'#6b4024',s:'#3a2018',t:'#d8a856',u:'#84464a',v:'#5e2c38',w:'#3a1a2a',x:'#4fc3ec'}
+const duelistPalette={a:'#0b0d1b',b:'#fff0b8',c:'#e6bd6a',d:'#bb8440',e:'#4a2a20',f:'#80502c',g:'#070912',h:'#7fe6f8',i:'#e8ffff',j:'#2fb4e8',k:'#f6d894',l:'#33201c',m:'#a06c34',n:'#a5f1ff',o:'#d8a456',p:'#b98440',q:'#8a5a2c',r:'#5e2c38',s:'#5e3824',t:'#3a2018',u:'#3a1a2a',v:'#6b4024',w:'#ecc878',x:'#c99544',y:'#9a6a30',z:'#d8a856',A:'#84464a',B:'#4fc3ec'}
 const duelistPieces={
  helmM:{x:-7,y:-13,rows:[
   '.......a..........',
@@ -588,189 +592,209 @@ const duelistPieces={
   '.......aa....n.....',
   '.......in..........'
  ]},
+ pFlatPad:{x:-12,y:-2,rows:[
+  '.......aaaooooaaaa.......',
+  '.....aaoooooooooppaaaaa..',
+  '...aapppppqqqqppqqqqarra.',
+  '.aarapqqqsssssssstttaaaua',
+  'arrraqstttttttttttttarra.',
+  '.auaaaatttttttttttaauuua.',
+  '..a....aaaaaaaaaaa.aaaa..'
+ ]},
+ pFlatChest:{x:-10,y:-4,rows:[
+  '......aaaaaaaa......',
+  '....aaccccccccaa....',
+  '...accccckkkkkkcaa..',
+  '..ackkkkkdvddddccca.',
+  '.acccdqqqqvqqqqqqdsa',
+  '.acddqqsssqvssssqssa',
+  'accqsssssssvsssssssa',
+  'adssssssaaassaaaasa.',
+  '.aaaaaaa...aa....a..'
+ ]},
  pNearA:{x:-11,y:-8,rows:[
   '............aaa....',
-  '........aaaaoooa...',
-  '.......aooooooopa..',
-  '......aooooooppqpa.',
-  '.....aooopppppqqrsa',
-  '....aooppqqqqqbrrsa',
-  '...aoopbqqqrrrrrssa',
-  '..aoopqqrsssssssssa',
-  '..aopqrssssssssssa.',
-  '.aoorrssskkkkkkkk..',
-  'aooqskkkkaqqqrrsa..',
-  'aosskaaqrsssssssa..',
-  '.akkaqrssssssttt...',
-  '.aaqrssssttttasa...',
-  'apprsttttaqrrssa...',
-  'apsstaaarsssssp....',
-  'aqttaqrssssppp.....',
-  '.aaqrssssppa.......',
-  '.aprsppppa.........',
-  '.aqppaaa...........',
+  '........aaaawwwa...',
+  '.......awwwwwwwxa..',
+  '......awwwwwwxxyxa.',
+  '.....awwwxxxxxyyvta',
+  '....awwxxyyyyybvvta',
+  '...awwxbyyyvvvvvtta',
+  '..awwxyyvttttttttta',
+  '..awxyvtttttttttta.',
+  '.awwvvtttkkkkkkkk..',
+  'awwytkkkkayyyvvta..',
+  'awttkaayvttttttta..',
+  '.akkayvttttttzzz...',
+  '.aayvttttzzzzata...',
+  'axxvtzzzzayvvtta...',
+  'axttzaaavtttttx....',
+  'ayzzayvttttxxx.....',
+  '.aayvttttxxa.......',
+  '.axvtxxxxa.........',
+  '.ayxxaaa...........',
   '..aaa..............'
  ]},
  pNearB:{x:-12,y:-17,rows:[
   '.....aa.............',
-  '....aoka............',
-  '...aokpa............',
-  '...aokosa...........',
-  '..aokoppa...........',
-  '.aookoprra..........',
-  '.aokopprpsa.........',
-  '.aokppprqqa.........',
-  '.aokpprpqqqa........',
-  'aookpprqqqqoa.......',
-  'aokopprqqqqqoaa.....',
-  'aokppprqqqqqqooa....',
-  'aokppprqqqqqqrooa...',
-  'aokpppqrqqqrrrqppa..',
-  'aokppqqrrrrrbrrrqsa.',
-  '.apkqqqrrrrrrrrrrra.',
-  '.aokqqrrrrrrrrrsbssa',
-  '.aokqrrrrrrrrssssssa',
-  '..arkrrrrrsssssssaa.',
-  '..apkkksssskkkkaaa..',
-  '...aasskkkksaaarsa..',
-  '....aaaaaaaarssssa..',
-  '...appqqrsssssssa...',
-  '....aqrsssssssppp...',
-  '....apsssppppp......',
-  '.....apppa..........',
+  '....awka............',
+  '...awkxa............',
+  '...awkwta...........',
+  '..awkwxxa...........',
+  '.awwkwxvva..........',
+  '.awkwxxvxta.........',
+  '.awkxxxvyya.........',
+  '.awkxxvxyyya........',
+  'awwkxxvyyyywa.......',
+  'awkwxxvyyyyywaa.....',
+  'awkxxxvyyyyyywwa....',
+  'awkxxxvyyyyyyvwwa...',
+  'awkxxxyvyyyvvvyxxa..',
+  'awkxxyyvvvvvbvvvyta.',
+  '.axkyyyvvvvvvvvvvva.',
+  '.awkyyvvvvvvvvvtbtta',
+  '.awkyvvvvvvvvtttttta',
+  '..avkvvvvvtttttttaa.',
+  '..axkkkttttkkkkaaa..',
+  '...aattkkkktaaavta..',
+  '....aaaaaaaavtttta..',
+  '...axxyyvttttttta...',
+  '....ayvtttttttxxx...',
+  '....axtttxxxxx......',
+  '.....axxxa..........',
   '......aa............'
  ]},
  pNearC:{x:-10,y:-10,rows:[
   '.....aaaaaa.....',
-  '...aaooooooaa...',
-  '..aoooooooppoa..',
-  '.aoooopqqrqqpsa.',
-  '.aooprqqqrqrsra.',
-  'aooopqraaasssrsa',
-  'aoooprabbbarraa.',
-  'aoorrabbboqaaaa.',
-  'aopppabboqqaoopa',
-  'aopqqabqqqqarrsa',
-  'aopqrraqqqappssa',
-  '.aqrqrraaarrrsa.',
-  'aaosrrrrrssrssa.',
-  'auassssrsssssaa.',
-  'auvaassssssaawa.',
-  '.avauaaaaaavwa..',
-  '.auauvwavwauwa..',
-  '.auwavwauwauwa..',
-  '.auwauwauwavwa..',
-  '.avwauwauwaaa...',
-  '..aaauwavwa.....',
-  '....auwaaa......',
-  '....avwa........',
+  '...aawwwwwwaa...',
+  '..awwwwwwwxxwa..',
+  '.awwwwxyyvyyxta.',
+  '.awwxvyyyvyvtva.',
+  'awwwxyvaaatttvta',
+  'awwwxvabbbavvaa.',
+  'awwvvabbbwyaaaa.',
+  'awxxxabbwyyawwxa',
+  'awxyyabyyyyavvta',
+  'awxyvvayyyaxxtta',
+  '.ayvyvvaaavvvta.',
+  'aawtvvvvvttvtta.',
+  'aAattttvtttttaa.',
+  'aAraattttttaaua.',
+  '.araAaaaaaarua..',
+  '.aAaAruaruaAua..',
+  '.aAuaruaAuaAua..',
+  '.aAuaAuaAuarua..',
+  '.aruaAuaAuaaa...',
+  '..aaaAuarua.....',
+  '....aAuaaa......',
+  '....arua........',
   '.....aa.........'
  ]},
  pNearD:{x:-11,y:-9,rows:[
   '.........aaa.......',
-  '......aaaoooaaa....',
-  '.....aooookkoooa...',
-  '....aookkkspkkkpa..',
-  '...aookpppsppppksa.',
-  '...aokppqppspqqqka.',
-  '..aookpqqqqnqqqrrka',
-  '.aookppqqqsqqqrrrsa',
-  '.aokppqqqnrrrrrrssa',
-  '.aopqqqqrsssrrrrssa',
-  'aoopqqrqrsssssrsssa',
-  'aospqrssrsssasssssa',
-  'apsarssssssaxaassa.',
-  '.aaaossaassa.xxaa..',
-  '.n..asa.xaa....x...',
-  '....apa..x.........',
+  '......aaawwwaaa....',
+  '.....awwwwkkwwwa...',
+  '....awwkkktxkkkxa..',
+  '...awwkxxxtxxxxkta.',
+  '...awkxxyxxtxyyyka.',
+  '..awwkxyyyynyyyvvka',
+  '.awwkxxyyytyyyvvvta',
+  '.awkxxyyynvvvvvvtta',
+  '.awxyyyyvtttvvvvtta',
+  'awwxyyvyvtttttvttta',
+  'awtxyvttvtttattttta',
+  'axtavttttttaBaatta.',
+  '.aaawttaatta.BBaa..',
+  '.n..ata.Baa....B...',
+  '....axa..B.........',
   '....na.............'
  ]},
  pFarA:{x:-7,y:-7,rows:[
   '...aaaaa.........',
-  '..apppppaa.......',
-  '.appppppppa......',
-  'apppqqqqqppa.....',
-  'appqbrqqqqqpa....',
-  'apqrrrrrrqbqqa...',
-  'aprsssssrrrrrsa..',
-  '.asssssssssrrra..',
-  '..akkkkkkssssssa.',
-  '..aqrrqqqkkkksssa',
-  '..arsssssrrraksa.',
-  '...attttttsrrakk.',
-  '...aqqqaaattsrsa.',
-  '...appsrrraattta.',
-  '....aapssrrraasta',
-  '......apppssssaa.',
-  '........aapppssa.',
-  '..........aaapp..'
+  '..axxxxxaa.......',
+  '.axxxxxxxxa......',
+  'axxxyyyyyxxa.....',
+  'axxybvyyyyyxa....',
+  'axyvvvvvvybyya...',
+  'axvtttttvvvvvta..',
+  '.atttttttttvvva..',
+  '..akkkkkktttttta.',
+  '..ayvvyyykkkkttta',
+  '..avtttttvvvakta.',
+  '...azzzzzztvvakk.',
+  '...ayyyaaazztvta.',
+  '...axxtvvvaazzza.',
+  '....aaxttvvvaatza',
+  '......axxxttttaa.',
+  '........aaxxxtta.',
+  '..........aaaxx..'
  ]},
  pFarB:{x:-7,y:-15,rows:[
   '...........aa....',
-  '..........apka...',
-  '..........appka..',
-  '.........appqksa.',
-  '.........aprqrka.',
-  '........apprqrrka',
-  '........apprqrrka',
-  '.......appprqrrka',
-  '......appppqrrska',
-  '....aappppqqrrssk',
-  '...apppppqqqrrssk',
-  '..apppppqqqrrrssk',
-  '.apppqqbqqqrrrssk',
-  '.appqqqqqrrrrsska',
-  'appqbrrrrrrrrsska',
-  'aqrrrrrrrrrrsssk.',
-  '.aassssssssssska.',
-  '..aaakkksssskkka.',
-  '..aqqaaakkkkaaa..',
-  '..arssssrrarssa..',
-  '...appsssssssa...',
-  '.....apppppssa...',
-  '.........aapp....',
+  '..........axka...',
+  '..........axxka..',
+  '.........axxykta.',
+  '.........axvyvka.',
+  '........axxvyvvka',
+  '........axxvyvvka',
+  '.......axxxvyvvka',
+  '......axxxxyvvtka',
+  '....aaxxxxyyvvttk',
+  '...axxxxxyyyvvttk',
+  '..axxxxxyyyvvvttk',
+  '.axxxyybyyyvvvttk',
+  '.axxyyyyyvvvvttka',
+  'axxybvvvvvvvvttka',
+  'ayvvvvvvvvvvtttk.',
+  '.aatttttttttttka.',
+  '..aaakkkttttkkka.',
+  '..ayyaaakkkkaaa..',
+  '..avttttvvavtta..',
+  '...axxttttttta...',
+  '.....axxxxxtta...',
+  '.........aaxx....',
   '...........a.....'
  ]},
  pFarC:{x:-5,y:-9,rows:[
   '....aaaaa.....',
-  '...apppppaa...',
-  '..appppppppa..',
-  '.apppprqqqpsa.',
-  'appqqqaaarrra.',
-  'aqsrsabbbarrsa',
-  '.aaaabbboqarsa',
-  'apaaabboqqassa',
-  'aprrabqqqqassa',
-  'apqpaoqqqarssa',
-  'apqrraaaassra.',
-  '.arsrssrsssaa.',
-  '.aasssssrsawa.',
-  '.auaaaaaaaawa.',
-  '.auwavwavwawa.',
-  '.auwauwavwawa.',
-  '.avwauwavwawa.',
-  '..aaavwawwawa.',
-  '....avauwwaa..',
-  '.....aauwa....',
-  '.......awa....',
+  '...axxxxxaa...',
+  '..axxxxxxxxa..',
+  '.axxxxvyyyxta.',
+  'axxyyyaaavvva.',
+  'aytvtabbbavvta',
+  '.aaaabbbwyavta',
+  'axaaabbwyyatta',
+  'axvvabyyyyatta',
+  'axyxawyyyavtta',
+  'axyvvaaaattva.',
+  '.avtvttvtttaa.',
+  '.aatttttvtaua.',
+  '.aAaaaaaaaaua.',
+  '.aAuaruaruaua.',
+  '.aAuaAuaruaua.',
+  '.aruaAuaruaua.',
+  '..aaaruauuaua.',
+  '....araAuuaa..',
+  '.....aaAua....',
+  '.......aua....',
   '........a.....'
  ]},
  pFarD:{x:-7,y:-8,rows:[
   '.....aaaa........',
-  '...aappppaaa.....',
-  '..apppkkkpppa....',
-  '.appkkpqskkpsa...',
-  '.apkpqqsqqqkqa...',
-  'apkpqqqnqqqqkra..',
-  'apppqqqqsrrrrksa.',
-  'apqrqrrrrnrrrska.',
-  'apqrsrrrrsrssssa.',
-  'aprsssrssrrssssa.',
-  '.asssassssssssssa',
-  '.iaaaxassasssaaa.',
-  '..xx..aqaxassaxx.',
-  '.......ax..aa....',
-  '........x..nx....'
+  '...aaxxxxaaa.....',
+  '..axxxkkkxxxa....',
+  '.axxkkxytkkxta...',
+  '.axkxyytyyykya...',
+  'axkxyyynyyyykva..',
+  'axxxyyyytvvvvkta.',
+  'axyvyvvvvnvvvtka.',
+  'axyvtvvvvtvtttta.',
+  'axvtttvttvvtttta.',
+  '.atttatttttttttta',
+  '.iaaaBattatttaaa.',
+  '..BB..ayaBattaBB.',
+  '.......aB..aa....',
+  '........B..nB....'
  ]},
 }
 // A field of swords left in the ground under a red moon.
