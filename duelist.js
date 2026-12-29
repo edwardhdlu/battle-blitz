@@ -242,7 +242,7 @@ function drawFire(limbs,life=1,palette=bodyFire,style={}){
   }
  }
 }
-let duelistBuild='D',duelistHelm='B'
+let duelistBuild='D',duelistHelm='G'
 const duelBlade=25
 function bladeTip(hand,angle,length=duelBlade){
  const a=angle*Math.PI/180;return [hand[0]-length*Math.cos(a),hand[1]-length*Math.sin(a)]
@@ -307,7 +307,12 @@ function drawDuelist(o){
   if(B==='C'||B==='D')drawFire(flames([[4,-39,[15,-33,10],8,[23,-22,9],0,[29,-10,5],0,[35,-3,.8]],[4,-37,[13,-27,9],8,[18,-14,7],0,[20,-3,.8]],[5,-40,[18,-38,7],7,[29,-30,5],0,[39,-26,.8]]]),life,cloakFire,robe)
   if(B==='Z')drawFire(flames([[5,-25,[13,-17,8],8,[19,-9,6],0,[24,-2,.8]],[4,-24,[8,-14,8],8,[11,-6,5],0,[12,0,.8]],[5,-27,[16,-22,6],7,[25,-17,4],0,[33,-15,.8]]]),life,cloakFire,robe)
   if(B<'C')drawFire(flames([[5,-37,[13,-32,5],6,[21,-29,3],0,[28,-29,.8]],[5,-27,[12,-22,5],6,[19,-18,3],0,[26,-17,.8]]]),life,cloakFire,robe)
-  drawFire([
+  // Arena helmets wear the fire as a crest, standing along the crown.
+  const tall=[[-6,-9,5],[-2,-16,9],[7,-18,11],[14,-11,10],[19,-1,8],[26,6,4],[33,9,.8]]
+  const crest={G:tall,H:tall,I:[[-4,-9,4],[0,-17,8],[8,-20,10],[16,-15,8],[24,-10,5],[32,-10,3],[39,-6,.8]],
+   J:[[-1,-13,5],[4,-20,9],[12,-18,10],[18,-9,8],[25,-2,5],[33,1,.8]],K:[[-3,-12,4],[2,-18,7],[10,-17,8],[17,-10,6],[25,-6,4],[33,-6,.8]]}[duelistHelm]
+  if(crest)drawFire([{at:crest.map(([x,y],i)=>j(head[0]+x+drag*Math.max(0,i-2)*.4,head[1]+y+wave(i,i*.3))),w:crest.map(q=>q[2])},{at:[j(head[0],head[1]),j(head[0]+3,head[1]+4)],w:[12,9]}],life,bodyFire,{...look,lick:2.8,heat:.7})
+  else drawFire([
    ...(duelistHelm==='D'?[{at:[j(head[0]+1,head[1]-1),j(head[0]+6,head[1]-3),j(head[0]+13,head[1]-6)],w:[13,12,7]}]:[]),
    {at:[j(3,-52),...[1,2,3,4].map(i=>j(4+i*8+drag*i*.5,-55-2*i+(i>2?3:0)+wave(i,.7*i)))],w:[9.5,9,6.6,4,.8]},
    {at:[j(2,-54),j(9,-60+wave(1)),j(16+drag,-65+wave(2,2))],w:[6,4,.8]}
@@ -420,7 +425,7 @@ function drawDuelistGlow(o){
  const life=o.hp?easeStep(o.wake,0,.4):Math.max(0,1-deathAge*2)
  if(life)drawGlow(o.x,floor-32,46,'#2a86c8',life*(.3+.4*Math.max(0,1-o.flare/.6)))
 }
-const duelistPalette={a:'#f0f6ff',b:'#a8b8dc',c:'#0b0d1b',d:'#5a6790',e:'#a2b2cf',f:'#5f6d92',g:'#343d5c',h:'#070912',i:'#1a1f34',j:'#e8ffff',k:'#7fe6f8',l:'#b6c6de',m:'#7f8fb2',n:'#2a3148',o:'#4c597c',p:'#2fb4e8',q:'#14477f',r:'#8f9fc0',s:'#1c2236',t:'#5d6b8f',u:'#c8d6ea',v:'#38425f',w:'#f4ffff',x:'#a5f1ff',y:'#4fc3ec',z:'#2284c0',A:'#0d2247',B:'#ffffff'}
+const duelistPalette={a:'#f0f6ff',b:'#a8b8dc',c:'#0b0d1b',d:'#5a6790',e:'#a2b2cf',f:'#5f6d92',g:'#343d5c',h:'#070912',i:'#1a1f34',j:'#e8ffff',k:'#7fe6f8',l:'#b6c6de',m:'#7f8fb2',n:'#2a3148',o:'#4c597c',p:'#2fb4e8',q:'#14477f',r:'#8f9fc0',s:'#1c2236',t:'#5d6b8f',u:'#c8d6ea',v:'#38425f',w:'#f4ffff',x:'#a5f1ff',y:'#4fc3ec',z:'#2284c0',A:'#0d2247',B:'#ffffff',C:'#fff0b8',D:'#e6bd6a',E:'#80502c',F:'#4a2a20',G:'#bb8440',H:'#f0cf86',I:'#c98a3f',J:'#173634',K:'#5f9a7c',L:'#2f6156'}
 const duelistPieces={
  helmA:{x:-9,y:-13,rows:[
   '.......cca..........',
@@ -438,12 +443,15 @@ const duelistPieces={
   'hhjkhhjkphhmmmmonnc.',
   'hhhhhhhhhhhmmmmonnc.',
   'cahhhhmmmmmmmoooonc.',
-  'calhhhmlooolooooonc.',
-  'calhhhooooooooooonnc',
+  'caahhhmlmmolooooonc.',
+  'calhhhmmooooooooonnc',
   '.clhqhooooooooooonnc',
   '.cahhholooooooonnnnc',
-  '.chhhhnnnnnnnnnnnnnc',
-  '..hhhhnnnnnnnnnnncc.'
+  '.chhhhoooooonnnnnnnc',
+  '..hhhhoooonnnnnnncc.',
+  '..hhhhnlnnnnnnccc...',
+  '...hhnnnnnnncc......',
+  '....cccccccc........'
  ]},
  helmB:{x:-16,y:-16,rows:[
   '.....................c....',
@@ -469,7 +477,8 @@ const duelistPieces={
   '...cccnnnhooonnnnncvvssssc',
   '......ccnnnhnnnnncvvvsssc.',
   '........cccnnnnccssssssc..',
-  '...........ccccssssssssc..'
+  '...........ccccssssssssc..',
+  '..............ccccccccc...'
  ]},
  helmC:{x:-13,y:-23,rows:[
   '.c..............................',
@@ -498,11 +507,13 @@ const duelistPieces={
   '...clnnhhhhhhhhhcvvssc..........',
   '....chhjkhhjkphhvvvssc..........',
   '.....chhhhhhhhhvvvvssc..........',
-  '.....cutttvvvvvvvvsssc..........',
-  '.....curtvvvvvvvvssssc..........',
-  '.....cuthvhvhvvvssssc...........',
-  '......cvhshshssssssc............',
-  '.......cssssssssssc.............'
+  '.....cuttttvvvvvvvsssc..........',
+  '.....curttvvvvvvvssssc..........',
+  '.....curhvhvhvvvssssc...........',
+  '......cvhvhvhssssssc............',
+  '.......cssssssssssc.............',
+  '........cssssssccc..............',
+  '.........cccccc.................'
  ]},
  helmD:{x:-10,y:-13,rows:[
   '..................cc...',
@@ -519,13 +530,15 @@ const duelistPieces={
   '.hhhhhhhhhnc.ABBA......',
   'chhjkphhhnnnc.AA.......',
   'chhhhmmonnnnc..........',
-  'calllmmmnncc.......ccc.',
-  '.clmmmmooc........crttc',
+  'caallmmmnncc.......ccc.',
+  '.clllmmooc........crttc',
   '.cammmmoonc.......crsc.',
-  '..clhohonnnc.......csc.',
-  '..caohoonnnc........c..',
-  '...connnnnc............',
-  '....cnnnnnc............'
+  '..clhmhonnnc.......csc.',
+  '..camhoonnnc........c..',
+  '...cooonnnc............',
+  '....cnnnnnc............',
+  '.....cnnnc.............',
+  '......ccc..............'
  ]},
  helmE:{x:-9,y:-12,rows:[
   '.........caaa.......',
@@ -546,8 +559,10 @@ const duelistPieces={
   'cprprcqrcqrcoooonnnc',
   'carprcqrcqrcoooonnnc',
   '.coprcqrcqrcooonnnc.',
-  '..cnrcqrcqnnnnnnnnc.',
-  '...crcqrcnnnnnnnnc..'
+  '..cmrcqrcqooonnnnnc.',
+  '...crcqrcnnnnnnnnc..',
+  '...clnnnnnnnnnncc...',
+  '....ccccccccccc.....'
  ]},
  helmF:{x:-8,y:-19,rows:[
   '...........................c.',
@@ -575,8 +590,153 @@ const duelistPieces={
   'cahhhoooooooonnnc............',
   'cahhhonnooooonnnc............',
   'cahhonnnnnnonnnc.............',
-  'caonnnnncnnnnnnc.............',
-  '.cnnnncc.cccnnc..............'
+  'camonnnncnnnnnnc.............',
+  '.connncc.cccnnc..............',
+  '..cnnc......cc...............',
+  '...cc........................'
+ ]},
+ helmG:{x:-9,y:-13,rows:[
+  '........ccc............',
+  '.......cCCCccc.........',
+  '.....ccCCCCCCCc........',
+  '....cCCCCCDDCCDc.......',
+  '...cCCCCCDDDDDDFc......',
+  '..cCCCCDDDDDDDGEc......',
+  '..cCCCDDDDDDGGGGFc.....',
+  '..cCCDDDDDDGGGGGEc.....',
+  '.CCCCDDDDCCCGGGEFFc....',
+  '.DGGGGDDGGDDDGGEEFc....',
+  '.hhCDhhhhhhGGGGEEFc....',
+  'hhhCGhhhhhhhGGGEEFFc...',
+  'hjkCGhjjkphhGGGEEFFc...',
+  'hhhCGhhhhhhhGGGGEFFc...',
+  'cCCCGhhhhhhGGGGGGFFc...',
+  'cCCCGhhGGGGGEEGGGFFc...',
+  'cCCCGhhGGGEEEEEEEEFc...',
+  'cCDDGhhEEEEEEEEEEEEc...',
+  '.cDGhhhEEEEEEEEEEEEFc..',
+  '.cCGhhhEEEEEEEFFFEEEFc.',
+  '.cCDhhhEEEEEFFFFFFFFFc.',
+  '..chhhEEEFFFFFFFccFFFFc',
+  '...chhFFFFFFFFcc..cccc.',
+  '....cFFFFFFccc.........',
+  '.....cccccc............'
+ ]},
+ helmH:{x:-9,y:-13,rows:[
+  '........ccc............',
+  '.......caaaccc.........',
+  '.....ccaaaaaaac........',
+  '....caaaaallaalc.......',
+  '...caaaaallllllnc......',
+  '..caaaalllllllmoc......',
+  '..caaallllllmmmmnc.....',
+  '..caallllllmmmmmoc.....',
+  '.DDDDGGGGDDDmmmonnc....',
+  '.GEEEEllmmGGGmmoonc....',
+  '.hhDGhhhhhhEEEmoonc....',
+  'hhhDEhhhhhhhmmmoonnc...',
+  'hjkDEhjjkphhmmmoonnc...',
+  'hhhDEhhhhhhhmmmmonnc...',
+  'caaDEhhhhhhmmmmmmnnc...',
+  'caaDEhhmmmmmoommmnnc...',
+  'caaDEhhmmmoooooooonc...',
+  'callEhhooooooooooooc...',
+  '.clmhhhoooooooooooonc..',
+  '.camhhhooooooonnnooonc.',
+  '.calhhhooooonnnnnnnnnc.',
+  '..chhhooonnnnnnnccnnnnc',
+  '...chhnnnnnnnncc..cccc.',
+  '....cnnnnnnccc.........',
+  '.....cccccc............'
+ ]},
+ helmI:{x:-9,y:-13,rows:[
+  '........ccc............',
+  '.......cHHHccc.........',
+  '.....ccHHHHHHzc........',
+  '....cHHHHHIIzkIc.......',
+  '...cHHHHHIIzkIIJc......',
+  '..cHHHHIIIIIzkKLc......',
+  '..cHHHIIIIIIKzKKJc.....',
+  '..cHHIIIIIIKKKKKLc.....',
+  '.HHHHHHHHHHHKKKLJJc....',
+  '.HIIIIIIKKIIIKKLLJc....',
+  '.hhHHhhhhhhIIIKJLJc....',
+  'hhhHIhhhhhhhKKKLJJJc...',
+  'hjkHIhjjkphhKKKLJJJc...',
+  'hhhHIhhhhhhhKKKJLJJc...',
+  'cHHHIhhhhhhKKKKKKJJc...',
+  'cHHHIhhKKKKccLKKKJJc...',
+  'cHHHIhhKKKcxxcLLLLJc...',
+  'cHIIIhhLLcxxxycLLLLc...',
+  '.cIKhhhLcxxxyyqcLLLJc..',
+  '.cHKhhhcxxxyyqqcJLLLJc.',
+  '.cHIhhcxxxxyyqqcJJJJJc.',
+  '..chhhcxxyyyqqqcccJJJJc',
+  '...chhcxyyyyqqqc..cccc.',
+  '....ccxxqqqqqqc........',
+  '.....cyqqqqqqqc........',
+  '......cccccccc.........'
+ ]},
+ helmJ:{x:-11,y:-17,rows:[
+  '............ccccccc.......',
+  '...........caaaaaaac......',
+  '..........caalaaaaaac.....',
+  '.........caalmmllllllc....',
+  '........caamoonnllllmlc...',
+  '.......cllnnnnnnnllmmonc..',
+  '......cccccccccccnmmmonc..',
+  '.....cCCCCCDDDCCCcnmoonc..',
+  '....cCCCCCDDDDDDDGcooonnc.',
+  '...cCCCCDDDDDDDDDGDcoonnc.',
+  '...cCCCDDDDDDGGGGGEcaonnc.',
+  '...cCCDDDDDccGGGGGEcaonnc.',
+  '..cccccccccCCccGGEEFcnnnc.',
+  '..cCCCCCCCCCCCCccEEFFccc..',
+  '.cCCGGGGGGGGDDCCCcEFFc....',
+  'cDDEEEEEEEEEEDDDCCccFc....',
+  '.ccccccccccccEGDDDCDcc....',
+  '..cChChhChhChcEGGDDCcc....',
+  '..cChDjkDjkDhhcEGGDDDc....',
+  '..cChDhhDhhDhhGcEEGGGCc...',
+  '...cDDDDDDDDDDEEcEEGGGCc..',
+  '...chDhhDhhDhhEEEccEGGGDc.',
+  '...chDhhDhhDhhEEEEFcEEEEEc',
+  '...cDDDDDDDDDDEEEEFFcEEEEc',
+  '...cCDhhDhhDhEEEFFFFccEEc.',
+  '...cDDhhDhhDEEEFFFFFc.cc..',
+  '....cchhhhhFFFFFFFcc......',
+  '......cFFFFFFFFFFc........',
+  '.......cccccccccc.........'
+ ]},
+ helmK:{x:-9,y:-16,rows:[
+  '..........cccc........',
+  '.......cccCCCCc.......',
+  '......cCCCCCCCCc......',
+  '.....cCCGGDCDDDCc.....',
+  '....cCDEEEEEDDDDDc....',
+  '...cDaaccccEEDDGGEc...',
+  '...cDalaaaaccEGGGEc...',
+  '...ccalalllaacGGGEEc..',
+  '..caaallllllllcGGEEc..',
+  '.caaaallllllllcCEEEc..',
+  '.caaaallllmmmmmcGEEc..',
+  '.caalalllmmmmmmocEEc..',
+  'caaalallmmmmmmooncc...',
+  'caannalmmnnnmmoonnc...',
+  'canhhalmnhhhnmoonnc...',
+  'canjkalmnhjknmmonnc...',
+  'caannalmmnnnmmmmnnc...',
+  'caallalmmmmmmmmmnnc...',
+  'caallalmmmooooooonc...',
+  'caahlalmohohooooooc...',
+  'calllalooooooooooonc..',
+  'calhmaloohohooooooonc.',
+  '.clmmalooooonnnnnnnnc.',
+  '.cahmaloohnhnnnnnnnnnc',
+  '..cmoaloonnnnnccccccc.',
+  '..canalnnnnncc........',
+  '...cnalnnnnc..........',
+  '....ccccccc...........'
  ]},
  helm:{x:-9,y:-9,rows:[
   '......aaaaabc........',
