@@ -552,9 +552,10 @@ function draw(){
  if(red&&!finished())dangerOutline(f)
  c.globalCompositeOperation='destination-over'
  if(level===2){drawShadows(enemy);drawCistern(time)}
+ else if(level===3){drawBookGlow();drawCrypt(time)}
  else arena(time)
  c.globalCompositeOperation='source-over'
- box(-8,floor,160,2,level===2?'#59828c':'#747d99')
+ box(-8,floor,160,2,level===3?'#819999':level===2?'#59828c':'#747d99')
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
