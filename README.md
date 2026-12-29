@@ -28,7 +28,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js and mage.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js and golem.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 
@@ -40,3 +40,13 @@ Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400
 - Grave Collapse lasts 0.32 seconds and deals 30 damage once. Jump about 0.2 seconds before it erupts.
 
 Jump on red and slash while airborne. Each aerial hit or perfect mid-air parry breaks one purple crystal. Progress carries across spell rotations. After the fifth crystal the mage finishes any spell already in flight, skips the rest of the chain and stays grounded for 2.35 seconds. All five crystals return when he rises.
+
+## Level 4 · Stone Golem
+
+Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem has 400 HP and three carved armour plates. An uncharged hit on the armour only chips him for 2 damage, or 4 on the third strike. Parry to charge the sword. Each charged hit deals full damage and cracks off one plate. Losing the third plate exposes his core and staggers him for 2.5 seconds, when every hit deals full damage. The plates then climb back on.
+
+- Stone fists: a punch for 10 damage, then a two-handed hammer for 20. Block or parry on the glint.
+- Boulder: torn from the courtyard and thrown for 20 damage. Block or parry on the glint, or jump it.
+- Stomp: jump the red outline to avoid 20 damage.
+
+At 200 HP the armour falls off for good and he speeds up by 12%. He adds a second punch, throws two boulders, and follows the stomp with a hammer that must be blocked on landing.

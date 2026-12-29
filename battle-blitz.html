@@ -45,7 +45,7 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
 </nav>
 </main>
-<script>// Lighting and grounding shared by all three arenas. Everything static is
+<script>// Lighting and grounding shared by every arena. Everything static is
 // painted once at arena resolution, with ordered dithering instead of smooth
 // gradients so the light sits on the same pixel grid as the masonry.
 // Backing pixels per arena unit.
@@ -131,7 +131,7 @@ function layer(w,h){
  el.width=w*arenaScale;el.height=h*arenaScale
  return el.getContext('2d')
 }
-const heroWindow=[112,88],enemyWindow=[104,96]
+const heroWindow=[112,88],enemyWindow=[112,104]
 const heroArt=layer(...heroWindow),heroRim=layer(...heroWindow),heroKey=layer(...heroWindow)
 const enemyRim=layer(...enemyWindow)
 function windowAt(x,[w,h]){
@@ -157,7 +157,7 @@ function rimLight(target,scratch,sx,sy,color,strength,size){
  }
  target.restore()
 }
-const rims={1:'#d9793f',2:'#37b7a6',3:'#d08a4c'}
+const rims={1:'#d9793f',2:'#37b7a6',3:'#d08a4c',4:'#e59a72'}
 function lightEnemy(){
  rimLight(c,enemyRim,...windowAt(enemy.x,enemyWindow),rims[level],.42,arenaScale)
 }
@@ -2325,11 +2325,589 @@ function drawCrypt(t){
  c.drawImage(crypt,-8,-120)
  c.restore()
 }
+</script><script>// Level 4. A courtyard statue held together by the light in its chest. Plain
+// steel barely marks the carved armour. Parries charge the sword, and charged
+// hits crack the plates off until the core is bare.
+const golemPlates=3,golemStagger=2.5
+const golemAttacks={
+ fist:{damage:10},
+ hammer:{damage:20},
+ boulder:{damage:20},
+ stomp:{damage:20,red:true}
+}
+const golemPatterns={
+ fists:[['fist',1],['hammer',.72]],
+ boulder:[['boulder',1.35]],
+ stomp:[['stomp',1.05]]
+}
+const moltenPatterns={
+ fists:[['fist',.95],['fist',.46],['hammer',.72]],
+ boulder:[['boulder',1.3],['boulder',.62]],
+ stomp:[['stomp',1],['hammer',.78]]
+}
+function golemArmoured(o){return o.plates>0}
+function scheduleGolem(o){
+ if(!o.deck.length){
+  o.deck=['fists','boulder','stomp']
+  // Open with the fists, which teach the parry. Shuffle from then on.
+  if(o.attack)for(let i=2;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));[o.deck[i],o.deck[j]]=[o.deck[j],o.deck[i]]
+  }
+  if(o.deck[0]===o.attack)o.deck.push(o.deck.shift())
+ }
+ o.attack=o.deck.shift()
+ let at=0
+ o.attacks=(o.molten?moltenPatterns:golemPatterns)[o.attack].map(([kind,gap])=>{
+  at+=gap
+  return {kind,at,...golemAttacks[kind]}
+ })
+ // The armour climbs back on while he still has the strength to hold it.
+ if(!o.plates&&!o.molten){
+  o.plates=golemPlates;o.reformAge=0
+  noise(260,900,.5,.2)
+ }
+ o.parries=0;o.staggered=false
+ slamBeats=[];slamTime=Infinity
+ comboTimes=o.attacks.filter(a=>!a.red).map(a=>a.at)
+ openingStart=at+.2
+ openingLength=o.molten?.85:.95
+ cycleTime=openingStart+openingLength+.15
+}
+function advanceGolem(o,dt){
+ const prev=o.clock
+ o.clock+=dt*(o.molten?1.12:1)
+ if(o.clock>=cycleTime){
+  o.clock-=cycleTime
+  scheduleGolem(o)
+ }
+ const crossed=at=>prev<at&&o.clock>=at
+ for(const a of o.attacks){
+  if(a.kind==='boulder'){
+   if(crossed(a.at-.92)){noise(420,120,.3,.3);shakeAge=0;shakeStrength=1}
+   if(crossed(a.at-boulderFlight))noise(900,260,.3,.28)
+  }else if(a.red){
+   if(crossed(a.at-.6))noise(110,420,.42,.2)
+  }else if(crossed(a.at-.14))noise(1500,260,.16,.3)
+  if(!a.red&&crossed(a.at-.27))beep(1500,2100,.1,.06)
+  if(!crossed(a.at))continue
+  if(a.red){
+   slamAge=0
+   noise(800,75,.32,.6);beep(100,27,.28,.3)
+   if(player.y>floor-waveHeight)incoming(a.damage,true)
+  }else{
+   if(a.kind==='boulder')shatterBoulder(player.x+7,floor-12)
+   if(player.y>floor-20)incoming(a.damage,false)
+  }
+ }
+}
+function golemDanger(o){
+ return o.attacks.some(a=>a.red&&o.clock>=a.at-.55&&o.clock<a.at)
+}
+// Called for a hit that lands in an opening. Returns the damage dealt.
+function golemContact(u,o,power){
+ if(!golemArmoured(o))return power
+ if(!u.boost){
+  noise(2600,900,.09,.3);beep(320,150,.1,.14)
+  note(u.stamina?'ARMOUR HOLDS':'ARMOUR',.4)
+  return u.combo===2?4:2
+ }
+ breakPlate(o)
+ if(!o.plates)staggerGolem(o)
+ return power
+}
+function breakPlate(o){
+ const i=golemPlates-o.plates
+ o.plates--
+ o.fallen[i]={age:0}
+ noise(3200,240,.26,.34);beep(170,60,.2,.2)
+ for(let k=0;k<9;k++)golemChips.push(chip(o.x+o.dir*plateSpots[i][0],floor+plateSpots[i][1]))
+}
+function staggerGolem(o){
+ o.staggered=true
+ openingLength=Math.max(openingLength,o.clock-openingStart+golemStagger)
+ cycleTime=openingStart+openingLength+.15
+ shakeAge=0;shakeStrength=2.6
+ beep(420,70,.5,.2,'sawtooth')
+}
+function meltGolem(o){
+ o.molten=true;rageAge=0
+ while(o.plates)breakPlate(o)
+ if(!o.staggered)staggerGolem(o)
+ o.deck=[]
+ noise(180,1500,.6,.26)
+}
+function golemHint(o){
+ if(openingAt(o.clock)){
+  if(!golemArmoured(o))return o.staggered?'Core exposed  ·  Strike now':player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
+  return player.charges?`Sword ×${player.charges}  ·  Crack his armour`:'Armour holds  ·  Parry to charge your sword'
+ }
+ const next=o.attacks.find(a=>o.clock<a.at)
+ if(!next)return 'Guard up  ·  Wait for an opening'
+ if(next.red)return 'Jump the stomp'
+ return next.kind==='boulder'?'Boulder  ·  Parry to charge your sword':'Stone fists  ·  Parry to charge your sword'
+}
+
+// Masonry. Each stone is carved once: a chipped block with flat facets, an
+// outline and, separately, the fissures that glow once he starts to melt.
+function seeded(s){return()=>(s=s*16807%2147483647)/2147483647}
+const weathered=['#3a3550','#5a5468','#847d85','#aba394','#d8cfb5']
+const carved=['#26304c','#3b4968','#58698a','#8296b0','#c0d2dc']
+function rock(w,h,seed,{tones=weathered,moss=0,power=3.4,rune}={}){
+ const rand=seeded(seed*7919+13),make=()=>{
+  const el=document.createElement('canvas');el.width=w+2;el.height=h+2
+  return el
+ }
+ const base=make(),glow=make(),g=base.getContext('2d'),k=glow.getContext('2d')
+ const chips=Array.from({length:12},()=>rand()*.3)
+ const inside=(x,y)=>{
+  const u=(x-w/2-.5)/(w/2),v=(y-h/2-.5)/(h/2)
+  const a=(Math.atan2(v,u)/Math.PI+1)*6
+  return Math.abs(u)**power+Math.abs(v)**power<1-chips[Math.floor(a)%12]
+ }
+ const facets=Array.from({length:Math.max(4,round(w*h/42))},()=>{
+  const x=rand()*w,y=rand()*h
+  return {x,y,tone:3.1-2.5*y/h+.9*(x/w-.5)+1.3*(rand()-.5)}
+ })
+ for(let y=0;y<h+2;y++)for(let x=0;x<w+2;x++){
+  if(!inside(x,y))continue
+  let color=ink
+  if(inside(x-1,y)&&inside(x+1,y)&&inside(x,y-1)&&inside(x,y+1)){
+   const near=facets.map(f=>[Math.hypot(f.x-x,(f.y-y)*1.2),f]).sort((a,b)=>a[0]-b[0])
+   let tone=round(near[0][1].tone)
+   if(near[1][0]-near[0][0]<.8)tone--
+   if(!inside(x,y-2)||!inside(x+2,y))tone++
+   if(!inside(x,y+2))tone--
+   color=tones[Math.max(0,Math.min(4,tone))]
+   if(moss&&y<h*.42&&Math.sin(x*1.7+seed)*Math.sin(y*2.1+x*.6)+moss>.75-(h*.42-y)*.09)
+    color=(x+y)%3?'#6f8b49':'#a3b45c'
+  }
+  g.fillStyle=color;g.fillRect(x,y,1,1)
+ }
+ // A wandering fissure with one branch.
+ for(let n=0;n<(w>20?3:2);n++){
+  let x=w*(.25+.5*rand()),y=2+rand()*3,lean=rand()-.5
+  while(y<h-1){
+   if(inside(x-1,y)&&inside(x+1,y)&&inside(x,y+1)){
+    k.fillStyle=n?'#ff8a35':'#ffc861';k.fillRect(round(x),round(y),1,1)
+   }
+   y+=.8;x+=lean+1.5*(rand()-.5)
+   if(rand()<.2)lean=-lean
+  }
+ }
+ if(rune){
+  g.fillStyle='#e2b566'
+  rune.forEach((row,j)=>[...row].forEach((v,i)=>{
+   if(v!=='.')g.fillRect(round(w/2-row.length/2)+1+i,round(h/2-rune.length/2)+1+j,1,1)
+  }))
+ }
+ return {base,glow,w,h}
+}
+const stones={
+ foot:rock(17,10,3,{moss:.1}),shin:rock(13,12,5),pelvis:rock(22,11,8),
+ belly:rock(25,13,11),chest:rock(40,25,21,{moss:.34,power:3}),
+ shoulder:rock(17,16,31,{moss:.3}),arm:rock(12,11,41),forearm:rock(15,13,45),
+ boulder:rock(18,16,71,{moss:.2,power:2.4})
+}
+const fistStone=(()=>{
+ const s=rock(20,17,52),g=s.base.getContext('2d')
+ // Knuckles on the leading edge and a thumb folded underneath.
+ for(const y of [5,9,13]){g.fillStyle=ink;g.fillRect(12,y,7,1);g.fillStyle=weathered[4];g.fillRect(13,y+1,5,1)}
+ g.fillStyle=weathered[0];g.fillRect(11,4,1,11)
+ return s
+})()
+const plateStones=[
+ rock(23,15,61,{tones:carved,rune:['..Y..','.Y.Y.','Y.Y.Y','.Y.Y.','..Y..']}),
+ rock(23,15,64,{tones:carved,rune:['..Y..','.Y.Y.','Y.Y.Y','.Y.Y.','..Y..']}),
+ rock(25,19,68,{tones:carved,power:2.8,rune:['Y..Y..Y','.Y.Y.Y.','..YYY..','YYY.YYY','..YYY..','.Y.Y.Y.','Y..Y..Y']})
+]
+// Drift of each plate as it falls, so they come to rest apart.
+const plateDrift=[14,-22,-2]
+const plateSpots=[[21,-59],[-21,-59],[4,-45]]
+const golemFace=[
+ '...XXXXXXXXXXX...',
+ '..XLLHHHHHHHHHX..',
+ '.XSSLLLLLLLLHHHX.',
+ '.XSSSLLMMLLLLLHX.',
+ 'XSSLLLHHHHHHHHHHX',
+ 'XDXXXXXXXXXXXXXXX',
+ 'XDSDEEDDDDDDEEDSX',
+ 'XDSDEEDSLLSDEEDLX',
+ '.XDSSSSSLLLSLLLX.',
+ '.XDSSXXXXXXXXLLX.',
+ '.XDDSLSXLLXLLHLX.',
+ '..XDDSSSSLLLLLX..',
+ '...XXXXXXXXXXX...'
+]
+const boulderFlight=.36
+let golemChips=[]
+function chip(x,y,color){
+ const a=Math.random()*6.3,v=20+Math.random()*50
+ return {x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-45,life:.35+Math.random()*.3,size:1+Math.floor(Math.random()*3),color:color||weathered[1+Math.floor(Math.random()*4)]}
+}
+function shatterBoulder(x,y){
+ for(let i=0;i<16;i++)golemChips.push(chip(x,y))
+ noise(1100,120,.22,.34)
+}
+function updateGolemEffects(o,dt){
+ o.reformAge+=dt
+ for(const f of o.fallen)if(f)f.age+=dt
+ for(const s of golemChips){
+  s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=300*dt;s.life-=dt
+  if(s.y>floor){s.y=floor;s.vy*=-.4;s.vx*=.6}
+ }
+ golemChips=golemChips.filter(s=>s.life>0)
+}
+const toward=(from,to,f)=>[from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*f]
+function golemPose(o){
+ const t=o.clock,open=easeStep(t,openingStart-.12,openingStart+.1)*(1-easeStep(t,cycleTime-.24,cycleTime))
+ const kneel=o.staggered?open:0
+ const breath=reduced.matches?0:Math.sin(time*2.4)
+ const p={dx:0,dy:round(breath*.7+3*open+5*kneel),foot:0,front:false,cock:null,
+  near:toward([29,-31+breath],[26,-9],open),far:toward([-24,-29-breath],[-26,-9],open)}
+ for(const a of o.attacks){
+  const s=t-a.at
+  if(a.kind==='boulder'){
+   // Dig both hands in, heave the block overhead, then hurl it.
+   const dig=easeStep(s,-1.12,-.92)*(1-easeStep(s,-.82,-.56))
+   const heave=easeStep(s,-.82,-.56)*(1-easeStep(s,-.45,-.33))
+   const hurl=easeStep(s,-.45,-.33)*(1-easeStep(s,-.18,.1))
+   p.near=toward(toward(toward(p.near,[36,-7],dig),[13,-77],heave),[42,-52],hurl)
+   p.far=toward(toward(toward(p.far,[20,-7],dig),[-9,-77],heave),[24,-56],hurl)
+   p.dx+=5*dig-4*heave+6*hurl;p.dy+=6*dig-2*heave+2*hurl
+   if(dig+heave+hurl>.4)p.front=true
+  }else if(a.red){
+   const lift=easeStep(s,-.62,-.22)*(1-easeStep(s,-.12,0))
+   const land=easeStep(s,-.12,0)*(1-easeStep(s,.12,.42))
+   p.foot=Math.max(p.foot,22*lift)
+   p.near=toward(toward(p.near,[31,-58],lift),[33,-16],land)
+   p.far=toward(toward(p.far,[-34,-58],lift),[-33,-16],land)
+   p.dx+=-6*lift+3*land;p.dy+=-3*lift+6*land
+  }else{
+   const quick=a.at-(o.attacks[o.attacks.indexOf(a)-1]?.at??-9)<.6
+   const wind=easeStep(s,quick?-.4:-.62,-.24)*(1-easeStep(s,-.13,0))
+   const hit=easeStep(s,-.13,0)*(1-easeStep(s,.1,.4))
+   if(a.kind==='hammer'){
+    // Both fists locked together overhead.
+    p.near=toward(toward(p.near,[8,-79],wind),[43,-15],hit)
+    p.far=toward(toward(p.far,[-7,-77],wind),[31,-19],hit)
+    p.dx+=-6*wind+9*hit;p.dy+=-3*wind+5*hit
+    if(wind+hit>.3)p.front=true
+    if(wind>.5)p.cock=p.near
+   }else{
+    const lead=o.attacks.indexOf(a)%2===0
+    if(lead)p.near=toward(toward(p.near,[13,-52],wind),[45,-20],hit)
+    else p.far=toward(toward(p.far,[-37,-46],wind),[43,-24],hit)
+    p.dx+=(lead?-3:-6)*wind+(lead?7:9)*hit;p.dy+=2*hit
+    if(!lead&&hit>.3)p.front=true
+    if(wind>.5)p.cock=lead?p.near:p.far
+   }
+  }
+ }
+ const recoil=impact*16
+ p.dx-=recoil
+ return p
+}
+// Lay the stones out back to front. The same list feeds the collapse.
+function golemParts(o,p){
+ const parts=[],add=(stone,x,y,extra)=>parts.push({stone,x,y,...extra})
+ const {dx,dy}=p
+ function arm(side,fist){
+  const from=[side*20+dx,-52+dy],elbow=[(from[0]+fist[0])/2+side*5,(from[1]+fist[1])/2+4]
+  const at=f=>toward(toward(from,elbow,f),toward(elbow,fist,f),f)
+  add(stones.arm,...at(.34));add(stones.forearm,...at(.68));add(fistStone,...fist)
+ }
+ if(!p.front)arm(-1,p.far)
+ add(stones.shin,-11+dx*.2,-14+dy*.5);add(stones.foot,-12,-5)
+ add(stones.shin,11+dx*.2,-14+dy*.5-p.foot*.8);add(stones.foot,13+p.foot*.2,-5-p.foot)
+ add(stones.pelvis,dx*.3,-24+dy*.8)
+ add(stones.belly,dx*.6,-33+dy)
+ add(stones.shoulder,-20+dx,-53+dy);add(stones.shoulder,20+dx,-53+dy)
+ add(stones.chest,dx,-47+dy)
+ add('core',4+dx,-45+dy)
+ for(const i of [1,2,0])if(golemPlates-o.plates<=i)add(plateStones[i],plateSpots[i][0]+dx,plateSpots[i][1]+dy,{plate:i})
+ add('head',7+dx*1.2,-66+dy*1.3+(o.staggered?3:0))
+ if(p.front)arm(-1,p.far)
+ arm(1,p.near)
+ return parts
+}
+function drawStone(stone,x,y,heat){
+ const px=round(x-stone.w/2-1),py=round(y-stone.h/2-1)
+ c.drawImage(stone.base,px,py)
+ if(heat){c.save();c.globalAlpha*=heat;c.drawImage(stone.glow,px,py);c.restore()}
+}
+function drawCore(x,y,power,bare){
+ x=round(x);y=round(y)
+ if(bare)drawGlow(x,y,20,'#ff8a35',.45+.35*power)
+ disk(x,y,7,ink);disk(x,y,6,'#6a2b2f');disk(x,y,5,'#c9552f')
+ disk(x,y,4,'#ff9a3d');disk(x,y,round(2+power),'#ffd774')
+ if(power>.6)disk(x,y,1,ivory)
+ if(bare)for(let i=0;i<4;i++){
+  const a=time*3+i*Math.PI/2
+  box(x+9*Math.cos(a),y+9*Math.sin(a),1,1,'#ffd774')
+ }
+}
+function drawGolemHead(x,y,o){
+ const open=o.hp&&!o.staggered,eye=!open?'#6a3a35':o.molten?'#ffd774':'#ffb04a'
+ sprite(round(x)-8,round(y)-6,golemFace,{X:ink,H:weathered[4],L:weathered[3],S:weathered[2],D:weathered[0],M:'#6f8b49',E:eye})
+ if(o.molten){box(x-2,y-6,1,2,'#ff8a35');box(x-1,y-4,1,2,'#ffc861');box(x+5,y+3,1,2,'#ff8a35')}
+}
+function drawGolem(o){
+ c.save();c.imageSmoothingEnabled=false
+ c.translate(round(o.x),floor);c.scale(o.dir,1)
+ if(!o.hp&&deathAge>=.09)drawGolemCollapse(o)
+ else{
+  const p=golemPose(o),parts=golemParts(o,p)
+  const pulse=reduced.matches?.6:.6+.4*Math.sin(time*(o.molten?9:4))
+  const heat=o.molten?.6+.4*pulse:0
+  // Light holds the stones together. It shows through at every joint.
+  const link=(a,b,n)=>{for(let i=0;i<=n;i++)disk(round(a[0]+(b[0]-a[0])*i/n),round(a[1]+(b[1]-a[1])*i/n),i%2?2:3,i%2?'#ffb04a':'#a8472f')}
+  link([-20+p.dx,-52+p.dy],p.far,7);link([20+p.dx,-52+p.dy],p.near,7)
+  link([p.dx*.3,-20],[p.dx,-50+p.dy],5)
+  for(const part of parts){
+   let {x,y}=part
+   if(part.stone==='core')drawCore(x,y,pulse,!golemArmoured(o))
+   else if(part.stone==='head')drawGolemHead(x,y,o)
+   else{
+    if(part.plate!==undefined&&o.reformAge<.6){
+     // Loose plates lift off the paving and seat themselves again.
+     const f=easeStep(o.reformAge,part.plate*.08,.42+part.plate*.08),rest=fallenPlate(part.plate,9)
+     ;[x,y]=toward(rest,[x,y],f);y-=14*Math.sin(Math.PI*f)
+    }
+    drawStone(part.stone,x,y,part.plate===undefined?heat:0)
+   }
+  }
+  // The same white glint that marks every blockable blow in the game.
+  if(p.cock)for(const a of o.attacks){
+   const f=1-Math.abs(o.clock-(a.at-.21))/.1
+   if(a.red||a.kind==='boulder'||f<=0)continue
+   const [x,y]=p.cock.map(round),r=round(9*f)
+   box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(x,y,round(r*.35),sky)
+  }
+  if(o.staggered)for(let i=0;i<3;i++){
+   const a=time*6+i*2.1
+   const x=round(8+p.dx+12*Math.cos(a)),y=round(-78+p.dy+3*Math.sin(a))
+   box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x,y,1,1,ivory)
+  }
+ }
+ c.restore()
+}
+// Where a plate has got to after falling for this long.
+function fallenPlate(i,age){
+ const [x,y]=plateSpots[i],rest=-6
+ const land=(16+Math.sqrt(16*16+4*260*(rest-y)))/520
+ const b=Math.min(1,Math.max(0,(age-land)/.2))
+ const f=Math.min(age,land+.2)
+ return [x+plateDrift[i]*f/(land+.2),age<land?y-16*age+260*age*age:rest-4*b*(1-b)*5]
+}
+function drawGolemPlates(o){
+ if(!o.hp&&deathAge>=.09)return
+ c.save();c.imageSmoothingEnabled=false
+ c.translate(round(o.x),floor);c.scale(o.dir,1)
+ o.fallen.forEach((f,i)=>{
+  if(!f||golemPlates-o.plates<=i)return
+  c.globalAlpha=o.molten?Math.max(0,1-Math.max(0,f.age-1.2)/.5):1
+  drawStone(plateStones[i],...fallenPlate(i,f.age),0)
+ })
+ c.restore()
+}
+// The light goes out and the statue comes down from the feet up.
+let golemRubble=null
+function drawGolemCollapse(o){
+ golemRubble??=golemParts(o,golemPose({...o,staggered:false})).map((part,i,all)=>{
+  const w=part.stone.w||15,h=part.stone.h||13
+  const spread=(i*37%all.length)/all.length-.5
+  const layer=part.stone==='head'?0:Math.max(0,1-Math.abs(spread)*2.4)*(i%3)
+  return {...part,vx:(part.x*.35+spread*46),rest:-h/2-layer*8,delay:.05+.22*Math.min(1,-part.y/80),w}
+ })
+ const t=deathAge-.09
+ for(const part of golemRubble){
+  const age=Math.max(0,t-part.delay),drop=Math.max(0,part.rest-part.y)
+  const land=Math.sqrt(drop/230),b=Math.min(1,Math.max(0,(age-land)/.16))
+  const f=Math.min(1,age/(land+.16))
+  const x=part.x+part.vx*f*.5,y=age<land?part.y+230*age*age:Math.max(part.y,part.rest)-4*b*(1-b)*4
+  if(part.stone==='core'){
+   const dim=Math.max(0,1-t/.8)
+   if(dim){c.save();c.globalAlpha=dim;drawCore(x,Math.min(y,-7),dim,false);c.restore()}
+  }else if(part.stone==='head')drawGolemHead(x,y,o)
+  else drawStone(part.stone,x,y,o.molten?Math.max(0,.8-t):0)
+ }
+ // Dust rolls out along the paving.
+ const f=Math.min(1,Math.max(0,(t-.2)/.75))
+ if(f>0&&f<1&&!reduced.matches){
+  c.save();c.globalAlpha=.5*(1-f)
+  for(const side of [-1,1])for(let i=0;i<7;i++)
+   disk(round(side*(8+i*5+26*Math.sqrt(f))),round(-3-(i%3)*3-9*f),round((3+i%3)*(1.2-f*.5)),i%2?'#8a7f8c':'#b5a99f')
+  c.restore()
+ }
+}
+function drawBoulders(o){
+ if(!o.hp)return
+ c.save();c.imageSmoothingEnabled=false
+ for(const a of o.attacks){
+  if(a.kind!=='boulder')continue
+  const s=o.clock-a.at
+  if(s<-.95||s>=0)continue
+  const p=golemPose(o)
+  let x,y
+  if(s<-boulderFlight){
+   x=o.x+o.dir*(p.near[0]+p.far[0])/2;y=floor+(p.near[1]+p.far[1])/2-(s<-.8?0:6)
+  }else{
+   const f=1+s/boulderFlight,from=[o.x+o.dir*16,floor-78],to=[player.x+9,floor-12]
+   ;[x,y]=toward(from,to,f);y-=10*Math.sin(Math.PI*f)
+   if(!reduced.matches)for(let i=1;i<5;i++){
+    const q=Math.max(0,f-i*.06),[tx,ty]=toward(from,to,q)
+    box(tx+3*Math.sin(i*4),ty-10*Math.sin(Math.PI*q)-3,2,2,weathered[4-i%3])
+   }
+  }
+  drawStone(stones.boulder,x,y,0)
+  const f=1-Math.abs(s+.3)/.1
+  if(f>0){
+   const r=round(12*f)
+   box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(round(x),round(y),round(r*.3),sky)
+  }
+ }
+ c.restore()
+}
+function drawGolemChips(){
+ for(const s of golemChips)box(s.x,s.y,s.size,s.size,s.color)
+}
+
+// An old castle courtyard at dusk, with the plinth he stepped down from.
+function buildCourtyard(){
+ const layer=document.createElement('canvas')
+ layer.width=160;layer.height=290
+ const g=layer.getContext('2d'),rand=seeded(4242)
+ g.translate(8,120)
+ function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(round(x),round(y),w,h)}
+ function mound(x,y,rx,ry,cols,density=1){
+  for(let j=-ry;j<=ry;j++)for(let i=-rx;i<=rx;i++){
+   const d=Math.hypot(i/rx,j/ry)+.22*Math.sin(i*1.9+j)*Math.sin(j*1.7-i*.4)
+   if(d>1||rand()>density)continue
+   const tone=(j/ry+i/rx*.4+1.2)*cols.length/2.6+Math.sin(i*2.3+j*3.1)*.7
+   rect(x+i,y+j,1,1,cols[Math.max(0,Math.min(cols.length-1,Math.floor(tone)))])
+  }
+ }
+ const sky=['#11102c','#191638','#261d49','#3a2758','#573363','#7d4168','#a95566','#d0755f','#eb9f69']
+ for(let y=-120;y<70;y++)for(let x=-8;x<152;x++){
+  const v=Math.max(0,Math.min(sky.length-1.01,((y+58)/118)*(sky.length-1)))
+  const level=Math.floor(v)+(v%1>(bayer[(y&3)*4+(x&3)]+.5)/16?1:0)
+  rect(x,y,1,1,sky[level])
+ }
+ for(let i=0;i<60;i++){
+  const x=rand()*160-8,y=-118+rand()*108
+  rect(x,y,1,1,i%5?'#8f86b8':'#f4e9d8')
+ }
+ // Moon with a soft halo and a few seas.
+ ditherGlow(g,47,-4,30,30,'#ffd9b0',.4)
+ for(let y=-10;y<=10;y++){const w=round(Math.sqrt(100-y*y));rect(47-w,-4+y,2*w+1,1,'#f3dcbc')}
+ for(const [x,y,w] of [[43,-9,4],[49,-5,5],[44,-1,3],[50,2,3],[41,-4,2]]){rect(x,y,w,2,'#d9b69d');rect(x+1,y-1,w-1,1,'#e4c6aa')}
+ for(const [x,y,w] of [[88,2,46],[20,14,40],[108,-22,30],[-8,-14,26]])for(let j=0;j<4;j++)for(let i=0;i<w;i++)
+  if(ditherLevel(x+i,y+j,Math.sin(Math.PI*i/w)*(1-Math.abs(j-1.5)/3),3)>.5)rect(x+i,y+j,1,1,j<1?'#c77a77':'#7a4470')
+ // Keep and towers against the afterglow.
+ function tower(x,top,w,col,edge,roof){
+  rect(x,top,w,80,col);rect(x,top,1,80,edge)
+  rect(x-1,top,w+2,3,edge)
+  if(roof)for(let j=0;j<roof;j++){const r=round((w/2+2)*j/roof);rect(x+w/2-r,top-roof+j,2*r+1,1,j%4===3?'#241a3c':'#4b2c50')}
+  else for(let i=0;i<w;i+=4)rect(x+i,top-3,2,3,col)
+ }
+ tower(64,8,44,'#33244e','#4c3463',0)
+ tower(58,-8,12,'#2c1f47','#533965',17)
+ tower(98,-20,14,'#2c1f47','#533965',21)
+ tower(82,-1,9,'#38274f','#5c3e69',12)
+ for(const [x,y] of [[63,2],[104,-9],[104,4],[86,9],[74,18],[92,20]]){rect(x-1,y-1,3,5,'#1d1534');rect(x,y,1,3,'#ffc66b')}
+ for(const [x,y] of [[64,-27],[105,-43]]){rect(x,y,1,4,'#20173a');rect(x+1,y,5,2,'#a43a4a');rect(x+1,y+2,3,1,'#a43a4a')}
+ // Curtain wall with a cloister let into it.
+ const dark='#231b36',wall='#4c3f5b',edge='#6c5873'
+ for(let j=0;j<8;j++)for(let i=-1;i<11;i++){
+  const x=i*17+(j%2)*8-8,y=34+j*10,n=(i*7+j*13)%5
+  rect(x,y,17,10,dark)
+  rect(x+1,y,15,9,n===0?'#554662':n===1?'#443853':wall)
+  rect(x+1,y,15,1,edge)
+  if(n===2)rect(x+5,y+4,3,1,dark)
+ }
+ for(let i=0;i<10;i++){const x=i*17-10;rect(x,25,11,9,dark);rect(x+1,25,9,9,wall);rect(x+1,25,9,1,'#c98d7d')}
+ rect(-8,34,160,2,'#a87673');rect(-8,36,160,1,dark)
+ for(const x of [18,72,126]){
+  for(let y=52;y<110;y++){
+   const r=17,w=y<69?round(Math.sqrt(r*r-(69-y)**2)):r
+   rect(x-w-2,y,2*w+5,1,dark);rect(x-w-1,y,2*w+3,1,'#7b6580');rect(x-w+2,y,2*w-3,1,dark)
+   if(w>4)rect(x-w+4,y,2*w-7,1,y<74?'#160f27':'#1c1430')
+  }
+  for(let i=-4;i<=4;i++){const a=(i+.5)*Math.PI/9;for(let r=14;r<19;r++)rect(x+r*Math.sin(a),69-r*Math.cos(a),1,1,dark)}
+  rect(x-3,49,7,6,'#92788c');rect(x-3,49,7,1,'#c79a92')
+  // Lamplight deep in the passage.
+  ditherGlow(g,x,92,15,20,'#ff9b54',.5,(px,y)=>Math.abs(px-x)<13&&y<108)
+  rect(x-1,82,3,4,'#ffcf80');rect(x,78,1,4,'#3b2a3f')
+ }
+ for(const x of [45,99]){
+  rect(x-6,44,13,64,dark);rect(x-5,44,11,64,'#5b4a68');rect(x-5,44,2,64,'#8d7086');rect(x+3,44,3,64,'#463954')
+  rect(x-8,42,17,5,'#8d7086');rect(x-8,42,17,1,'#c79a92');rect(x-8,102,17,6,'#6c5873');rect(x-8,102,17,1,'#a07f8c')
+  for(let y=56;y<102;y+=12)rect(x-5,y,11,1,dark)
+ }
+ // Empty plinth: two broken stumps where the statue stood.
+ rect(57,99,31,10,dark);rect(58,99,29,9,'#86768a');rect(58,99,29,1,'#d0aca0');rect(55,105,35,4,'#6c5b74');rect(55,105,35,1,'#a88b95')
+ for(const x of [63,76]){rect(x,95,7,4,dark);rect(x+1,94,5,5,'#a2948f');rect(x+1,94,3,1,'#d8cfb5')}
+ rect(68,102,9,1,'#4d405c');rect(70,104,5,1,'#4d405c')
+ // Ivy spills over the battlements and hedges crowd the wall.
+ for(const [x0,n,len] of [[-8,9,34],[52,5,18],[84,5,14],[134,8,40]])for(let i=0;i<n;i++){
+  const x=x0+i*2.3,l=len*(.45+.55*rand())
+  for(let j=0;j<l;j++){
+   const px=x+Math.sin(j*.35+i)*1.6
+   rect(px,34+j,1,1,'#3b4a38')
+   if((j+i)%3)rect(px-1+(j%2)*2,34+j,2,1,(j*i)%4===0?'#8a9450':'#55693f')
+  }
+ }
+ for(const [x,r] of [[34,8],[112,9],[146,11]])mound(x,104,r,r-1,['#87904d','#5e7442','#41573c','#2c3f36','#20302f'])
+ // Autumn tree leaning in from the left.
+ for(let j=0;j<78;j++){const x=-5+3*Math.sin(j*.06),w=j>66?6+(j-66)/2:4+(j<12?1:0);rect(x-1,32+j,w+2,1,ink);rect(x,32+j,w,1,'#5d3c42');rect(x,32+j,1,1,'#9a6153')}
+ for(let j=0;j<24;j++){rect(0+j,44-j*.7,2,2,'#5d3c42')}
+ for(const [x,y,rx,ry] of [[-2,14,23,15],[17,22,14,9],[-4,32,15,9]])mound(x,y,rx,ry,['#f0b061','#dd8149','#b95641','#87383f','#54273a'],.94)
+ // Retaining wall under the courtyard.
+ for(let j=0;j<6;j++)for(let i=-1;i<8;i++){
+  const x=i*22+(j%2)*11-8,y=117+j*10
+  rect(x,y,22,10,'#171127');rect(x+1,y,20,9,(i+j*2)%4?'#372c46':'#40334e');rect(x+1,y,20,1,'#54445f')
+ }
+ paintLedge(g,{top:'#75637a',far:'#5a4b65',joint:'#453850',lip:'#e0b3a0',shade:'#140e22'},[[34,'#ffb27a',.4],[112,'#ffb27a',.4]])
+ // Roots and grass break up the paving.
+ for(let i=0;i<34;i++){
+  const x=(i*i*17)%158-7
+  rect(x,ledgeLip-1-i%2,1,2+i%2,'#8c9650');rect(x+1,ledgeLip,2,1,'#5e7442');rect(x+1,ledgeLip+1,1,1+i%6,'#41573c')
+ }
+ for(let i=0;i<9;i++){const x=(i*41)%150-4;rect(x,ledgeTop+3+i%4,2,1,'#b95641');rect(x+1,ledgeTop+2+i%4,1,1,'#dd8149')}
+ paintVignette(g)
+ return layer
+}
+const courtyard=buildCourtyard()
+function drawCourtyard(t){
+ const phase=reduced.matches?0:t
+ c.save();c.imageSmoothingEnabled=false
+ // Leaves drift across in front of the wall.
+ for(let i=0;i<13;i++){
+  const f=(phase*(.05+.012*(i%4))+i*.31)%1
+  const x=-8+f*130+(i*23%60)-10,y=18+f*92+5*Math.sin(f*19+i)
+  if(y<floor-1)box(x,y,1+(Math.sin(phase*6+i*2)>0?1:0),1,i%3?'#dd8149':'#f0b061')
+ }
+ // Banners stir on the two piers.
+ for(const x of [45,99])for(let j=0;j<27;j++){
+  const sway=round(Math.sin(phase*2.2-j*.22+x)*j*.055),w=j<22?4:4-(j-21)*.8
+  if(w<0)continue
+  const px=x+sway,emblem=j>5&&j<16&&Math.abs(j-10.5)
+  if(j<22||w>1){
+   if(emblem!==false&&emblem<5.5)box(px-(emblem<2?2:0),51+j,emblem<2?5:1,1,gold)
+   box(px-w,51+j,1,1,'#e0605a');box(px-w,51+j,2*w+1,1,j%9===8?'#7d2740':'#a7314a')
+  }else for(const s of [-1,1])box(px+s*3-1,51+j,2,1,'#a7314a')
+ }
+ const flicker=.22+(reduced.matches?0:.05*Math.sin(t*7))
+ for(const x of [18,72,126])drawGlow(x,84,17,'#ff9b54',flicker)
+ c.drawImage(courtyard,-8,-120)
+ c.restore()
+}
 </script><script>const playerMaxHP=100,tick=10,maxStamina=30,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){
+ if(level===4)return scheduleGolem(enemy)
  if(level===3)return startMageCycle(enemy)
  if(level===2)return scheduleAssassin()
  const slam=enemy.streak>=3?!enemy.lastSlam:Math.random()<.5
@@ -2427,6 +3005,7 @@ function ringSteel(release=false){
 function updateEffects(dt){
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
+ if(level===4)updateGolemEffects(enemy,dt)
  if(level===2)updateShadowLeaks(enemy,dt)
  if(enemy.looseArmor&&(enemy.looseArmor.age+=dt)>=.86)enemy.looseArmor=null
  for(let s of particles){
@@ -2469,23 +3048,26 @@ function guardingNow(u){
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
-const initialLevel=[2,3].includes(requestedLevel)?requestedLevel:1
+const initialLevel=[2,3,4].includes(requestedLevel)?requestedLevel:1
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem']
+const lastLevel=bossNames.length
 let level=initialLevel,startX,bossMaxHP
 const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
- const name=level===3?'Skeletal Mage':level===2?'Elven Assassin':'Ogre Brute'
- startX=level===3?54:level===2?(worldWidth-assassinGap)/2:44
- bossMaxHP=level===3?400:level===2?350:500
+ const name=bossNames[level-1]
+ startX=level===4?42:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ bossMaxHP=level>=3?400:level===2?350:500
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[]
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
+ if(level===4)Object.assign(enemy,{x:91,plates:golemPlates,fallen:[],reformAge:9,molten:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -2514,7 +3096,7 @@ function press(key,source){
  if(finished()){
   if(resultReady()){
    if(!player.hp)reset()
-   else if(level<3)reset(true,level+1)
+   else if(level<lastLevel)reset(true,level+1)
    else reset(false,initialLevel)
   }
   return
@@ -2592,10 +3174,13 @@ function strike(u){
  hitDir=u.dir;moveHit=u.combo;u.boost=u.charges>0
  if(u.boost)u.charges--
  const move=moves[moveHit]
- power=Math.min(enemy.hp,move.power+(u.boost?10:0))
+ power=move.power+(u.boost?10:0)
+ if(level===4)power=golemContact(u,enemy,power)
+ power=Math.min(enemy.hp,power)
  const wasRed=enraged(enemy)
  const previousStage=armorStage(enemy.hp)
  enemy.hp-=power;hud()
+ if(level===4&&enemy.hp&&enemy.hp<=bossMaxHP/2&&!enemy.molten)meltGolem(enemy)
  const stage=armorStage(enemy.hp)
  if(level===1&&stage>previousStage&&stage>=2){
   const side=stage===2?-1:1
@@ -2610,9 +3195,9 @@ function strike(u){
  impactAge=0;impact=.24;freeze=move.stop
  if(u.boost){
   ringSteel(true);shakeAge=0;shakeStrength=1.7
-  note('COUNTER +10',.34)
+  note(level===4&&enemy.hp&&enemy.staggered?'CORE EXPOSED':'COUNTER +10',level===4?.6:.34)
  }
- hitEffects(enemy.x,floor-(level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
+ hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
  const u=player
@@ -2697,6 +3282,10 @@ function step(dt){
  if(state!=='play')return
  updateEffects(dt);shakeAge+=dt;slamAge+=dt
  if(finished()){
+  if(level===4&&!enemy.hp&&deathAge<.35&&deathAge+dt>=.35){
+   shakeAge=0;shakeStrength=3.4
+   noise(700,60,.6,.4);beep(90,30,.4,.2)
+  }
   if(level===1&&!enemy.hp&&deathAge<ogreLanding&&deathAge+dt>=ogreLanding){
    shakeAge=0;shakeStrength=3
    noise(650,90,.17,.34)
@@ -2735,13 +3324,15 @@ function step(dt){
    u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
- if(level===3)advanceMage(enemy,dt)
+ if(level===4)advanceGolem(enemy,dt)
+ else if(level===3)advanceMage(enemy,dt)
  else if(level===2)advanceAssassin(dt)
  else{advanceBoss(dt);u.dir=enemy.x<u.x?-1:1}
  const move=moves[u.combo],age=move.length-u.swing
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
 }
 function redAttack(){
+ if(level===4)return golemDanger(enemy)
  if(level===3)return mageDanger(enemy)
  if(level===2)return enemy.attack==='ambush'&&enemy.clock>=ambushStrike+dashOut[1]&&enemy.clock<ambushStrike
  const t=slamPhase(enemy)
@@ -2933,11 +3524,12 @@ function draw(){
  }
  c.restore()
  captureHero(!!spriteFlash);spriteFlash=null
- if(level===3)drawMage(enemy)
+ if(level===4)drawGolem(enemy)
+ else if(level===3)drawMage(enemy)
  else if(level===2)!enemy.hp&&deathAge>=dissolveStart?drawShadowDeath(enemy):drawAssassin(enemy)
  else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(enemy,impact,hitDir,moveHit)
- if(level!==2||enemy.hp)lightEnemy()
+ if(enemy.hp||(level!==2&&level!==4))lightEnemy()
  if(impactAge<(u.boost?.04:.055)){
   c.globalCompositeOperation='source-atop'
   box(0,0,worldWidth,floor,u.boost?sky:ivory)
@@ -2948,17 +3540,22 @@ function draw(){
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
  if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
+ else if(level===4)groundShadow(enemy.x,27+6*fell)
  else if(level===3)groundShadow(enemy.x,13+5*fell,enemy.lift*(1-fell))
  else if(enemy.hp)groundShadow(enemy.x,10,enemy.lift)
  // Her shadow spreads into a pool, then drains away after her.
  else if(deathAge<1)groundShadow(enemy.x,(10+8*Math.sin(Math.PI*Math.min(1,deathAge/.8)))*(1-easeStep(deathAge,.55,1)))
  if(level===2)drawCistern(time)
+ else if(level===4)drawCourtyard(time)
  else if(level===3){drawBookGlow();drawCrypt(time)}
  else arena(time)
  c.globalCompositeOperation='source-over'
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
+ }else if(level===4){
+  if(!finished())drawSlam(slamAge)
+  drawGolemPlates(enemy);drawBoulders(enemy);drawGolemChips()
  }else if(level===2)drawKnives(enemy)
  else drawMagic(enemy)
  if(u.hp)groundShadow(u.x,11,floor-u.y)
@@ -2979,7 +3576,7 @@ function draw(){
   c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  label(level===4?'Parry, then crack his armour':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
@@ -2987,9 +3584,10 @@ function draw(){
   box(0,0,worldWidth,viewHeight,'#090c1bab')
   label(finished()?(u.hp?'VICTORY':'DEFEATED'):'PAUSED',viewHeight*.5,ivory,17)
   hint=!finished()?'Tap any button to resume':!u.hp?'Tap to retry Level '+level:
-    level===1?'Tap for Level 2  ·  Elven Assassin':level===2?'Tap for Level 3  ·  Skeletal Mage':'Tap to play again'
+    level<lastLevel?`Tap for Level ${level+1}  ·  ${bossNames[level]}`:'Tap to play again'
  }else{
-  if(level===3)hint=mageHint(enemy)
+  if(level===4)hint=golemHint(enemy)
+  else if(level===3)hint=mageHint(enemy)
   else if(level===2)hint=assassinHint()
   else if(red){
    hint=enemy.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
@@ -3006,7 +3604,7 @@ function draw(){
   }
   if(messageTime>0)label(message,viewHeight*.78-60,message==='PERFECT'||message==='COUNTER +10'?sky:message==='BLOCK'?gold:'#ff8787',10)
  }
- if(level!==3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
+ if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
  present()
 }

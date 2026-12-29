@@ -1,4 +1,4 @@
-// Lighting and grounding shared by all three arenas. Everything static is
+// Lighting and grounding shared by every arena. Everything static is
 // painted once at arena resolution, with ordered dithering instead of smooth
 // gradients so the light sits on the same pixel grid as the masonry.
 // Backing pixels per arena unit.
@@ -84,7 +84,7 @@ function layer(w,h){
  el.width=w*arenaScale;el.height=h*arenaScale
  return el.getContext('2d')
 }
-const heroWindow=[112,88],enemyWindow=[104,96]
+const heroWindow=[112,88],enemyWindow=[112,104]
 const heroArt=layer(...heroWindow),heroRim=layer(...heroWindow),heroKey=layer(...heroWindow)
 const enemyRim=layer(...enemyWindow)
 function windowAt(x,[w,h]){
@@ -110,7 +110,7 @@ function rimLight(target,scratch,sx,sy,color,strength,size){
  }
  target.restore()
 }
-const rims={1:'#d9793f',2:'#37b7a6',3:'#d08a4c'}
+const rims={1:'#d9793f',2:'#37b7a6',3:'#d08a4c',4:'#e59a72'}
 function lightEnemy(){
  rimLight(c,enemyRim,...windowAt(enemy.x,enemyWindow),rims[level],.42,arenaScale)
 }
