@@ -2331,23 +2331,25 @@ function drawCrypt(t){
 </script><script>// Level 4. A rock pile in the courtyard that gets up. A thin crack runs down
 // his body and plain steel barely marks him. Parries charge the sword, and each
 // charged hit breaks the crack wider until the third one splits him open.
-const golemCracks=3,golemStagger=2.5
+const golemCracks=3,golemStagger=2.3
 const golemAttacks={
  fist:{damage:10},
  hammer:{damage:20},
  boulder:{damage:20},
  stomp:{damage:20,red:true}
 }
+// Every chain hands over at least one parry, so no exchange is a dead end.
 const golemPatterns={
- fists:[['fist',1],['hammer',.72]],
- boulder:[['boulder',1.35]],
- stomp:[['stomp',1.05]]
+ fists:[['fist',.7],['hammer',.62]],
+ boulder:[['boulder',.98],['fist',.58]],
+ stomp:[['stomp',.74],['fist',.62]]
 }
 const moltenPatterns={
- fists:[['fist',.95],['fist',.46],['hammer',.72]],
- boulder:[['boulder',1.3],['boulder',.62]],
- stomp:[['stomp',1],['hammer',.78]]
+ fists:[['fist',.66],['fist',.42],['hammer',.6]],
+ boulder:[['boulder',.96],['boulder',.56],['fist',.54]],
+ stomp:[['stomp',.7],['hammer',.7],['fist',.46]]
 }
+const golemReset=.04
 function golemArmoured(o){return o.cracks<golemCracks}
 function scheduleGolem(o){
  if(!o.deck.length){
@@ -2358,8 +2360,9 @@ function scheduleGolem(o){
   }
   if(o.deck[0]===o.attack)o.deck.push(o.deck.shift())
  }
+ // The first chain waits for him to get up.
+ let at=o.attack?0:.28
  o.attack=o.deck.shift()
- let at=0
  o.attacks=(o.molten?moltenPatterns:golemPatterns)[o.attack].map(([kind,gap])=>{
   at+=gap
   return {kind,at,...golemAttacks[kind]}
@@ -2372,9 +2375,9 @@ function scheduleGolem(o){
  o.parries=0;o.staggered=false
  slamBeats=[];slamTime=Infinity
  comboTimes=o.attacks.filter(a=>!a.red).map(a=>a.at)
- openingStart=at+.2
- openingLength=o.molten?.85:.95
- cycleTime=openingStart+openingLength+.15
+ openingStart=at+.13
+ openingLength=o.molten?.72:.8
+ cycleTime=openingStart+openingLength+golemReset
 }
 function advanceGolem(o,dt){
  const prev=o.clock
@@ -2390,9 +2393,10 @@ function advanceGolem(o,dt){
   scheduleGolem(o)
  }
  const crossed=at=>prev<at&&o.clock>=at
+ if(crossed(openingStart)&&golemArmoured(o)&&!player.charges)cutOpening(o,.36)
  for(const a of o.attacks){
   if(a.kind==='boulder'){
-   if(crossed(a.at-.92)){noise(420,120,.3,.3);shakeAge=0;shakeStrength=1}
+   if(crossed(a.at-.8)){noise(420,120,.3,.3);shakeAge=0;shakeStrength=1}
    if(crossed(a.at-boulderFlight))noise(900,260,.3,.28)
   }else if(a.red){
    if(crossed(a.at-.6))noise(110,420,.42,.2)
@@ -2422,6 +2426,7 @@ function golemContact(u,o,power){
  }
  widenCrack(o)
  if(!golemArmoured(o))staggerGolem(o)
+ else if(!u.charges)cutOpening(o,.16)
  return power
 }
 function widenCrack(o){
@@ -2429,10 +2434,15 @@ function widenCrack(o){
  noise(3200,240,.26,.34);beep(170,60,.2,.2)
  for(let i=0;i<8+4*o.cracks;i++)golemChips.push(chip(o.x+o.dir*(9-i%5*2),floor-52+i%6*4,i%2?emberRamp[4+i%3]:undefined))
 }
+// Do not make the knight stand and wait out an opening he cannot use.
+function cutOpening(o,remaining){
+ openingLength=Math.min(openingLength,Math.max(0,o.clock-openingStart)+remaining)
+ cycleTime=openingStart+openingLength+golemReset
+}
 function staggerGolem(o){
  o.staggered=true
  openingLength=Math.max(openingLength,o.clock-openingStart+golemStagger)
- cycleTime=openingStart+openingLength+.15
+ cycleTime=openingStart+openingLength+golemReset
  beep(420,70,.5,.2,'sawtooth')
 }
 function meltGolem(o){
@@ -2616,7 +2626,7 @@ function updateGolemEffects(o,dt){
 }
 const toward=(from,to,f)=>[from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*f]
 function golemPose(o){
- const t=o.clock,open=easeStep(t,openingStart-.12,openingStart+.1)*(1-easeStep(t,cycleTime-.24,cycleTime))
+ const t=o.clock,open=easeStep(t,openingStart-.12,openingStart+.1)*(1-easeStep(t,cycleTime-.16,cycleTime))
  const kneel=o.staggered?open:0
  const breath=reduced.matches?0:Math.sin(time*2.4)
  const p={dx:0,dy:round(breath*.7+3*open+5*kneel),foot:0,front:false,cock:null,
@@ -2626,8 +2636,8 @@ function golemPose(o){
   const s=t-a.at
   if(a.kind==='boulder'){
    // Dig both hands in, heave the block overhead, then hurl it.
-   const dig=easeStep(s,-1.12,-.92)*(1-easeStep(s,-.82,-.56))
-   const heave=easeStep(s,-.82,-.56)*(1-easeStep(s,-.45,-.33))
+   const dig=easeStep(s,-.94,-.78)*(1-easeStep(s,-.72,-.52))
+   const heave=easeStep(s,-.72,-.52)*(1-easeStep(s,-.45,-.33))
    const hurl=easeStep(s,-.45,-.33)*(1-easeStep(s,-.18,.1))
    p.near=toward(toward(toward(p.near,[36,-7],dig),[13,-77],heave),[42,-52],hurl)
    p.far=toward(toward(toward(p.far,[20,-7],dig),[-9,-77],heave),[24,-56],hurl)
@@ -2794,11 +2804,11 @@ function drawBoulders(o){
  for(const a of o.attacks){
   if(a.kind!=='boulder')continue
   const s=o.clock-a.at
-  if(s<-.95||s>=0)continue
+  if(s<-.8||s>=0)continue
   const p=golemPose(o)
   let x,y
   if(s<-boulderFlight){
-   x=o.x+o.dir*(p.near[0]+p.far[0])/2;y=floor+(p.near[1]+p.far[1])/2-(s<-.8?2:11)
+   x=o.x+o.dir*(p.near[0]+p.far[0])/2;y=floor+(p.near[1]+p.far[1])/2-(s<-.7?2:11)
   }else{
    const f=1+s/boulderFlight,from=[o.x+o.dir*14,floor-84],to=[player.x+9,floor-12]
    ;[x,y]=toward(from,to,f);y-=10*Math.sin(Math.PI*f)
@@ -3258,8 +3268,9 @@ function incoming(amount,red,comboHit=true){
   if(perfect){
    u.stunFlash=comboHit&&++enemy.parries===comboTimes.length
    if(u.stunFlash){
-    openingLength+=comboWindow
-    cycleTime+=comboWindow
+    const bonus=level===4?.3:comboWindow
+    openingLength+=bonus
+    cycleTime+=bonus
    }
    u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.30
    note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)

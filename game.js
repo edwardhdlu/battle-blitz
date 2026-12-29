@@ -306,8 +306,9 @@ function incoming(amount,red,comboHit=true){
   if(perfect){
    u.stunFlash=comboHit&&++enemy.parries===comboTimes.length
    if(u.stunFlash){
-    openingLength+=comboWindow
-    cycleTime+=comboWindow
+    const bonus=level===4?.3:comboWindow
+    openingLength+=bonus
+    cycleTime+=bonus
    }
    u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.30
    note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
