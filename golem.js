@@ -20,6 +20,9 @@ const moltenPatterns={
  stomp:[['stomp',1.05],['hammer',1.02],['fist',1]]
 }
 const golemReset=.04
+// Down to his last third he splits for good and flies into a rage.
+const meltHP=200
+const roarLength=.8
 function golemArmoured(o){return o.cracks<golemCracks}
 function scheduleGolem(o){
  if(!o.deck.length){
@@ -42,7 +45,7 @@ function scheduleGolem(o){
   o.cracks=0;o.closing=0
   noise(260,900,.5,.24);beep(60,110,.45,.14)
  }
- o.parries=0;o.staggered=false;o.broken=null
+ o.parries=0;o.staggered=false;o.broken=null;o.roar=false
  slamBeats=[];slamTime=Infinity
  comboTimes=o.attacks.filter(a=>!a.red).map(a=>a.at)
  openingStart=at+.13
@@ -63,6 +66,12 @@ function advanceGolem(o,dt){
   scheduleGolem(o)
  }
  const crossed=at=>prev<at&&o.clock>=at
+ if(o.roar&&crossed(cycleTime-roarLength+.2)){
+  // He comes back up roaring.
+  golemFlare=0;shakeAge=0;shakeStrength=4
+  noise(500,60,.7,.5);beep(120,38,.65,.3,'sawtooth')
+  for(let i=0;i<18;i++)golemChips.push(chip(o.x-34+i*4,floor-70+i%4*6,emberRamp[3+i%4]))
+ }
  if(crossed(openingStart)&&golemArmoured(o)&&!player.charges)cutOpening(o,.36)
  for(const a of o.attacks){
   if(a.kind==='boulder'){
@@ -92,7 +101,7 @@ function golemContact(u,o,power){
  if(!u.boost){
   noise(2600,900,.09,.3);beep(320,150,.1,.14)
   note('TOO HARD',.4)
-  return u.combo===2?4:2
+  return u.combo===2?2:1
  }
  widenCrack(o)
  if(!golemArmoured(o))staggerGolem(o)
@@ -132,10 +141,11 @@ function dropBoulder(o){
  }
 }
 function meltGolem(o){
- o.molten=true;rageAge=0
+ o.molten=true;o.rage=0;o.roar=true;golemFlare=0
  while(golemArmoured(o))widenCrack(o)
- if(!o.staggered)staggerGolem(o)
+ staggerGolem(o)
  o.deck=[]
+ for(let i=0;i<20;i++)golemChips.push(chip(o.x-30+i*3,floor-60+i%5*8,emberRamp[3+i%4]))
  noise(180,1500,.6,.26)
 }
 function golemHint(o){
@@ -307,7 +317,8 @@ function shatterBoulder(x,y){
  noise(1100,120,.22,.34)
 }
 function updateGolemEffects(o,dt){
- o.closing+=dt;o.crackAge+=dt
+ o.closing+=dt;o.crackAge+=dt;golemFlare+=dt
+ if(o.molten)o.rage+=dt
  for(const s of golemChips){
   s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=300*dt;s.life-=dt
   if(s.y>floor){s.y=floor;s.vy*=-.4;s.vx*=.6}
@@ -317,7 +328,10 @@ function updateGolemEffects(o,dt){
 const toward=(from,to,f)=>[from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*f]
 function golemPose(o){
  const t=o.clock,open=easeStep(t,openingStart-.12,openingStart+.1)*(1-easeStep(t,cycleTime-.16,cycleTime))
- const kneel=o.staggered?open:0
+ // Both fists go up for the roar that ends the split.
+ const roarAt=cycleTime-roarLength
+ const roar=o.roar?easeStep(t,roarAt,roarAt+.26)*(1-easeStep(t,cycleTime-.24,cycleTime-.02)):0
+ const kneel=o.staggered?open*(1-roar):0
  const breath=reduced.matches?0:Math.sin(time*2.4)
  const p={dx:0,dy:round(breath*.7+3*open+5*kneel),foot:0,front:false,over:false,cock:null,
   // The hands hang nearly on the ground, too heavy to carry any higher.
@@ -368,6 +382,12 @@ function golemPose(o){
    }
   }
  }
+ p.roar=roar
+ if(roar){
+  const shiver=reduced.matches?0:Math.round(Math.sin(time*70))*roar
+  p.near=toward(p.near,[31,-73],roar);p.far=toward(p.far,[-37,-71],roar)
+  p.dx+=shiver;p.dy-=5*roar
+ }
  if(o.broken){
   // Slump out of whatever he was doing.
   const f=easeStep(t,o.broken.at,o.broken.at+.22),was=o.broken.pose
@@ -387,7 +407,7 @@ const golemBury=37
 function golemParts(o,p){
  const parts=[],add=(stone,x,y,extra)=>parts.push({stone,x,y,...extra}),st=golemStones
  const buried=golemBury*p.sleep,sway=reduced.matches?0:.7*(1-p.sleep)*Math.sin(time*1.9)
- const settle=o.staggered?5:Math.min(p.dy,4)
+ const settle=o.staggered?5-9*p.roar:Math.min(p.dy,4)
  const at=(x,y)=>[x+p.dx,y+sway+settle+buried-p.foot*.12]
  function arm(side,hand,upper,fist){
   // A buried arm is out of sight.
@@ -397,7 +417,7 @@ function golemParts(o,p){
  if(!p.front&&!p.over)arm(-1,p.far,st.farArm,st.far)
  for(const [thigh,foot,side] of [[st.farThigh,st.farFoot,-1],[st.nearThigh,st.nearFoot,1]]){
   // He stamps with the near leg, and the knee swings out as the foot comes up.
-  const x=side>0?14:-15,up=side>0?p.foot:0,bend=(o.staggered?4:Math.min(4,p.dy*.5))*(1-p.sleep)
+  const x=side>0?14:-15,up=side>0?p.foot:0,bend=(o.staggered?4-4*p.roar:Math.min(4,p.dy*.5))*(1-p.sleep)
   add(thigh,x+p.dx*.35+up*.21,-17+bend-up*.64+buried)
   add(foot,x+2*side+up*.26,-6-up*.85+buried)
  }
@@ -438,9 +458,29 @@ function shardsOf(stone){
  }
  return shardCache.get(stone)
 }
-function drawStone(stone,x,y,heat){
+// The same stone charred, with the moss burnt off it. Dark enough that the red
+// outline of a stomp still stands out.
+const bakedRamp=['#1d1019','#321620','#4f1f28','#76302c','#a8472f','#e07a3c']
+function bakedOf(stone){
+ if(!stone.baked){
+  const W=stone.base.width,H=stone.base.height,el=document.createElement('canvas');el.width=W;el.height=H
+  const g=el.getContext('2d'),d=stone.base.getContext('2d').getImageData(0,0,W,H).data
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const k=(y*W+x)*4;if(!d[k+3])continue
+   const light=.3*d[k]+.59*d[k+1]+.11*d[k+2]
+   // Leave the outlines and the hollow of the crack dark.
+   const v=(light-34)/34+(ditherLevel(x,y,.5,2)-.5)*.5
+   g.fillStyle=light<28?`rgb(${d[k]},${d[k+1]},${d[k+2]})`:bakedRamp[Math.max(0,Math.min(5,Math.floor(v)))]
+   g.fillRect(x,y,1,1)
+  }
+  stone.baked=el
+ }
+ return stone.baked
+}
+function drawStone(stone,x,y,heat,bake=0){
  const px=round(x-stone.w/2-1),py=round(y-stone.h/2-1)
  c.drawImage(stone.base,px,py)
+ if(bake>0){c.save();c.globalAlpha*=Math.min(1,bake);c.drawImage(bakedOf(stone),px,py);c.restore()}
  if(heat>0){c.save();c.globalAlpha*=heat;c.drawImage(stone.glow,px,py);c.restore()}
 }
 function drawGolem(o){
@@ -457,7 +497,7 @@ function drawGolem(o){
   }
   if(p.sleep){c.beginPath();c.rect(-90,-190,180,191);c.clip()}
   for(const {stone,x,y,body} of golemParts(o,p)){
-   drawStone(stone,x,y,o.molten?.6+.4*pulse:0)
+   drawStone(stone,x,y,o.molten?.6+.4*pulse:0,o.molten?Math.floor(6*easeStep(o.rage,0,.55))/6:0)
    if(!body||p.sleep>=.8)continue
    // Banked while he guards, stoked when he is open, blazing when split.
    const stoked=state==='play'&&openingAt(o.clock)
@@ -471,7 +511,7 @@ function drawGolem(o){
    const [x,y]=p.cock.map(round),r=round(9*f)
    box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(x,y,round(r*.35),sky)
   }
-  if(o.staggered)for(let i=0;i<3;i++){
+  if(o.staggered&&!p.roar)for(let i=0;i<3;i++){
    const a=time*6+i*2.1,x=round(3+p.dx+12*Math.cos(a)),y=round(-80+p.dy+3*Math.sin(a))
    box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x,y,1,1,ivory)
   }
@@ -513,7 +553,7 @@ function drawGolemCollapse(o){
   const land=Math.sqrt(drop/230),b=Math.min(1,Math.max(0,(age-land)/.16))
   const x=part.x+part.vx*Math.min(1,age/(land+.16))*.5
   const y=age<land?part.y+230*age*age:part.rest-16*b*(1-b)
-  drawStone(part.stone,x,y,.9-1.4*t)
+  drawStone(part.stone,x,y,.9-1.4*t,o.molten?Math.ceil(6*(1-1.5*t))/6:0)
  }
  // Dust rolls out along the paving.
  const f=Math.min(1,Math.max(0,(t-.2)/.75))
@@ -555,6 +595,45 @@ function drawBoulders(o){
   }
  }
  c.restore()
+}
+// He burns for the rest of the fight, and it lights the wall behind him.
+let golemFlare=9
+function drawGolemGlow(o){
+ if(!o.molten)return
+ if(o.hp){
+  // A crest of flame behind his shoulders. This is painted underneath what is
+  // already there, so the hot middles go down before the red edges.
+  const p=golemPose(o),grown=easeStep(o.rage,.1,.6),tick=reduced.matches?0:Math.floor(time*12),flare=1+.7*Math.max(0,1-golemFlare/.6)
+  const tongues=Array.from({length:15},(_,i)=>{
+   const tall=[11,17,13,21,15,24,18,26,17,22,14,19,12,15,9][i]
+   return {x:-27+i*3.7,h:round((tall+9*(speckle(i*3.1,tick*.9,5)-.5))*grown*flare),lean:-3-5*speckle(i*2.3,tick*.35,8),phase:i}
+  })
+  for(const [scale,width,color] of [[.42,5,'#ffe08a'],[.7,7,'#ffa53f'],[1,9,'#e2532b'],[1.22,10,'#8f2a2b']])for(const q of tongues){
+   const h=round(q.h*scale)
+   for(let y=h>0?-3:0;y<h;y++){
+    const f=Math.max(0,y/h),w=Math.max(1,round(width*(1-f)**.75))
+    box(round(o.x+o.dir*(q.x+p.dx)-q.lean*f*f)-(w>>1),round(floor-57+p.dy-y),w,1,color)
+   }
+  }
+ }
+ const lit=(o.hp?easeStep(o.rage,0,.4):Math.max(0,1-deathAge*1.6))*(reduced.matches?1:.88+.12*Math.sin(time*11))
+ if(lit>0)drawGlow(o.x,floor-46,78,'#ff5a24',.5*lit+.4*Math.max(0,1-golemFlare/.5))
+}
+function drawGolemFire(o){
+ if(!o.molten||!o.hp)return
+ const p=golemPose(o),lit=easeStep(o.rage,.1,.6)
+ // Embers climb off him.
+ if(!reduced.matches)for(let i=0;i<12;i++){
+  const f=(time*.5+i*.618)%1
+  if(f<lit)box(round(o.x-32+(i*17.3)%66+4*Math.sin(time*4+i*2.4)*f),round(floor-58+p.dy-54*f),1,f<.4?2:1,f<.35?'#ffe08a':f<.7?'#ff8a35':'#a8332a')
+ }
+ // A ring of cinders bursts off him when he splits, and again when he roars.
+ const r=golemFlare/.45
+ if(r<1)for(let i=0;i<40;i++){
+  const a=i*Math.PI/20,d=18+74*Math.sqrt(r),s=r<.4?3:r<.75?2:1
+  const x=o.x+Math.cos(a)*d,y=floor-44+Math.sin(a)*d*.72
+  if(y<floor)box(round(x),round(y),s,s,r<.35?'#ffe79a':i%2?'#ff8a35':'#d1452c')
+ }
 }
 function drawGolemChips(){
  for(const s of golemChips)box(s.x,s.y,s.size,s.size,s.color)

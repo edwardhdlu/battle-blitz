@@ -43,10 +43,10 @@ Jump on red and slash while airborne. Each aerial hit or perfect mid-air parry b
 
 ## Level 4 · Stone Golem
 
-Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem sleeps as a rock pile until the fight starts. He has 600 HP and a thin crack down his body. He never guards, so any swing can land, even while he is attacking. An uncharged hit only chips him for 2 damage, or 4 on the third strike. Parry to charge the sword. Each charged hit deals full damage and breaks the crack wider. The third splits him open, interrupts whatever he was doing and stuns him for 2.3 seconds, when every hit deals full damage. He then grinds shut and the crack starts again as a hairline. While the crack is closed, an opening ends early once the sword has no charge left to spend.
+Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem sleeps as a rock pile until the fight starts. He has 600 HP and a thin crack down his body. He never guards, so any swing can land, even while he is attacking. An uncharged hit only chips him for 1 damage, or 2 on the third strike. Parry to charge the sword. Each charged hit deals full damage and breaks the crack wider. The third splits him open, interrupts whatever he was doing and stuns him for 2.3 seconds, when every hit deals full damage. He then grinds shut and the crack starts again as a hairline. While the crack is closed, an opening ends early once the sword has no charge left to spend.
 
 - Stone fists: a punch for 10 damage, then a two-handed hammer for 20. Block or parry on the glint.
 - Boulder: torn from the courtyard and thrown for 20 damage, followed by a punch. Block or parry on the glint, or jump it.
 - Stomp: jump the red outline to avoid 20 damage, then block a punch on landing.
 
-At 300 HP he splits for good and speeds up by 12%. He adds a second punch, throws two boulders, and follows the stomp with a hammer and a punch.
+At 200 HP he splits for good, catches fire and comes up roaring, 12% faster. He adds a second punch, throws two boulders, and follows the stomp with a hammer and a punch.

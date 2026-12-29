@@ -157,13 +157,13 @@ function reset(walkIn=false,nextLevel=level){
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[]
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
- if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,staggered:false,attack:null,attacks:[]})
+ if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -277,7 +277,8 @@ function strike(u){
  const previousStage=armorStage(enemy.hp)
  enemy.hp-=power;hud()
  if(level===4&&!enemy.hp)dropBoulder(enemy)
- if(level===4&&enemy.hp&&enemy.hp<=bossMaxHP/2&&!enemy.molten)meltGolem(enemy)
+ const melting=level===4&&enemy.hp&&enemy.hp<=meltHP&&!enemy.molten
+ if(melting)meltGolem(enemy)
  const stage=armorStage(enemy.hp)
  if(level===1&&stage>previousStage&&stage>=2){
   const side=stage===2?-1:1
@@ -294,6 +295,7 @@ function strike(u){
   ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
+ if(melting){shakeAge=0;shakeStrength=4;note('ENRAGED',1.1)}
  hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
@@ -644,7 +646,7 @@ function draw(){
  // Her shadow spreads into a pool, then drains away after her.
  else if(deathAge<1)groundShadow(enemy.x,(10+8*Math.sin(Math.PI*Math.min(1,deathAge/.8)))*(1-easeStep(deathAge,.55,1)))
  if(level===2)drawCistern(time)
- else if(level===4)drawCourtyard(time)
+ else if(level===4){drawGolemGlow(enemy);drawCourtyard(time)}
  else if(level===3){drawBookGlow();drawCrypt(time)}
  else arena(time)
  c.globalCompositeOperation='source-over'
@@ -653,7 +655,7 @@ function draw(){
   drawLooseArmor(enemy)
  }else if(level===4){
   if(!finished())drawSlam(slamAge)
-  drawBoulders(enemy);drawGolemChips()
+  drawGolemFire(enemy);drawBoulders(enemy);drawGolemChips()
  }else if(level===2)drawKnives(enemy)
  else drawMagic(enemy)
  if(u.hp)groundShadow(u.x,11,floor-u.y)
