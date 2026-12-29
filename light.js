@@ -145,6 +145,17 @@ function landingDust(u){
  }
  c.restore()
 }
+function sprintDust(u){
+ if(!u.rushing||reduced.matches)return
+ c.save()
+ for(let i=0;i<5;i++){
+  const x=u.x-8-i*6
+  if(x<entryX)break
+  c.globalAlpha=u.rush*(.7-i*.13)
+  disk(round(x),floor-1-round(i*.8+2*Math.abs(Math.sin(i*2.3+u.phase*6))),Math.max(1,3-(i>>1)),i%2?'#8d8fa6':'#b9b6bf')
+ }
+ c.restore()
+}
 // Nearest sampling below about 1.5x drops whole columns of the finer knight
 // pixels, so resolve through a whole multiple there.
 const resolve=document.createElement('canvas'),resolveContext=resolve.getContext('2d')

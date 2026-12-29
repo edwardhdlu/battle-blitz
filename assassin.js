@@ -193,12 +193,9 @@ function drawAssassin(a){
  const lean=round(1+(rushing?6:0)+5*stab-2*drawBack+3*drive-2*load+settle*2+sway*.7)
  const hips=round(lean*.45-turn)
  const headX=lean+round(drive+stab+settle)
- const fade=live?1:Math.max(0,1-deathAge*1.3)
  c.save()
  c.translate(round(a.x-a.dir*4*hurt),floor-a.lift)
  c.scale(a.dir,1)
- c.globalAlpha=fade
- if(!live)c.translate(0,round(10*(1-fade)))
  // Split cloak, with the hem streaming behind the dash.
  for(let y=shoulder;y<-1;y++){
   const f=(y-shoulder)/(-shoulder)
@@ -328,6 +325,67 @@ function drawAssassin(a){
   const x=lean+round(7*Math.cos(angle)),y=shoulder-16+round(2*Math.sin(angle))
   box(x-1,y,3,1,gold);box(x,y-1,1,3,ivory)
  }
+ c.restore()
+}
+
+// On death she comes apart into shadow. Clumps peel away from the feet and
+// cloak upward, drift behind her as smoke, and her eyes go out last.
+const dissolveStart=.09
+let shadowRemains=null
+function captureShadowRemains(a){
+ drawAssassin(a)
+ const {e,f}=c.getTransform(),layer=document.createElement('canvas')
+ layer.width=worldWidth;layer.height=floor+4
+ const g=layer.getContext('2d')
+ g.imageSmoothingEnabled=false
+ g.drawImage(scene,-e/arenaScale,-f/arenaScale,worldWidth,viewHeight)
+ c.save();c.resetTransform();c.clearRect(0,0,scene.width,scene.height);c.restore()
+ const data=g.getImageData(0,0,layer.width,layer.height).data,pixels=[]
+ let top=floor
+ for(let y=0;y<layer.height;y++)for(let x=0;x<layer.width;x++){
+  const i=(y*layer.width+x)*4
+  if(data[i+3]<128)continue
+  top=Math.min(top,y)
+  pixels.push({x,y,rgb:[data[i],data[i+1],data[i+2]]})
+ }
+ for(const p of pixels){
+  // Neighbours share a clump, so wisps come away rather than single specks.
+  const hash=n=>{const v=Math.sin((p.x>>1)*12.99+(p.y>>1)*78.23+n*37.7)*43758.5;return v-Math.floor(v)}
+  const height=(floor-p.y)/Math.max(1,floor-top)
+  const behind=Math.max(0,Math.min(1,.5-a.dir*(p.x-a.x)/28))
+  const [r,green,b]=p.rgb
+  p.eye=height>.6&&green>240&&b>200&&r<200
+  p.start=p.eye?.62:.30*height+.16*(1-behind)+.12*hash(1)
+  p.life=p.eye?.12:.26+.2*hash(2)
+  p.drift=-a.dir*(6+22*hash(3));p.rise=14+34*hash(4);p.curl=hash(5)*6.3
+  p.smoke=(p.x+p.y)%3===0
+  p.tint=hash(6)<.22?[173,119,239]:hash(6)<.6?[96,56,150]:[58,32,96]
+ }
+ return pixels
+}
+function drawShadowDeath(a){
+ shadowRemains??=captureShadowRemains(a)
+ const t=deathAge-dissolveStart
+ const mix=(from,to,f)=>`rgb(${from.map((v,i)=>round(v+(to[i]-v)*f)).join()})`
+ c.save()
+ // Smoke first, so what is left of her stays crisp in front of it.
+ for(const p of shadowRemains){
+  const age=t-p.start
+  if(age<0||age>=p.life||reduced.matches)continue
+  const f=age/p.life
+  if(!p.smoke&&f>.45)continue
+  const x=p.x+p.drift*age*(1+f)+2.5*f*Math.sin(p.curl+f*5)
+  const y=Math.min(floor,p.y-p.rise*age*(1+f))
+  c.globalAlpha=1-f*f
+  const colour=mix(p.tint,[24,12,44],f)
+  const size=p.smoke?round(1+3*Math.sin(Math.PI*Math.min(1,f+.15))):1
+  if(size>2)disk(round(x),round(y),size-2,colour)
+  else box(x,y,size,size,colour)
+ }
+ c.globalAlpha=1
+ const dusk=Math.min(1,t/.3)
+ for(const p of shadowRemains)if(t<p.start)
+  box(p.x,p.y,1,1,p.eye?'#adffdf':mix(p.rgb,p.start-t<.05?[142,88,214]:[34,18,58],p.start-t<.05?.9:dusk*.78))
  c.restore()
 }
 

@@ -256,7 +256,7 @@ function breathing(t){
 }
 // Guarded advance. Each foot stays on its side of the stance.
 // One cycle covers this distance, so a planted foot stays put on the floor.
-const strideLength=15.5
+const strideLength=18
 const snapPose=v=>round(v*2)/2
 const farPlate={...plate,H:plate.S,L:plate.M,S:plate.T,M:plate.D}
 function guardStep(phase){
@@ -370,7 +370,7 @@ function knight(u,t,run,pose=playerSprite){
  const air=u.floor||!u.hp?0:Math.max(-1,Math.min(1,u.vy/jumpSpeed))*Math.min(1,(floor-u.y)/8)
  // Rock back from a blow with the same decay as the shove in draw().
  const flinch=u.hurt>0&&!cut?-(u.hurtPower>=20?3:2)*Math.min(1,u.hurt/.16)*u.hitFrom*u.dir:0
- const lean=snapPose(cut?swing.lean-recoil:gait+flinch-air*.5)
+ const lean=snapPose(cut?swing.lean-recoil:gait+3*(u.rush||0)+flinch-air*.5)
  c.save();c.translate(round(u.x*arenaScale)/arenaScale,round(u.y*arenaScale)/arenaScale);c.scale(u.dir*knightScale,knightScale)
  const stride=u.floor?(run?round(2*Math.sin(t*21)):0):2
  // Move the upper plates together. Knees compress at foot contact.
@@ -380,7 +380,7 @@ function knight(u,t,run,pose=playerSprite){
  const bob=pose===warden&&!reduced.matches?.8*gait*Math.cos(4*Math.PI*((u.phase||0)-.055)):0
  const dip=snapPose((cut?swing.dip:rest+gait*.6+bob+air*.8)+compression)
  const guarding=guardingNow(u)||(!cut&&u.clash>.1)
- const angle=cut?swing.angle:guarding?-1.35:guardAngle-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*(u.phase||0))
+ const angle=cut?swing.angle:guarding?-1.35:guardAngle+.7*(u.rush||0)-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*(u.phase||0))
  // During a cut the hand rides the same circle as the blade.
  const hold=cut?swing.reach:0
  const gripX=7+(swordCentre[0]+swordHand*Math.cos(angle)-7)*hold

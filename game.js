@@ -99,6 +99,7 @@ function ringSteel(release=false){
 }
 function updateEffects(dt){
  impactAge+=dt;player.hurtAge+=dt
+ player.rush=Math.max(0,player.rush-dt/.1)
  if(level===2)updateShadowLeaks(enemy,dt)
  if(enemy.looseArmor&&(enemy.looseArmor.age+=dt)>=.86)enemy.looseArmor=null
  for(let s of particles){
@@ -143,7 +144,7 @@ function bossSpeed(){return enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3].includes(requestedLevel)?requestedLevel:1
 let level=initialLevel,startX,bossMaxHP
-const entryX=-26
+const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=level===3?'Skeletal Mage':level===2?'Elven Assassin':'Ogre Brute'
@@ -152,10 +153,10 @@ function reset(walkIn=false,nextLevel=level){
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- deathAge=0;rageAge=Infinity;fallenOgre=null
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,spells:[]})
  scheduleAttack(false)
@@ -177,6 +178,10 @@ function startSwing(u){
   u.swing=move.length;u.cool=move.cool;u.hit=false;u.boost=false
   noise(2950,410,.13,.25)
 }
+function beginFight(){
+ player.x=startX;player.gait=0;enemy.clock=0
+ chooseAttack();state='play'
+}
 function press(key,source){
  unlock()
  if(finished()){
@@ -188,7 +193,13 @@ function press(key,source){
   return
  }
  if(state==='paused'){state='play';return}
- if(state==='ready'){if(key!=='j')return;player.x=startX;player.gait=0;enemy.clock=0;chooseAttack();state='play';return}
+ if(state==='ready'){
+  if(key!=='j'||player.rushing)return
+  // Attacking mid-entrance sprints the rest of the way before the fight starts.
+  if(player.x<startX){player.rushing=true;noise(1500,380,.22,.2)}
+  else beginFight()
+  return
+ }
  const u=player
  if(key==='k'&&u.stamina>=tick){
   u.attackQueued=false
@@ -225,6 +236,7 @@ onkeyup=e=>{
  for(const b of document.querySelectorAll('button'))if(b.dataset.key===key)b.classList.remove('down')
 }
 onblur=()=>{
+ player.rushing=false
  player.attackQueued=false
  if(state==='play'&&!finished())state='paused'
  blockInputs.clear()
@@ -335,9 +347,17 @@ function step(dt){
  if(state==='ready'){
   time+=dt
   if(player.x<startX){
-   player.x=Math.min(startX,player.x+39*dt)
-   player.phase=((player.x-entryX)/strideLength)%1
-   player.gait=Math.min(1,(startX-player.x)/5)
+   const u=player,from=u.x
+   u.x=Math.min(startX,from+(u.rushing?sprintSpeed:walkSpeed)*dt)
+   // Bounding strides keep the sprint readable instead of a blur of feet.
+   u.phase=(u.phase+(u.x-from)/(strideLength*(u.rushing?2.6:1)))%1
+   u.gait=Math.min(1,(startX-u.x)/5)
+   u.rush=Math.max(0,Math.min(1,u.rush+(u.rushing?dt/.05:-dt/.1)))
+   if(u.rushing&&u.x===startX){
+    // Dig in on arrival: squash, dust and straight into the fight.
+    u.rushing=false;u.landAge=0;u.landForce=.8
+    beginFight()
+   }
   }
  }
  if(state!=='play')return
@@ -348,6 +368,7 @@ function step(dt){
    noise(650,90,.17,.34)
    sparks(enemy.x+28,floor-2)
   }
+  if(level===2&&!enemy.hp&&deathAge<dissolveStart&&deathAge+dt>=dissolveStart)noise(1300,140,.75,.2)
   if(!player.hp&&deathAge<.43&&deathAge+dt>=.43){
    shakeAge=0;shakeStrength=1.4
    noise(2800,90,.17,.34)
@@ -578,10 +599,10 @@ function draw(){
  c.restore()
  captureHero(!!spriteFlash);spriteFlash=null
  if(level===3)drawMage(enemy)
- else if(level===2)drawAssassin(enemy)
+ else if(level===2)!enemy.hp&&deathAge>=dissolveStart?drawShadowDeath(enemy):drawAssassin(enemy)
  else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(enemy,impact,hitDir,moveHit)
- lightEnemy()
+ if(level!==2||enemy.hp)lightEnemy()
  if(impactAge<(u.boost?.04:.055)){
   c.globalCompositeOperation='source-atop'
   box(0,0,worldWidth,floor,u.boost?sky:ivory)
@@ -593,7 +614,9 @@ function draw(){
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
  if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
  else if(level===3)groundShadow(enemy.x,13+5*fell,enemy.lift*(1-fell))
- else if(fell<1)groundShadow(enemy.x,10*(1-fell),enemy.lift)
+ else if(enemy.hp)groundShadow(enemy.x,10,enemy.lift)
+ // Her shadow spreads into a pool, then drains away after her.
+ else if(deathAge<1)groundShadow(enemy.x,(10+8*Math.sin(Math.PI*Math.min(1,deathAge/.8)))*(1-easeStep(deathAge,.55,1)))
  if(level===2)drawCistern(time)
  else if(level===3){drawBookGlow();drawCrypt(time)}
  else arena(time)
@@ -605,7 +628,7 @@ function draw(){
  else drawMagic(enemy)
  if(u.hp)groundShadow(u.x,11,floor-u.y)
  else groundShadow(u.x-15*Math.min(1,deathAge/.43),15)
- landingDust(u)
+ landingDust(u);sprintDust(u)
  placeHero()
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
  else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
@@ -614,7 +637,8 @@ function draw(){
  damageText()
  c.restore()
  let hint='Hold to block  ·  Jump on red outline'
- if(state==='ready'){
+ if(state==='ready'&&player.rushing)hint=''
+ else if(state==='ready'){
   // Quiet band behind the instructions.
   c.globalAlpha=.72;box(0,viewHeight*.29-16,worldWidth,48,'#090c1b')
   c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
