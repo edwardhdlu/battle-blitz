@@ -327,10 +327,10 @@ function floatingParts(o,p,d,add,parts){
  const at=(x,y,follow=1)=>[x+p.dx*follow,y+(d.hover?1.4*float*follow:0)+Math.min(p.dy*follow,d.hover||0)*(o.staggered?0:1)+sink-lift]
  const stone=name=>typeof d.stones[name]==='function'?d.stones[name]():d.stones[name]
  const far=d.stones.fistFar||d.stones.fist,drop=d.shell?sink-lift:0
- if(d.shell)add('core',...at(...d.core))
+ if(d.shell||d.coreBehind)add('core',...at(...d.core))
  if(!p.front)add(far,p.far[0],p.far[1]+drop)
  for(const [name,x,y,follow] of d.body)add(stone(name),...at(x,y,follow))
- if(!d.shell)add('core',...at(...d.core))
+ if(!d.shell&&!d.coreBehind)add('core',...at(...d.core))
  if(d.plates)for(const i of [1,0,2])if(golemPlates-o.plates<=i)add(d.plates[i],...at(...d.spots[i]),{plate:i})
  if(p.front)add(far,p.far[0],p.far[1]+drop)
  add(d.stones.fist,p.near[0],p.near[1]+drop)

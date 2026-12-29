@@ -67,139 +67,62 @@ function plateOf(w,h,seed,tones,points,rune,trim='#e2b566'){
 const sunRune=['Y..Y..Y','.Y.Y.Y.','..YYY..','YYY.YYY','..YYY..','.Y.Y.Y.','Y..Y..Y']
 const knotRune=['..Y..','.Y.Y.','Y.Y.Y','.Y.Y.','..Y..']
 const bandRune=['.Y...Y...Y...Y...Y.','Y.Y.Y.Y.Y.Y.Y.Y.Y.Y','.Y...Y...Y...Y...Y.']
-// Abstract bodies. The core is the eye: it watches the knight through a pupil
-// and closes when he is stunned. None of them wears plates yet.
-const big=(w,h,seed,options={})=>rock(w,h,seed,{grain:150,power:2.8,...options})
+// Plain field stones, a few to a body, held together by the light between them.
+// Each kind has its own outline: round, slab, wedge, block or lump.
+const greys=weathered,cool=['#343650','#50566d','#76808f','#9dabaf','#ccd6cd'],warm=['#3d3248','#605262','#8b7c78','#b5a18c','#e0cda8']
+const field=(w,h,seed,tones,points,options={})=>rock(w,h,seed,{tones,grain:120,shape:points&&within(points.map(([x,y])=>[x*w+1,y*h+1])),...options})
+const outline={
+ lump:[[.03,.68],[.05,.42],[.2,.24],[.34,.05],[.6,0],[.82,.12],[.9,.32],[1,.55],[.95,.84],[.7,.98],[.3,1],[.1,.9]],
+ round:[[.03,.55],[.07,.28],[.24,.07],[.5,0],[.77,.08],[.95,.3],[1,.58],[.88,.85],[.64,1],[.32,.98],[.1,.82]],
+ slab:[[0,.58],[.07,.18],[.3,0],[.72,.06],[.96,.26],[1,.62],[.88,.96],[.42,1],[.08,.9]],
+ wedge:[[.42,0],[.58,.03],[.72,.28],[.9,.58],[1,.94],[.84,1],[.12,1],[0,.9],[.14,.52],[.3,.2]],
+ block:[[.1,.03],[.62,0],[.94,.09],[1,.5],[.93,.95],[.5,1],[.05,.94],[0,.42]],
+ tall:[[.3,.02],[.66,0],[.9,.13],[.97,.45],[1,.82],[.86,1],[.18,.99],[.02,.8],[.1,.4],[.16,.14]],
+ chip:[[0,.42],[.22,.04],[.6,0],[1,.36],[.9,.78],[.5,1],[.14,.88]]
+}
 const amber={glow:'#ff8a35',coreTones:warmCore,links:warmLink}
 
-// Causeway: a stand of basalt columns, all one height until they were not.
-golemDesigns.causeway=(()=>{
- const t=['#24243c','#3d4260','#5d6685','#8b98ae','#cbd6dc']
- const stand=(w,h,seed,list)=>carve(w,h,seed,(x,y)=>{
-  for(let i=list.length-1;i>=0;i--){
-   const [cx,top,bottom,r]=list[i],u=(x-cx)/r,a=Math.abs(u)
-   if(a>1||y<top+2.4*a||y>bottom-2*a)continue
-   if(a>.86)return '#1a1a2e'
-   if(y<top+6-2.4*a)return y<top+2.4*a+1?'#eef2ea':t[4]
-   if(y<top+7-2.4*a)return t[0]
-   const joint=(y+i*11+seed)%19
-   return tint(t,(u>.3?3:u>-.36?2:1)-(joint===0?1.6:joint===1?-.7:0)-.7*(y-top)/h+.4*Math.sin(x*3.1+y*1.7+i))
-  }
-  return null
- })
- return {
-  name:'Causeway',
-  stones:{
-   body:stand(62,76,5,[[14,30,74,5],[23,14,75,5],[33,2,76,5],[43,9,75,5],[52,25,74,5],[8,44,76,5],[18,36,77,5],[28,48,77,5],[38,52,77,5],[48,40,77,5],[57,50,76,5]]),
-   fist:stand(26,28,9,[[13,1,24,5],[7,7,27,5],[18,5,28,5]]),fistFar:stand(20,34,4,[[13,1,31,5],[6,9,34,5]]),
-   boulder:stones.boulder
-  },
-  shoulder:[24,-44],core:[1,-45],coreSize:1.15,head:[3,-76],body:[['body',0,-37]],...amber
- }
-})()
-
-// Ouroboros: a broken ring that turns slowly around the light it guards.
-golemDesigns.ring=(()=>{
- const t=['#3a3344','#635562','#8f8078','#bba98b','#ead9b0'],frames=[],size=72,mid=37,steps=24
- const frame=k=>frames[k]??=carve(size,size,k,(x,y)=>{
-  const dx=x-mid,dy=y-mid,d=Math.hypot(dx,dy),spin=(Math.atan2(dy,dx)-k/steps*Math.PI*2/5+Math.PI*4)
-  const part=spin/(Math.PI*2/5),f=part%1,n=Math.floor(part)%5
-  const outer=35.5-1.4*Math.sin(f*17)-1.8*Math.abs(Math.sin(f*7)),inner=20+1.6*Math.sin(f*11)+1.2*Math.sin(f*23)
-  if(d>outer||d<inner||f<.045||f>.955)return null
-  const bevel=(d-(outer+inner)/2)/((outer-inner)/2),toward=(dx*.45-dy*.9)/d
-  const cell=Math.floor(f*4.6+.4*Math.sin(d*.4)),grain=Math.sin(cell*5.3+Math.floor(d/6)*2.9)
-  const seam=(f*4.6+.4*Math.sin(d*.4))%1<.09
-  return tint(t,2+1.5*bevel*toward+.65*grain-(seam?1.3:0))
- },undefined,(x,y)=>{
-  const dx=x-mid,dy=y-mid,d=Math.hypot(dx,dy),f=((Math.atan2(dy,dx)-k/steps*Math.PI*2/5+Math.PI*4)/(Math.PI*2/5))%1
-  return Math.abs(d-28-4*Math.sin(f*19))<.8?(f%.4<.2?'#ffc861':'#ff8a35'):null
- })
- const wedge=(w,h,seed,points)=>big(w,h,seed,{tones:t,grain:80,shape:within(points)})
- return {
-  name:'Ring',hover:6,
-  stones:{
-   ring:()=>frame(reduced.matches?0:Math.floor(time*7)%steps),
-   fist:wedge(25,22,57,[[1,5],[17,1],[26,9],[24,20],[9,23],[4,16]]),
-   fistFar:wedge(20,26,53,[[6,1],[19,4],[21,18],[14,27],[2,22],[1,9]]),boulder:stones.boulder
-  },
-  shoulder:[30,-44],core:[0,-44],coreSize:1.5,head:[2,-82],body:[['ring',0,-44]],...amber
- }
-})()
-
-// Splinter: slate driven up out of the ground like a broken crown.
-golemDesigns.splinter=(()=>{
- const t=['#292a44','#464868','#6d7190','#a0a3b4','#dcd9d2']
- const splinter=(w,h,seed,points,[x0,x1])=>{
-  const shape=within(points)
-  return carve(w,h,seed,(x,y)=>{
-   if(!shape(x,y))return null
-   const ridge=x0+(x1-x0)*y/h+1.2*Math.sin(y*.35+seed),side=x-ridge
-   if(Math.abs(side)<.7)return t[4]
-   const layer=Math.sin((x*.55+y*.9+seed*3)*.55)>.8
-   return tint(t,(side>0?2.9:1.35)-(layer?.9:0)-.5*y/h+.35*Math.sin(x*2.3+y*1.1))
-  })
- }
- return {
-  name:'Splinter',
-  stones:{
-   tall:splinter(27,84,3,[[19,0],[25,30],[28,85],[2,85],[8,38]],[19,12]),
-   left:splinter(31,58,7,[[1,2],[17,20],[31,59],[8,59],[6,30]],[2,20]),
-   right:splinter(34,50,11,[[34,0],[31,24],[22,51],[1,51],[12,28]],[33,12]),
-   low:splinter(40,25,13,[[7,3],[16,9],[26,1],[34,12],[41,26],[0,26]],[22,18]),
-   fist:splinter(36,17,17,[[0,4],[14,0],[37,13],[17,18],[3,15]],[8,30]),
-   fistFar:splinter(30,20,19,[[2,2],[13,0],[31,20],[12,17],[0,11]],[6,24]),boulder:stones.boulder
-  },
-  shoulder:[22,-44],core:[4,-36],coreSize:1.05,head:[5,-82],
-  body:[['left',-15,-29,.8],['right',18,-25,.8],['tall',2,-41],['low',1,-11,.5]],...amber
- }
-})()
-
-// Crag: one hooked stone curling over the core like a breaking wave.
-golemDesigns.crag={
- name:'Crag',
- stones:{
-  body:big(68,78,29,{moss:.4,grain:190,shape:within([[9,79],[2,60],[1,36],[8,16],[24,3],[43,1],[59,9],[69,27],[66,46],[57,33],[46,25],[34,25],[25,34],[23,47],[30,58],[44,63],[55,70],[59,79]])}),
-  fist:big(35,17,54,{moss:.2,grain:90,shape:within([[1,7],[9,1],[27,2],[36,9],[31,16],[12,18],[3,14]])}),
-  fistFar:big(20,20,59,{moss:.2,power:2.1}),
-  boulder:stones.boulder
- },
- shoulder:[20,-42],core:[8,-37],coreSize:1.15,head:[8,-78],body:[['body',0,-39]],...amber
+// One big lump and two smaller stones.
+golemDesigns.lump={
+ name:'Lump',hover:5,
+ stones:{body:field(62,52,23,greys,outline.lump,{moss:.1}),fist:field(28,19,54,cool,outline.slab),fistFar:field(21,22,57,warm,outline.round),boulder:stones.boulder},
+ shoulder:[24,-36],core:[7,-32],head:[4,-58],body:[['body',0,-32]],...amber
 }
-
-// Geode: two halves of one shell. They close over the core while he guards,
-// swing on their own to strike, and stand open when he can be hurt.
-golemDesigns.geode=(()=>{
- const t=['#352c3c','#57484f','#7e6b62','#a99578','#d9c79a'],gem=['#40246e','#7443b8','#b07af0','#e3c4ff','#ffffff']
- const half=(side,seed)=>{
-  const rand=seeded(seed*31+7),facets=Array.from({length:22},()=>[rand()*31,rand()*62,rand()])
-  const w=31,h=62,edge=y=>7+3.2*Math.sin(y*.62+seed)+2.4*Math.abs((y*.21+seed)%2-1)
-  return carve(w,h,seed,(x0,y)=>{
-   const x=side>0?x0:w+1-x0,v=(y-h/2-.5)/(h/2)
-   if(Math.abs(v)>1)return null
-   const rim=30.5*Math.sqrt(1-v*v)**.85+1.2*Math.sin(y*.5+seed)
-   const inner=edge(y)
-   if(x>rim||x<inner-6)return null
-   const depth=x-inner
-   if(depth<6&&rim-x>5){
-    // Crystal teeth pointing in at the core.
-    const tooth=(y+seed)%6,point=Math.abs(tooth-3)
-    if(depth<-6+point*2.2)return null
-    return tint(gem,(tooth<3?3.4:1.7)-(depth>3?1.3:0)+.5*Math.sin(y*2.2))
-   }
-   if(depth<8&&rim-x>5)return t[4]
-   if(depth<0)return null
-   return tint(t,2.4-1.5*v+(side>0?.8:-.5)*(x/w)+1.7*(facets.reduce((a,b)=>Math.hypot(b[0]-x,b[1]-y)<Math.hypot(a[0]-x,a[1]-y)?b:a)[2]-.5)-(speckle(x/3,y/3,seed)>.78?.8:0))
-  })
- }
- return {
-  name:'Geode',hover:5,shell:true,
-  stones:{fist:half(1,3),fistFar:half(-1,8),boulder:stones.boulder},
-  pose:(p,open,breath)=>{
-   const gap=12+breath*.6+19*open
-   p.near=[gap,-37+breath];p.far=[-gap,-37+breath]
-  },
-  shoulder:[8,-38],core:[0,-37],coreSize:1.35,head:[0,-72],body:[],...amber
- }
-})()
+// Three stones that do not match, one on top of another.
+golemDesigns.stack={
+ name:'Stack',coreBehind:true,
+ stones:{
+  base:field(54,21,31,cool,outline.slab),middle:field(35,30,37,warm,outline.block,{moss:.1}),top:field(40,18,41,greys,outline.chip,{moss:.1}),
+  fist:field(23,23,59,greys,outline.round),fistFar:field(20,25,53,cool,outline.block),boulder:stones.boulder
+ },
+ shoulder:[20,-40],core:[2,-55],head:[2,-83],body:[['base',1,-10,.2],['middle',-3,-37,.8],['top',4,-70,1.3]],...amber
+}
+// A tall stone propped against a round one, with a small one resting on both.
+golemDesigns.lean={
+ name:'Lean',coreBehind:true,
+ stones:{
+  tall:field(29,68,43,greys,outline.tall,{moss:.1}),round:field(39,35,47,warm,outline.round),cap:field(22,13,49,cool,outline.chip),
+  fist:field(27,18,61,cool,outline.chip),fistFar:field(20,20,63,greys,outline.lump),boulder:stones.boulder
+ },
+ shoulder:[20,-40],core:[7,-43],head:[-6,-74],body:[['tall',-13,-34,.7],['round',15,-17,.4],['cap',17,-49,1.2]],...amber
+}
+// A boulder balanced on the point of a wedge.
+golemDesigns.perch={
+ name:'Perch',coreBehind:true,
+ stones:{
+  wedge:field(60,37,67,cool,outline.wedge),ball:field(43,36,71,greys,outline.lump,{moss:.12}),
+  fist:field(24,21,73,warm,outline.block),fistFar:field(25,16,79,warm,outline.slab),boulder:stones.boulder
+ },
+ shoulder:[20,-50],core:[1,-41],head:[3,-83],body:[['wedge',0,-18,.2],['ball',2,-63,1]],...amber
+}
+// No body at all: loose rocks hanging around the light.
+golemDesigns.loose={
+ name:'Loose',hover:4,coreBehind:true,
+ stones:{
+  slab:field(41,17,83,greys,outline.slab,{moss:.12}),left:field(20,30,87,warm,outline.block),right:field(23,24,89,cool,outline.chip),under:field(39,24,91,greys,outline.round),
+  fist:field(25,21,93,warm,outline.lump),fistFar:field(20,23,97,cool,outline.wedge),boulder:stones.boulder
+ },
+ shoulder:[18,-42],core:[1,-42],head:[2,-76],body:[['slab',2,-67,1.4],['left',-22,-42,.8],['right',22,-45,1.1],['under',-1,-16,.4]],...amber
+}
 const defaultGolem='sentinel'
 let golemDesign=golemDesigns[new URLSearchParams(location.search).get('golem')]||golemDesigns[defaultGolem]
