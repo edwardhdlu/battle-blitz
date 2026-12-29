@@ -49,4 +49,4 @@ Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem sleeps 
 - Boulder: torn from the courtyard and thrown for 20 damage, followed by a punch. Block or parry on the glint, or jump it.
 - Stomp: jump the red outline to avoid 20 damage, then block a punch on landing.
 
-At 300 HP he splits for good, catches fire and comes up roaring, 12% faster. He adds a second punch, throws two boulders, and follows the stomp with a hammer and a punch.
+At 300 HP he splits for good, catches fire and comes up roaring, 25% faster. He adds a second punch, throws two boulders, and follows the stomp with a hammer and a punch.

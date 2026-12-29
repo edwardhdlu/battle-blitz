@@ -22,7 +22,12 @@ const moltenPatterns={
 const golemReset=.04
 // At half health he splits for good and flies into a rage.
 const meltHP=300
+const rageSpeed=1.25
 const roarLength=.8
+// He fights faster in a rage, but does not recover any sooner from being split.
+function golemSpeed(o){return o.molten&&!o.staggered?rageSpeed:1}
+// The glint keeps the same distance from the blow in real time.
+function golemCue(o){return .21*golemSpeed(o)}
 function golemArmoured(o){return o.cracks<golemCracks}
 function scheduleGolem(o){
  if(!o.deck.length){
@@ -60,7 +65,7 @@ function advanceGolem(o,dt){
   for(let i=0;i<22;i++)golemChips.push(chip(o.x-42+i*4,floor-2,i%3?undefined:'#7d9a4f'))
  }
  o.wake+=dt
- o.clock+=dt*(o.molten?1.12:1)
+ o.clock+=dt*golemSpeed(o)
  if(o.clock>=cycleTime){
   o.clock-=cycleTime
   scheduleGolem(o)
@@ -80,7 +85,7 @@ function advanceGolem(o,dt){
   }else if(a.red){
    if(crossed(a.at-.82))noise(90,380,.6,.2)
   }else if(crossed(a.at-.24))noise(1100,170,.27,.32)
-  if(!a.red&&crossed(a.at-.27))beep(1500,2100,.1,.06)
+  if(!a.red&&crossed(a.at-golemCue(o)-.06))beep(1500,2100,.1,.06)
   if(!crossed(a.at))continue
   if(a.red){
    slamAge=0
@@ -506,7 +511,7 @@ function drawGolem(o){
   }
   // The same white glint that marks every blockable blow in the game.
   if(p.cock)for(const a of o.attacks){
-   const f=1-Math.abs(o.clock-(a.at-.21))/.1
+   const f=1-Math.abs(o.clock-(a.at-golemCue(o)))/(.1*golemSpeed(o))
    if(a.red||a.kind==='boulder'||f<=0)continue
    const [x,y]=p.cock.map(round),r=round(9*f)
    box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(x,y,round(r*.35),sky)
@@ -588,7 +593,7 @@ function drawBoulders(o){
    box(tx+3*Math.sin(i*4),ty-3,2,2,granite[4-i%3])
   }
   drawStone(golemStones.boulder,x,y,0)
-  const f=1-Math.abs(s+.21)/.1
+  const f=1-Math.abs(s+golemCue(o))/(.1*golemSpeed(o))
   if(f>0){
    const r=round(12*f)
    box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(round(x),round(y),round(r*.3),sky)

@@ -142,7 +142,7 @@ function guardingNow(u){
  return u.stamina>=tick&&(u.guard>0||blockInputs.size>0)
 }
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
-function bossSpeed(){return enraged(enemy)?1.25:1}
+function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3,4].includes(requestedLevel)?requestedLevel:1
 const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem']
