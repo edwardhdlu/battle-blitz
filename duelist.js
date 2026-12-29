@@ -194,15 +194,55 @@ function emberDisk(x,y,r,col){
 }
 // One body of fire. Every limb gets each layer before the next goes on, so the
 // joints melt together.
-function drawFire(limbs,life=1,palette=ghostFire){
- const layers=[[1.7,1,0,ink],[.75,1,0,palette[0]],[0,1,0,palette[1]],[-.35,.72,-.35,palette[2]],[-.8,.6,-.5,palette[3]]]
- for(const [grow,scale,shift,col] of layers)for(const {at,w} of limbs)for(let k=1;k<at.length;k++){
-  const [x1,y1]=at[k-1],[x2,y2]=at[k],r1=w[k-1]*life*scale/2+grow,r2=w[k]*life*scale/2+grow
-  if(Math.max(r1,r2)<.45)continue
-  const n=Math.ceil(Math.hypot(x2-x1,y2-y1)/Math.max(.9,Math.min(r1,r2)*.6))
-  for(let i=0;i<=n;i++){const f=i/n,r=r1+(r2-r1)*f;if(r>=.45)emberDisk(x1+(x2-x1)*f+shift,y1+(y2-y1)*f+shift*.8,r,col)}
+const bodyFire=['#0d2247','#14477f','#2284c0','#4fc3ec','#a5f1ff','#f4ffff'],cloakFire=['#0b1a3a','#113463','#1b5f9a','#3297cc','#6fd4f4','#c8f8ff']
+// Smooth value noise, so the fire licks instead of fizzing.
+function flicker(x,y){
+ const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,h=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
+ const u=f*f*(3-2*f),v=g*g*(3-2*g)
+ return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v
+}
+// The body is a field of tapered limbs that melt into one another. Its edge is
+// eaten into tongues of flame, and its heat falls away from the heart.
+function drawFire(limbs,life=1,palette=bodyFire,style={}){
+ const segs=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9
+ for(const {at,w} of limbs)for(let k=1;k<at.length;k++){
+  const a=at[k-1],b=at[k],ra=w[k-1]*life/2,rb=w[k]*life/2,r=Math.max(ra,rb)+4
+  segs.push([a[0],a[1],b[0]-a[0],b[1]-a[1],(b[0]-a[0])**2+(b[1]-a[1])**2||1,ra,rb-ra])
+  x0=Math.min(x0,a[0]-r,b[0]-r);x1=Math.max(x1,a[0]+r,b[0]+r);y0=Math.min(y0,a[1]-r-3,b[1]-r-3);y1=Math.max(y1,a[1]+r,b[1]+r)
+ }
+ x0=Math.floor(x0);y0=Math.floor(y0);x1=Math.ceil(x1);y1=Math.min(floor+2,Math.ceil(y1))
+ const W=x1-x0+1,H=y1-y0+1;if(W<1||H<1||W>200)return
+ const t=reduced.matches?0:time,lick=style.lick??1.6,heart=style.heart||[1e3,1e3],field=new Float32Array(W*H)
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const px=x+x0,py=y+y0;let d=9
+  for(const [ax,ay,dx,dy,l,r,dr] of segs){
+   const f=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)),e=Math.hypot(px-ax-dx*f,py-ay-dy*f)-r-dr*f
+   const h=Math.max(0,1.6-Math.abs(d-e))/1.6;d=Math.min(d,e)-h*h*.4
+  }
+  if(d<4)d+=lick*(flicker(px*.42-t*2.2,py*.3+t*7)-.42)
+  field[y*W+x]=d
+ }
+ const at=(x,y)=>x<0||y<0||x>=W||y>=H?9:field[y*W+x]
+ for(let y=0;y<H;y++){
+  let run=0,last=null
+  for(let x=0;x<=W;x++){
+   let col=null
+   if(x<W){
+    const d=at(x,y),px=x+x0,py=y+y0
+    if(d<=0){
+     const near=Math.max(0,1-Math.hypot((px-heart[0])*1.15,(py-heart[1])*.8)/34),grain=(bayer[(py&3)*4+(px&3)]/16-.47)*.9
+     const side=(at(x+1,y+1)-at(x-1,y-1))*.35
+     let v
+     if(style.hollow)v=d>-1.15?3.4+side*1.6:d>-2.2?1.5+side*.6:.15+1.3*Math.max(0,flicker(px*.35,py*.22+t*4)-.45)*2+near*1.2
+     else v=.75+Math.min(1.5,-d*.42)+near*2.3+side*.9+1.4*(flicker(px*.3+9,py*.18+t*5)-.5)
+     col=palette[Math.max(0,Math.min(5,Math.floor(v+grain+(style.heat||0))))]
+    }else if(at(x-1,y)<=0||at(x+1,y)<=0||at(x,y-1)<=0||at(x,y+1)<=0)col=ink
+   }
+   if(col!==last){if(last)box(x0+run,y0+y,x-run,1,last);run=x;last=col}
+  }
  }
 }
+let duelistBuild='D'
 const duelBlade=25
 function bladeTip(hand,angle,length=duelBlade){
  const a=angle*Math.PI/180;return [hand[0]-length*Math.cos(a),hand[1]-length*Math.sin(a)]
@@ -257,17 +297,43 @@ function drawDuelist(o){
   // Waking, the fire climbs out of the heap. Dying, it drifts up and away.
   const j=(x,y)=>{const [a,b]=at(x,y);return [a,floor+(b-floor)*up-shift]},g=(x,y)=>[X+x,Y+y*up]
   const kneeF=[(hip[0]+foot[0])/2-4,(hip[1]+foot[1])/2+p.dy*.4-1],kneeB=[(hip[0]+heel[0])/2+2,(hip[1]+heel[1])/2+p.dy*.4]
+  const mid=(a,b,f,off=0)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;return [a[0]+dx*f-dy/n*off,a[1]+dy*f+dx/n*off]}
+  const arm=(s,h)=>{const e=elbow(s,h);return {at:[j(...s),j(...mid(s,e,.45)),j(...e),j(...mid(e,h,.35)),j(...h)],w:[6.4,5.6,4.2,4.8,3]}}
+  const leg=(h,k,f,toe)=>({at:[h,mid(h,k,.4),k,mid(k,f,.35,-.9),f,[f[0]+toe,f[1]+1.4]],w:[8.4,7.8,5.2,5.8,3.4,2.4]})
+  const S1=[-5,-38],S2=[6,-39],K=(q)=>g(...q),H1=j(1,-21.5+0),H2=j(5,-21.5)
+  const flames=(list)=>list.map(([x,y,...rest])=>({at:[j(x,y),...rest.filter((_,i)=>i%2===0).map((q,i)=>j(q[0]+drag*(i+1)*.8,q[1]+wave(i+x*.3,1+i)))],w:[rest[1],...rest.filter((_,i)=>i%2===0).map(q=>q[2])],dim:true}))
+  const B=duelistBuild,look={hollow:B==='A'||B==='C',heart:j(0,-33)},robe={hollow:look.hollow,lick:2.6,heart:j(0,-33)}
+  // Whatever streams off his back goes down first, in a deeper blue.
+  if(B==='C'||B==='D')drawFire(flames([[4,-39,[15,-33,10],8,[23,-22,9],0,[29,-10,5],0,[35,-3,.8]],[4,-37,[13,-27,9],8,[18,-14,7],0,[20,-3,.8]],[5,-40,[18,-38,7],7,[29,-30,5],0,[39,-26,.8]]]),life,cloakFire,robe)
+  if(B==='Z')drawFire(flames([[5,-25,[13,-17,8],8,[19,-9,6],0,[24,-2,.8]],[4,-24,[8,-14,8],8,[11,-6,5],0,[12,0,.8]],[5,-27,[16,-22,6],7,[25,-17,4],0,[33,-15,.8]]]),life,cloakFire,robe)
+  if(B<'C')drawFire(flames([[5,-37,[13,-32,5],6,[21,-29,3],0,[28,-29,.8]],[5,-27,[12,-22,5],6,[19,-18,3],0,[26,-17,.8]]]),life,cloakFire,robe)
   drawFire([
-   {at:[j(3,-52),...[1,2,3,4].map(i=>j(4+i*8+drag*i*.5,-56-2*i+(i>2?3:0)+wave(i,.7*i)))],w:[7,6,4.6,3,1]},
-   {at:[j(2,-54),j(8,-59+wave(1)),j(14+drag,-64+wave(2,2))],w:[5,3,1]},
-   {at:[j(1,-38),j(...elbow([1,-38],p.rear)),j(...p.rear)],w:[4,3,2.4]},
-   {at:[j(3,-29),j(12+drag,-26+wave(1,1.4)),j(21+drag*2,-28+wave(2,2.4))],w:[3.6,2.2,.8]},
-   {at:[g(...kneeB),g(kneeB[0]+9+drag,kneeB[1]+1+wave(2,1.5)),g(kneeB[0]+16+drag*2,kneeB[1]+3+wave(3,2.4))],w:[2.6,1.8,.8]},
-   {at:[j(...chest),j(1.5,-31),j(...hip)],w:[7,6,4.4]},
-   {at:[j(...hip),g(...kneeB),g(...heel)],w:[4.6,3.6,2.6]},
-   {at:[j(...hip),g(...kneeF),g(...foot)],w:[4.6,3.8,2.8]},
-   {at:[j(-1,-38),j(...elbow([-1,-38],p.front)),j(...p.front)],w:[4,3,2.6]}
-  ],life)
+   {at:[j(3,-52),...[1,2,3,4].map(i=>j(4+i*8+drag*i*.5,-55-2*i+(i>2?3:0)+wave(i,.7*i)))],w:[8,8,6.4,4,.8]},
+   {at:[j(2,-54),j(9,-60+wave(1)),j(16+drag,-65+wave(2,2))],w:[6,4,.8]}
+  ],life,bodyFire,look)
+  drawFire([arm(S2,p.rear)],life,bodyFire,look)
+  drawFire([leg(H2,K(kneeB),K(heel),-3)],life,bodyFire,look)
+  drawFire([
+   {at:[j(-1,-44),j(0,-38)],w:[5,6]},
+   {at:[j(-4,-37.5),j(5,-38)],w:[8,8]},
+   {at:[j(.5,-36),j(1.4,-32),j(2.6,-27),j(3,-22)],w:[13.4,11.6,7.4,9]},
+   leg(H1,K(kneeF),K(foot),-4)
+  ],life,bodyFire,look)
+  if(B==='Z'){
+   drawFire(flames([[-2,-24,[-5,-15,6],7,[-5,-8,4],0,[-7,-2,.8]],[1,-24,[2,-14,7],8,[3,-6,5],0,[2,0,.8]]]),life,cloakFire,robe)
+   drawFire([{at:[j(-3,-24),j(8,-24.5)],w:[4,4]}],life,bodyFire,look)
+  }
+  // The heart of the fire shows through his chest.
+  if(life>.5&&look.hollow){const [hx,hy]=j(0,-33);emberDisk(hx,hy,2.8+.5*wave(0),bodyFire[3]);emberDisk(hx,hy,1.6,'#f2ffff')}
+  if(B==='Y'){
+   // The fire still holds the shape of the plates he has lost.
+   const lost=(rows,x,y)=>{const [a,b]=j(x,y);c.save();c.globalAlpha*=.85*life;sprite(round(a),round(b),rows,{A:'#c8f8ff',B:'#6fd4f4',C:'#2f8cc4',D:'#1a4f8c'});c.restore()}
+   lost(['..AAA.AABB..','.ABBBAABBCC.','ABBBBABBCCCD','ABBBBABBCCCD','.ABBBABBCCD.','.ABBBABCCCD.','..ABBABCCD..','..AAAAACCD..','..BBBABBCD..','...BBABCC...'],-5,-41)
+   lost(['AAAABBB.','ABBABCCD','ABBABCCD','.BB.BCD.','.B...C..'],-1,-26)
+   const [kx,ky]=kneeF;lost(['.AAB.','ABBCD','ABBCD','.ABC.','.ABC.','.ABD.','..B..'],kx-X-3,ky-Y-p.dy-2)
+   const e=elbow(S1,p.front),q=[(e[0]+p.front[0])/2,(e[1]+p.front[1])/2];lost(['.AABB.','ABBBCD','.CCCD.'],q[0]-3,q[1]-2)
+  }
+  drawFire([arm(S1,p.front)],life,bodyFire,look)
  }
  piece('boot','boot',heel[0],heel[1]+2,true)
  piece('chipA','chipA',9+drag,-29+wave(1,1.2));piece('chipB','chipB',-6,-21+wave(3))
