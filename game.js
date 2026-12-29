@@ -153,7 +153,7 @@ function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
  startX=level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
- bossMaxHP=level>=3?400:level===2?350:500
+ bossMaxHP=[500,350,400,600][level-1]
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
@@ -260,7 +260,7 @@ function strike(u){
  u.hit=true
  if(level===3){
   if(!mageContact(u,enemy))return
- }else if(!openingAt(enemy.clock)){
+ }else if(level!==4&&!openingAt(enemy.clock)){
   if(level===2&&Math.abs(enemy.x-u.x)>assassinGap+1)return
   note('GUARDED',.26)
   sparks(enemy.x+enemy.dir*(level===2?6:16),floor-17)
@@ -276,6 +276,7 @@ function strike(u){
  const wasRed=enraged(enemy)
  const previousStage=armorStage(enemy.hp)
  enemy.hp-=power;hud()
+ if(level===4&&!enemy.hp)dropBoulder(enemy)
  if(level===4&&enemy.hp&&enemy.hp<=bossMaxHP/2&&!enemy.molten)meltGolem(enemy)
  const stage=armorStage(enemy.hp)
  if(level===1&&stage>previousStage&&stage>=2){

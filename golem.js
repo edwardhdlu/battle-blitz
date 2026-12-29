@@ -42,7 +42,7 @@ function scheduleGolem(o){
   o.cracks=0;o.closing=0
   noise(260,900,.5,.24);beep(60,110,.45,.14)
  }
- o.parries=0;o.staggered=false
+ o.parries=0;o.staggered=false;o.broken=null
  slamBeats=[];slamTime=Infinity
  comboTimes=o.attacks.filter(a=>!a.red).map(a=>a.at)
  openingStart=at+.13
@@ -86,7 +86,7 @@ function advanceGolem(o,dt){
 function golemDanger(o){
  return o.attacks.some(a=>a.red&&o.clock>=a.at-.7&&o.clock<a.at)
 }
-// Called for a hit that lands in an opening. Returns the damage dealt.
+// He never guards, so every hit lands. Returns the damage dealt.
 function golemContact(u,o,power){
  if(!golemArmoured(o))return power
  if(!u.boost){
@@ -96,7 +96,7 @@ function golemContact(u,o,power){
  }
  widenCrack(o)
  if(!golemArmoured(o))staggerGolem(o)
- else if(!u.charges)cutOpening(o,.16)
+ else if(!u.charges&&openingAt(o.clock))cutOpening(o,.16)
  return power
 }
 function widenCrack(o){
@@ -110,10 +110,26 @@ function cutOpening(o,remaining){
  cycleTime=openingStart+openingLength+golemReset
 }
 function staggerGolem(o){
+ if(o.clock<openingStart){
+  // Splitting him in the middle of a chain puts a stop to the rest of it.
+  dropBoulder(o)
+  o.broken={at:o.clock,pose:golemPose(o)}
+  o.attacks=o.attacks.filter(a=>a.at<=o.clock)
+  comboTimes=comboTimes.filter(at=>at<=o.clock)
+  openingStart=o.clock;openingLength=0
+ }
  o.staggered=true
  openingLength=Math.max(openingLength,o.clock-openingStart+golemStagger)
  cycleTime=openingStart+openingLength+golemReset
  beep(420,70,.5,.2,'sawtooth')
+}
+// A block he is holding or has just thrown falls to pieces.
+function dropBoulder(o){
+ for(const a of o.attacks){
+  const s=o.clock-a.at
+  if(a.kind!=='boulder'||s<-1.14||s>=0)continue
+  const [x,y]=boulderAt(o,s);shatterBoulder(x,y)
+ }
 }
 function meltGolem(o){
  o.molten=true;rageAge=0
@@ -124,7 +140,7 @@ function meltGolem(o){
 }
 function golemHint(o){
  if(openingAt(o.clock)){
-  if(!golemArmoured(o))return o.staggered?'Split open  ·  Strike now':player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
+  if(!golemArmoured(o))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Split open  ·  Strike now'
   return player.charges?`Sword ×${player.charges}  ·  Break the crack wider`:'Too hard  ·  Parry to charge your sword'
  }
  const next=o.attacks.find(a=>o.clock<a.at)
@@ -352,6 +368,13 @@ function golemPose(o){
    }
   }
  }
+ if(o.broken){
+  // Slump out of whatever he was doing.
+  const f=easeStep(t,o.broken.at,o.broken.at+.22),was=o.broken.pose
+  for(const key of ['near','far'])p[key]=toward(was[key],p[key],f)
+  for(const key of ['dx','dy','foot'])p[key]=was[key]+(p[key]-was[key])*f
+  if(f<.5){p.front=was.front;p.over=was.over}
+ }
  // Asleep he is sunk to the shoulders with both fists buried.
  p.sleep=o.hp?1-easeStep(o.wake,0,.42):0
  if(p.sleep){p.near=toward(p.near,[34,-3],p.sleep);p.far=toward(p.far,[-33,-2],p.sleep);p.dy=0}
@@ -501,6 +524,17 @@ function drawGolemCollapse(o){
   c.restore()
  }
 }
+const boulderFrom=o=>[o.x+o.dir*(heldHigh[0][0]+heldHigh[1][0])/2,floor+(heldHigh[0][1]+heldHigh[1][1])/2-11]
+// Steady across, falling under its own weight, so the arc can be read.
+function boulderLob(o,q){
+ const from=boulderFrom(o),to=[player.x+boulderReach,floor-14]
+ return [from[0]+(to[0]-from[0])*q,from[1]-14*q+(to[1]-from[1]+14)*q*q]
+}
+function boulderAt(o,s){
+ if(s>=-boulderFlight)return boulderLob(o,1+s/boulderFlight)
+ const p=golemPose(o)
+ return [o.x+o.dir*(p.near[0]+p.far[0])/2,floor+(p.near[1]+p.far[1])/2-(s<-1?2:11)]
+}
 function drawBoulders(o){
  if(!o.hp)return
  c.save();c.imageSmoothingEnabled=false
@@ -508,19 +542,10 @@ function drawBoulders(o){
   if(a.kind!=='boulder')continue
   const s=o.clock-a.at
   if(s<-1.14||s>=0)continue
-  const p=golemPose(o)
-  let x,y
-  if(s<-boulderFlight){
-   x=o.x+o.dir*(p.near[0]+p.far[0])/2;y=floor+(p.near[1]+p.far[1])/2-(s<-1?2:11)
-  }else{
-   const f=1+s/boulderFlight,from=[o.x+o.dir*(heldHigh[0][0]+heldHigh[1][0])/2,floor+(heldHigh[0][1]+heldHigh[1][1])/2-11],to=[player.x+boulderReach,floor-14]
-   // Steady across, falling under its own weight, so the arc can be read.
-   const lob=q=>[from[0]+(to[0]-from[0])*q,from[1]-14*q+(to[1]-from[1]+14)*q*q]
-   ;[x,y]=lob(f)
-   if(!reduced.matches)for(let i=1;i<5;i++){
-    const [tx,ty]=lob(Math.max(0,f-i*.07))
-    box(tx+3*Math.sin(i*4),ty-3,2,2,granite[4-i%3])
-   }
+  const [x,y]=boulderAt(o,s)
+  if(s>=-boulderFlight&&!reduced.matches)for(let i=1;i<5;i++){
+   const [tx,ty]=boulderLob(o,Math.max(0,1+s/boulderFlight-i*.07))
+   box(tx+3*Math.sin(i*4),ty-3,2,2,granite[4-i%3])
   }
   drawStone(golemStones.boulder,x,y,0)
   const f=1-Math.abs(s+.21)/.1
