@@ -3375,7 +3375,7 @@ function drawFire(limbs,life=1,palette=bodyFire,style={}){
   }
  }
 }
-let duelistBuild='C',duelistHelm='M',duelistPads='A'
+let duelistBuild='C',duelistHelm='M',duelistPads='C'
 const duelBlade=32
 function bladeTip(hand,angle,length=duelBlade){
  const a=angle*Math.PI/180;return [hand[0]-length*Math.cos(a),hand[1]-length*Math.sin(a)]
@@ -3463,8 +3463,10 @@ function drawDuelist(o){
  }
  // All that is left of the suit: his shoulders and half a breastplate.
  piece('pFar'+duelistPads,'rear',11,-51);piece('pChest','chest',1,-46)
+ // The helm sits in front of everything but the sword arm's blade.
+ piece('pNear'+duelistPads,'plate',-9,-50)
  piece('helm'+duelistHelm,'helm',...head)
- sword(frontHand,p.frontAngle,-18);piece('pNear'+duelistPads,'plate',-9,-50)
+ sword(frontHand,p.frontAngle,-18);
 }
 // The blades he has called up, each either waiting its turn or on its way in.
 function ghostPose(o,i){
