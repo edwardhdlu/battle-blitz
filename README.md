@@ -43,10 +43,10 @@ Jump on red and slash while airborne. Each aerial hit or perfect mid-air parry b
 
 ## Level 4 · Stone Golem
 
-Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem has 400 HP and three carved armour plates. An uncharged hit on the armour only chips him for 2 damage, or 4 on the third strike. Parry to charge the sword. Each charged hit deals full damage and cracks off one plate. Losing the third plate exposes his core and staggers him for 2.5 seconds, when every hit deals full damage. The plates then climb back on.
+Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem sleeps as a rock pile until the fight starts. He has 400 HP and a thin crack down his body. An uncharged hit only chips him for 2 damage, or 4 on the third strike. Parry to charge the sword. Each charged hit deals full damage and breaks the crack wider. The third splits him open and stuns him for 2.5 seconds, when every hit deals full damage. He then grinds shut and the crack starts again as a hairline.
 
 - Stone fists: a punch for 10 damage, then a two-handed hammer for 20. Block or parry on the glint.
 - Boulder: torn from the courtyard and thrown for 20 damage. Block or parry on the glint, or jump it.
 - Stomp: jump the red outline to avoid 20 damage.
 
-At 200 HP the armour falls off for good and he speeds up by 12%. He adds a second punch, throws two boulders, and follows the stomp with a hammer that must be blocked on landing.
+At 200 HP he splits for good and speeds up by 12%. He adds a second punch, throws two boulders, and follows the stomp with a hammer that must be blocked on landing.

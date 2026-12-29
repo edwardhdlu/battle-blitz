@@ -2325,10 +2325,10 @@ function drawCrypt(t){
  c.drawImage(crypt,-8,-120)
  c.restore()
 }
-</script><script>// Level 4. A courtyard statue held together by the light in its chest. Plain
-// steel barely marks the carved armour. Parries charge the sword, and charged
-// hits crack the plates off until the core is bare.
-const golemPlates=3,golemStagger=2.5
+</script><script>// Level 4. A rock pile in the courtyard that gets up. A thin crack runs down
+// his body and plain steel barely marks him. Parries charge the sword, and each
+// charged hit breaks the crack wider until the third one splits him open.
+const golemCracks=3,golemStagger=2.5
 const golemAttacks={
  fist:{damage:10},
  hammer:{damage:20},
@@ -2345,7 +2345,7 @@ const moltenPatterns={
  boulder:[['boulder',1.3],['boulder',.62]],
  stomp:[['stomp',1],['hammer',.78]]
 }
-function golemArmoured(o){return o.plates>0}
+function golemArmoured(o){return o.cracks<golemCracks}
 function scheduleGolem(o){
  if(!o.deck.length){
   o.deck=['fists','boulder','stomp']
@@ -2361,11 +2361,10 @@ function scheduleGolem(o){
   at+=gap
   return {kind,at,...golemAttacks[kind]}
  })
- // The armour climbs back on while he still has the strength to hold it.
- if(!golemDesign.plates)o.plates=0
- else if(!o.plates&&!o.molten){
-  o.plates=golemPlates;o.reformAge=0
-  noise(260,900,.5,.2)
+ // He grinds shut again while he still has the strength to.
+ if(!golemArmoured(o)&&!o.molten){
+  o.cracks=0;o.closing=0
+  noise(260,900,.5,.24);beep(60,110,.45,.14)
  }
  o.parries=0;o.staggered=false
  slamBeats=[];slamTime=Infinity
@@ -2376,7 +2375,7 @@ function scheduleGolem(o){
 }
 function advanceGolem(o,dt){
  const prev=o.clock
- if(!o.wake&&golemDesign.sleeps){
+ if(!o.wake){
   // The rock pile in the courtyard turns out not to be one.
   noise(240,70,.55,.42);beep(70,46,.5,.2);shakeAge=0;shakeStrength=2.4
   for(let i=0;i<22;i++)golemChips.push(chip(o.x-42+i*4,floor-2,i%3?undefined:'#7d9a4f'))
@@ -2415,38 +2414,35 @@ function golemContact(u,o,power){
  if(!golemArmoured(o))return power
  if(!u.boost){
   noise(2600,900,.09,.3);beep(320,150,.1,.14)
-  note(u.stamina?'ARMOUR HOLDS':'ARMOUR',.4)
+  note('TOO HARD',.4)
   return u.combo===2?4:2
  }
- breakPlate(o)
- if(!o.plates)staggerGolem(o)
+ widenCrack(o)
+ if(!golemArmoured(o))staggerGolem(o)
  return power
 }
-function breakPlate(o){
- const i=golemPlates-o.plates
- o.plates--
- o.fallen[i]={age:0}
+function widenCrack(o){
+ o.cracks++;o.crackAge=0
  noise(3200,240,.26,.34);beep(170,60,.2,.2)
- for(let k=0;k<9;k++)golemChips.push(chip(o.x+o.dir*golemDesign.spots[i][0],floor+golemDesign.spots[i][1]))
+ for(let i=0;i<8+4*o.cracks;i++)golemChips.push(chip(o.x+o.dir*(9-i%5*2),floor-52+i%6*4,i%2?emberRamp[4+i%3]:undefined))
 }
 function staggerGolem(o){
  o.staggered=true
  openingLength=Math.max(openingLength,o.clock-openingStart+golemStagger)
  cycleTime=openingStart+openingLength+.15
- shakeAge=0;shakeStrength=2.6
  beep(420,70,.5,.2,'sawtooth')
 }
 function meltGolem(o){
  o.molten=true;rageAge=0
- while(o.plates)breakPlate(o)
+ while(golemArmoured(o))widenCrack(o)
  if(!o.staggered)staggerGolem(o)
  o.deck=[]
  noise(180,1500,.6,.26)
 }
 function golemHint(o){
  if(openingAt(o.clock)){
-  if(!golemArmoured(o))return o.staggered?'Core exposed  ·  Strike now':player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
-  return player.charges?`Sword ×${player.charges}  ·  Crack his armour`:'Armour holds  ·  Parry to charge your sword'
+  if(!golemArmoured(o))return o.staggered?'Split open  ·  Strike now':player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
+  return player.charges?`Sword ×${player.charges}  ·  Break the crack wider`:'Too hard  ·  Parry to charge your sword'
  }
  const next=o.attacks.find(a=>o.clock<a.at)
  if(!next)return 'Guard up  ·  Wait for an opening'
@@ -2454,30 +2450,31 @@ function golemHint(o){
  return next.kind==='boulder'?'Boulder  ·  Parry to charge your sword':'Stone fists  ·  Parry to charge your sword'
 }
 
-// Masonry. Each stone is carved once: a chipped block with flat facets, an
-// outline and, separately, the fissures that glow once he starts to melt.
+// Field stones, each painted once: flat facets inside an outline and,
+// separately, the fissures that glow once he starts to melt.
 function seeded(s){return()=>(s=s*16807%2147483647)/2147483647}
-const weathered=['#3a3550','#5a5468','#847d85','#aba394','#d8cfb5']
-const carved=['#26304c','#3b4968','#58698a','#8296b0','#c0d2dc']
+const granite=['#38323f','#5c535c','#857a78','#b0a38f','#dccfae'],dusk=['#2f2c3d','#4c4757','#716a74','#9a9088','#c8bca2']
 // Smooth value noise from 0 to 1.
 function speckle(x,y,seed){
  const at=(i,j)=>{const v=Math.sin(i*127.1+j*311.7+seed*74.7)*43758.5;return v-Math.floor(v)}
  const i=Math.floor(x),j=Math.floor(y),u=(x-i)**2*(3-2*(x-i)),v=(y-j)**2*(3-2*(y-j))
  return (at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v
 }
-function rock(w,h,seed,{tones=weathered,moss=0,power=3.4,rune,grain=42,shape}={}){
- const rand=seeded(seed*7919+13),make=()=>{
-  const el=document.createElement('canvas');el.width=w+2;el.height=h+2
-  return el
+const within=points=>(x,y)=>{
+ let hit=false
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const [a,b]=points[i],[u,v]=points[j]
+  if((b>y+.5)!==(v>y+.5)&&x+.5<(u-a)*(y+.5-b)/(v-b)+a)hit=!hit
  }
- const base=make(),glow=make(),g=base.getContext('2d'),k=glow.getContext('2d')
- const chips=Array.from({length:12},()=>rand()*.3)
- const inside=(x,y)=>{
-  if(shape)return shape(x,y)
-  const u=(x-w/2-.5)/(w/2),v=(y-h/2-.5)/(h/2)
-  const a=(Math.atan2(v,u)/Math.PI+1)*6
-  return Math.abs(u)**power+Math.abs(v)**power<1-chips[Math.floor(a)%12]
- }
+ return hit
+}
+function rock(w,h,seed,points,tones=granite,moss=0,grain=110){
+ // The first few draws are too alike between nearby seeds to use.
+ const rand=seeded(seed*7919+13);for(let i=0;i<12;i++)rand()
+ const base=document.createElement('canvas'),glow=document.createElement('canvas')
+ base.width=glow.width=w+2;base.height=glow.height=h+2
+ const g=base.getContext('2d'),k=glow.getContext('2d')
+ const inside=within(points.map(([x,y])=>[x*w+1,y*h+1]))
  const facets=Array.from({length:Math.max(4,round(w*h/grain))},()=>{
   const x=rand()*w,y=rand()*h
   return {x,y,tone:3.1-2.5*y/h+.9*(x/w-.5)+1.3*(rand()-.5)}
@@ -2492,16 +2489,14 @@ function rock(w,h,seed,{tones=weathered,moss=0,power=3.4,rune,grain=42,shape}={}
    if(!inside(x,y-2)||!inside(x+2,y))tone++
    if(!inside(x,y+2))tone--
    color=tones[Math.max(0,Math.min(4,tone))]
-   if(moss&&y<h*.42&&Math.sin(x*1.7+seed)*Math.sin(y*2.1+x*.6)+moss>.75-(h*.42-y)*.09)
-    {
-     // Broad stones need clumps, or the moss turns into a weave.
-     const clump=1.6*speckle(x/4,y/3.2,seed)+.9*speckle(x/1.6,y/1.4,seed+9)-1.6*y/h-.45
-     color=grain<100?(x+y)%3?'#6f8b49':'#a3b45c':clump>.75?'#a3b45c':clump>-.35?'#7d9a4f':clump>-1.2?'#5b7a45':'#41573c'
-    }
+   if(moss&&y<h*.42&&Math.sin(x*1.7+seed)*Math.sin(y*2.1+x*.6)+moss>.75-(h*.42-y)*.09){
+    const clump=1.6*speckle(x/4,y/3.2,seed)+.9*speckle(x/1.6,y/1.4,seed+9)-1.6*y/h-.45
+    color=clump>.75?'#a3b45c':clump>-.35?'#7d9a4f':clump>-1.2?'#5b7a45':'#41573c'
+   }
   }
   g.fillStyle=color;g.fillRect(x,y,1,1)
  }
- // A wandering fissure with one branch.
+ // Wandering fissures.
  for(let n=0;n<(w>20?3:2);n++){
   let x=w*(.25+.5*rand()),y=2+rand()*3,lean=rand()-.5
   while(y<h-1){
@@ -2512,60 +2507,104 @@ function rock(w,h,seed,{tones=weathered,moss=0,power=3.4,rune,grain=42,shape}={}
    if(rand()<.2)lean=-lean
   }
  }
- if(rune){
-  g.fillStyle='#e2b566'
-  rune.forEach((row,j)=>[...row].forEach((v,i)=>{
-   if(v!=='.')g.fillRect(round(w/2-row.length/2)+1+i,round(h/2-rune.length/2)+1+j,1,1)
-  }))
- }
  return {base,glow,w,h}
 }
-const stones={
- foot:rock(17,10,3,{moss:.1}),shin:rock(13,12,5),pelvis:rock(22,11,8),
- belly:rock(25,13,11),chest:rock(40,25,21,{moss:.34,power:3}),
- shoulder:rock(17,16,31,{moss:.3}),arm:rock(12,11,41),forearm:rock(15,13,45),
- boulder:rock(18,16,71,{moss:.2,power:2.4})
+// The light is inside the stone. `openings` lists cracks as [x,y,halfWidth]
+// points; wherever they run, the body is cut away and lit from within.
+const emberRamp=['#24131f','#4a1b25','#8a2f28','#d1562c','#ff9238','#ffcb62','#fff1bd']
+function hollowOut(body,openings,seed){
+ const W=body.w+2,H=body.h+2,g=body.base.getContext('2d')
+ const solid=g.getImageData(0,0,W,H).data,opaque=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&solid[(y*W+x)*4+3]>0
+ // How far inside an opening a pixel lies. Negative on the rock around it.
+ const depth=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>{
+  let best=-99
+  for(const path of openings)for(let i=1;i<path.length;i++){
+   const [ax,ay,aw]=path[i-1],[bx,by,bw]=path[i],dx=bx-ax,dy=by-ay
+   const f=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)))
+   best=Math.max(best,aw+(bw-aw)*f-Math.hypot(x-ax-dx*f,y-ay-dy*f))
+  }
+  return best+(best>-3?1.5*(speckle(x/2.2,y/2.2,seed)-.5):0)
+ }))
+ const at=(x,y)=>depth[y]?.[x]??-99
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+  if(!opaque(x,y))continue
+  const d=at(x,y)
+  if(d>0){g.fillStyle=d<1.1?ink:emberRamp[0];g.fillRect(x,y,1,1)}
+  else if(d>-1.2){
+   // The lower lip catches the sky and the upper one hangs in shadow.
+   const lower=at(x,y-1)>0||at(x-1,y-1)>0,upper=at(x,y+1)>0
+   if(lower||upper){g.fillStyle=lower?granite[4]:dusk[0];g.fillRect(x,y,1,1)}
+  }
+ }
+ // Lit states, painted the first time each is needed.
+ const frames=new Map()
+ body.light=(power,phase)=>{
+  const level=round(Math.max(0,Math.min(1,power))*8),key=level*8+phase%6
+  if(!frames.has(key)){
+   const el=document.createElement('canvas');el.width=W;el.height=H
+   const k=el.getContext('2d'),p=level/8
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!opaque(x,y))continue
+    const d=at(x,y)
+    if(d>0){
+     const churn=1.5*(speckle(x/2.6+phase*.55,y/2.6-phase*.8,seed+3)-.5)
+     // Wide openings keep some ember texture instead of burning out to white.
+     const heat=Math.min(d,3.4+.12*d)*(.62+.75*p)+churn*(1+.8*p)+2.7*p-1.1
+     k.globalAlpha=1;k.fillStyle=emberRamp[Math.max(0,Math.min(6,Math.floor(heat)))]
+     k.fillRect(x,y,1,1)
+    }else{
+     // Spill onto the rock face, stronger under the opening than above it.
+     const reach=3+7*p,a=ditherLevel(x,y,(1+d/reach)*(.5+.5*p),5)
+     if(a>0&&d>-reach){k.globalAlpha=.62*a;k.fillStyle=d>-2.2?'#ffb35a':'#e0652f';k.fillRect(x,y,1,1)}
+    }
+   }
+   frames.set(key,el)
+  }
+  return frames.get(key)
+ }
+ return body
 }
-const fistStone=(()=>{
- const s=rock(20,17,52),g=s.base.getContext('2d')
- // Knuckles on the leading edge and a thumb folded underneath.
- for(const y of [5,9,13]){g.fillStyle=ink;g.fillRect(12,y,7,1);g.fillStyle=weathered[4];g.fillRect(13,y+1,5,1)}
- g.fillStyle=weathered[0];g.fillRect(11,4,1,11)
- return s
-})()
-const plateStones=[
- rock(23,15,61,{tones:carved,rune:['..Y..','.Y.Y.','Y.Y.Y','.Y.Y.','..Y..']}),
- rock(23,15,64,{tones:carved,rune:['..Y..','.Y.Y.','Y.Y.Y','.Y.Y.','..Y..']}),
- rock(25,19,68,{tones:carved,power:2.8,rune:['Y..Y..Y','.Y.Y.Y.','..YYY..','YYY.YYY','..YYY..','.Y.Y.Y.','Y..Y..Y']})
-]
-const golemFace=[
- '...XXXXXXXXXXX...',
- '..XLLHHHHHHHHHX..',
- '.XSSLLLLLLLLHHHX.',
- '.XSSSLLMMLLLLLHX.',
- 'XSSLLLHHHHHHHHHHX',
- 'XDXXXXXXXXXXXXXXX',
- 'XDSDEEDDDDDDEEDSX',
- 'XDSDEEDSLLSDEEDLX',
- '.XDSSSSSLLLSLLLX.',
- '.XDSSXXXXXXXXLLX.',
- '.XDDSLSXLLXLLHLX.',
- '..XDDSSSSLLLLLX..',
- '...XXXXXXXXXXX...'
-]
+const outline={
+ lump:[[.03,.68],[.05,.42],[.2,.24],[.34,.05],[.6,0],[.82,.12],[.9,.32],[1,.55],[.95,.84],[.7,.98],[.3,1],[.1,.9]],
+ round:[[.03,.55],[.07,.28],[.24,.07],[.5,0],[.77,.08],[.95,.3],[1,.58],[.88,.85],[.64,1],[.32,.98],[.1,.82]],
+ slab:[[0,.58],[.07,.18],[.3,0],[.72,.06],[.96,.26],[1,.62],[.88,.96],[.42,1],[.08,.9]],
+ block:[[.1,.03],[.62,0],[.94,.09],[1,.5],[.93,.95],[.5,1],[.05,.94],[0,.42]],
+ chip:[[0,.42],[.22,.04],[.6,0],[1,.36],[.9,.78],[.5,1],[.14,.88]],
+ anvil:[[.02,.2],[.2,.03],[.52,.07],[.84,0],[1,.17],[.97,.5],[.8,.8],[.63,1],[.3,.97],[.14,.76],[0,.5]]
+}
+// Nine stones: one for the body, two to a leg, a small one for each arm and a
+// big one for each hand. No two sides match.
+const golemStones={
+ near:rock(37,24,25,outline.slab,granite,.12,120),nearArm:rock(14,16,27,outline.block),
+ far:rock(28,28,29,outline.round,dusk,0,120),farArm:rock(13,11,31,outline.slab),
+ nearThigh:rock(15,14,33,outline.round),nearFoot:rock(20,12,35,outline.block,dusk),
+ farThigh:rock(18,13,37,outline.chip),farFoot:rock(24,10,39,outline.slab,dusk),
+ boulder:rock(20,17,71,outline.lump)
+}
+// The same body at each width of the crack: a hairline, two stages of damage,
+// and split from top to bottom.
+const golemBodies=[.2,.45,.74,1.12].map((width,stage)=>{
+ const wide=path=>path.map(([x,y,w])=>[x,y,Math.max(.35,w*width)])
+ const crack=wide([[52,3,.6],[47,9,1.8],[49,14,2.8],[41,20,5.6],[37,25,5.8],[38,30,3.2],[31,35,1.9],[29,42,.6]])
+ const forks=[[[37,25,3],[29,23,1.4],[23,26,.6]],[[43,20,3],[52,24,1.3],[58,23,.5]]].map(wide)
+ return hollowOut(rock(66,43,23,outline.anvil,dusk,.2,150),[crack,...forks.slice(0,Math.max(0,stage))],7)
+})
+function golemBody(o){
+ // Closing runs back through the same stages.
+ return golemBodies[Math.max(o.cracks,golemCracks-Math.floor(o.closing/.15),0)]
+}
 const boulderFlight=.36
 let golemChips=[]
 function chip(x,y,color){
  const a=Math.random()*6.3,v=20+Math.random()*50
- return {x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-45,life:.35+Math.random()*.3,size:1+Math.floor(Math.random()*3),color:color||weathered[1+Math.floor(Math.random()*4)]}
+ return {x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-45,life:.35+Math.random()*.3,size:1+Math.floor(Math.random()*3),color:color||granite[1+Math.floor(Math.random()*4)]}
 }
 function shatterBoulder(x,y){
  for(let i=0;i<16;i++)golemChips.push(chip(x,y))
  noise(1100,120,.22,.34)
 }
 function updateGolemEffects(o,dt){
- o.reformAge+=dt
- for(const f of o.fallen)if(f)f.age+=dt
+ o.closing+=dt;o.crackAge+=dt
  for(const s of golemChips){
   s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=300*dt;s.life-=dt
   if(s.y>floor){s.y=floor;s.vy*=-.4;s.vx*=.6}
@@ -2578,9 +2617,8 @@ function golemPose(o){
  const kneel=o.staggered?open:0
  const breath=reduced.matches?0:Math.sin(time*2.4)
  const p={dx:0,dy:round(breath*.7+3*open+5*kneel),foot:0,front:false,cock:null,
-  near:toward([29,-31+breath],[26,-9],open),far:toward([-24,-29-breath],[-26,-9],open)}
- if(golemDesign.pose)golemDesign.pose(p,open,breath)
- else if(golemDesign.body)Object.assign(p,{near:toward([33,-34+2*breath],[32,-10],open),far:toward([-33,-33-2*breath],[-33,-10],open)})
+  // The hands hang nearly on the ground, too heavy to carry any higher.
+  near:[32-2*open,-15+breath*.6+3*open],far:[-32,-15-breath*.6+3*open]}
  for(const a of o.attacks){
   const s=t-a.at
   if(a.kind==='boulder'){
@@ -2596,11 +2634,8 @@ function golemPose(o){
    const lift=easeStep(s,-.62,-.22)*(1-easeStep(s,-.12,0))
    const land=easeStep(s,-.12,0)*(1-easeStep(s,.12,.42))
    p.foot=Math.max(p.foot,22*lift)
-   // A closed shell stays shut and drops as one stone.
-   if(!golemDesign.shell){
-    p.near=toward(toward(p.near,[31,-58],lift),[33,-16],land)
-    p.far=toward(toward(p.far,[-34,-58],lift),[-33,-16],land)
-   }
+   p.near=toward(toward(p.near,[31,-58],lift),[33,-16],land)
+   p.far=toward(toward(p.far,[-34,-58],lift),[-33,-16],land)
    p.dx+=-6*lift+3*land;p.dy+=-3*lift+6*land
   }else{
    const quick=a.at-(o.attacks[o.attacks.indexOf(a)-1]?.at??-9)<.6
@@ -2623,68 +2658,35 @@ function golemPose(o){
    }
   }
  }
- if(golemDesign.shell)for(const hand of [p.near,p.far])hand[1]=Math.max(-60,Math.min(-32,hand[1]))
  // Asleep he is sunk to the shoulders with both fists buried.
- p.sleep=golemDesign.sleeps&&o.hp?1-easeStep(o.wake,0,.42):0
+ p.sleep=o.hp?1-easeStep(o.wake,0,.42):0
  if(p.sleep){p.near=toward(p.near,[34,-3],p.sleep);p.far=toward(p.far,[-33,-2],p.sleep);p.dy=0}
  const recoil=impact*16
  p.dx-=recoil
  return p
 }
 // Lay the stones out back to front. The same list feeds the collapse.
+const golemBury=37
 function golemParts(o,p){
- const d=golemDesign,st=d.stones,parts=[],add=(stone,x,y,extra)=>parts.push({stone,x,y,...extra})
- if(d.body)return floatingParts(o,p,d,add,parts)
- const {dx,dy}=p,[sx,sy]=d.shoulder,shin=d.shinY??-14
- function arm(side,fist){
-  const from=[side*sx+dx,sy+1+dy],elbow=[(from[0]+fist[0])/2+side*5,(from[1]+fist[1])/2+4]
-  const at=f=>toward(toward(from,elbow,f),toward(elbow,fist,f),f)
-  add(st.arm,...at(.34));add(st.forearm,...at(.68));add(st.fist,...fist)
+ const parts=[],add=(stone,x,y,extra)=>parts.push({stone,x,y,...extra}),st=golemStones
+ const buried=golemBury*p.sleep,sway=reduced.matches?0:.7*(1-p.sleep)*Math.sin(time*1.9)
+ const settle=o.staggered?5:Math.min(p.dy,4)
+ const at=(x,y)=>[x+p.dx,y+sway+settle+buried-p.foot*.12]
+ function arm(side,hand,upper,fist){
+  // A buried arm is out of sight.
+  if(p.sleep<=.5)add(upper,...toward(at(side*28,-48),hand,.46))
+  add(fist,...hand)
  }
- if(!p.front)arm(-1,p.far)
- add(st.shin,-11+dx*.2,shin+dy*.5);add(st.foot,-12,-5)
- add(st.shin,11+dx*.2,shin+dy*.5-p.foot*.8);add(st.foot,13+p.foot*.2,-5-p.foot)
- add(st.pelvis,dx*.3,(d.pelvisY??-24)+dy*.8)
- add(st.belly,dx*.6,(d.bellyY??-33)+dy)
- add(st.shoulder,-sx+dx,sy+dy);add(st.shoulder,sx+dx,sy+dy)
- add(st.chest,d.chest[0]+dx,d.chest[1]+dy)
- add('core',d.core[0]+dx,d.core[1]+dy)
- for(const i of [1,2,0])if(golemPlates-o.plates<=i)add(d.plates[i],d.spots[i][0]+dx,d.spots[i][1]+dy,{plate:i})
- add('head',d.head[0]+dx*1.2,d.head[1]+dy*1.3+(o.staggered?3:0))
- if(p.front)arm(-1,p.far)
- arm(1,p.near)
- return parts
-}
-// A body of loose stones has no legs to stamp with, so the whole mass rises and
-// drops. It hovers until the light falters, then settles on the paving.
-function floatingParts(o,p,d,add,parts){
- // With legs he stamps one of them. Without, the whole mass has to drop.
- const lift=p.foot*(d.legs?.12:.75),float=reduced.matches?0:Math.sin(time*1.9)
- const sink=(o.staggered?d.hover||(d.sleeps?5:0):0)+(d.bury||27)*(p.sleep||0)
- const at=(x,y,follow=1)=>[x+p.dx*follow,y+(d.hover||d.sleeps?(d.sleeps?.7*(1-p.sleep):1.4)*float*follow:0)+Math.min(p.dy*follow,d.hover||(d.sleeps?4:0))*(o.staggered?0:1)+sink-lift]
- const stone=name=>typeof d.stones[name]==='function'?d.stones[name]():d.stones[name]
- const far=d.stones.fistFar||d.stones.fist,drop=d.shell?sink-lift:0
- if(d.shell||d.coreBehind)add('core',...at(...d.core))
- const arm=(side,hand,stone)=>{
-  if(!stone||p.sleep>.5)return
-  const from=at(side*d.shoulder[0],d.shoulder[1])
-  add(stone,...toward(from,hand,.46))
+ if(!p.front)arm(-1,p.far,st.farArm,st.far)
+ for(const [thigh,foot,side] of [[st.farThigh,st.farFoot,-1],[st.nearThigh,st.nearFoot,1]]){
+  // He stamps with the near leg, and the knee swings out as the foot comes up.
+  const x=side>0?14:-15,up=side>0?p.foot:0,bend=(o.staggered?4:Math.min(4,p.dy*.5))*(1-p.sleep)
+  add(thigh,x+p.dx*.35+up*.21,-17+bend-up*.64+buried)
+  add(foot,x+2*side+up*.26,-6-up*.85+buried)
  }
- if(!p.front){arm(-1,p.far,d.stones.armFar||d.stones.arm);add(far,p.far[0],p.far[1]+drop)}
- const buried=(d.bury||27)*(p.sleep||0)
- for(const [thigh,foot,x] of d.legs||[]){
-  const up=x>0?p.foot*.85:0,bend=o.staggered?4:Math.min(4,p.dy*.5)
-  // The knee swings out as the foot comes up.
-  add(d.stones[thigh],x+p.dx*.35+up*.25,-17+bend*(1-(p.sleep||0))-up*.75+buried)
-  add(d.stones[foot],x+(x>0?2:-2)+up*.3,-6-up+buried)
- }
- for(const [name,x,y,follow] of d.body)add(stone(name),...at(x,y,follow))
- if(d.seam)add('seam',...at(d.body[0][1],d.body[0][2]))
- else if(!d.shell&&!d.coreBehind)add('core',...at(...d.core))
- if(d.plates)for(const i of [1,0,2])if(golemPlates-o.plates<=i)add(d.plates[i],...at(...d.spots[i]),{plate:i})
- if(p.front){arm(-1,p.far,d.stones.armFar||d.stones.arm);add(far,p.far[0],p.far[1]+drop)}
- arm(1,p.near,d.stones.arm)
- add(d.stones.fist,p.near[0],p.near[1]+drop)
+ add(golemBody(o),...at(0,-42),{body:true})
+ if(p.front)arm(-1,p.far,st.farArm,st.far)
+ arm(1,p.near,st.nearArm,st.near)
  return parts
 }
 // Break a big stone along seeded lines so it can come apart.
@@ -2716,81 +2718,31 @@ function shardsOf(stone){
  }
  return shardCache.get(stone)
 }
-const stoneBody=()=>golemDesign.stones[golemDesign.body[0][0]]
 function drawStone(stone,x,y,heat){
  const px=round(x-stone.w/2-1),py=round(y-stone.h/2-1)
  c.drawImage(stone.base,px,py)
- if(heat){c.save();c.globalAlpha*=heat;c.drawImage(stone.glow,px,py);c.restore()}
-}
-function drawCore(x,y,power,bare,shut=false){
- const [rim,deep,mid,bright,white]=golemDesign.coreTones
- // Nothing shows until he wakes.
- if(shut)return
- x=round(x);y=round(y)
- // The danger outline traces anything drawn, so hold the haze back for it.
- if(bare&&!golemDanger(enemy))drawGlow(x,y,20,golemDesign.glow,.45+.35*power)
- const size=golemDesign.coreSize||1,R=n=>round(n*size)
- disk(x,y,R(7),ink);disk(x,y,R(6),rim)
- disk(x,y,R(5),deep);disk(x,y,R(4),mid);disk(x,y,R(2+power),bright)
- if(power>.6)disk(x,y,1,white)
- if(bare)for(let i=0;i<4;i++){
-  const a=time*3+i*Math.PI/2
-  box(x+9*Math.cos(a),y+9*Math.sin(a),1,1,bright)
- }
-}
-function drawGolemHead(x,y,o){
- if(!golemDesign.face)return
- const {face,glow,coreTones}=golemDesign,mood=!o.hp||o.staggered?0:o.molten?2:1,eye=face.eyes[mood]
- x=round(x);y=round(y)
- const {rows,palette}=face
- sprite(x-Math.floor(rows[0].length/2),y-Math.floor(rows.length/2),rows,{...palette,E:eye})
- if(o.molten){box(x-2,y-6,1,2,glow);box(x-1,y-4,1,2,coreTones[3]);box(x+5,y+3,1,2,glow)}
+ if(heat>0){c.save();c.globalAlpha*=heat;c.drawImage(stone.glow,px,py);c.restore()}
 }
 function drawGolem(o){
  c.save();c.imageSmoothingEnabled=false
  c.translate(round(o.x),floor);c.scale(o.dir,1)
  if(!o.hp&&deathAge>=.09)drawGolemCollapse(o)
  else{
-  const p=golemPose(o),parts=golemParts(o,p)
-  const pulse=reduced.matches?.6:.6+.4*Math.sin(time*(o.molten?9:4))
-  const heat=o.molten?.6+.4*pulse:0
-  // Light holds the stones together. It shows through at every joint.
-  const link=(a,b,n)=>{for(let i=0;i<=n;i++)disk(round(a[0]+(b[0]-a[0])*i/n),round(a[1]+(b[1]-a[1])*i/n),i%2?2:3,golemDesign.links[i%2])}
-  const [sx,sy]=golemDesign.shoulder
-  if(golemDesign.body){
-   // Sparks run from the body out to each hand.
-   const up=-p.foot*.75
-   if(p.foot<1&&!p.sleep)for(const [side,hand] of [[-1,p.far],[1,p.near]])for(let i=0;i<7;i++){
-    const f=((reduced.matches?0:time*.9)+i/7)%1,from=[side*sx*.6+p.dx,sy+p.dy+up]
-    const [x,y]=toward(from,hand,f)
-    disk(round(x),round(y+3*Math.sin(f*Math.PI)),i%2?0:1,golemDesign.links[1])
-   }
-   if(golemDesign.hover&&!o.staggered&&p.foot<1)for(let i=0;i<9;i++){
-    const f=((reduced.matches?0:time*1.3)+i*.37)%1
-    box(p.dx-18+i*4.5,-2-f*9,1,2,f<.5?golemDesign.links[1]:golemDesign.links[0])
-   }
-  }else{
-   link([-sx+p.dx,sy+p.dy],p.far,7);link([sx+p.dx,sy+p.dy],p.near,7)
-   link([p.dx*.3,-20],[p.dx,-50+p.dy],5)
+  const p=golemPose(o),pulse=reduced.matches?.6:.6+.4*Math.sin(time*(o.molten?9:4))
+  // Sparks run from the body out to each hand. The danger outline would trace
+  // them, so they stop for a stomp.
+  if(p.foot<1&&!p.sleep)for(const [side,hand] of [[-1,p.far],[1,p.near]])for(let i=0;i<7;i++){
+   const f=((reduced.matches?0:time*.9)+i/7)%1,[x,y]=toward([side*17+p.dx,-48+p.dy],hand,f)
+   disk(round(x),round(y+3*Math.sin(f*Math.PI)),i%2?0:1,'#ffb04a')
   }
   if(p.sleep){c.beginPath();c.rect(-90,-190,180,191);c.clip()}
-  for(const part of parts){
-   let {x,y}=part
-   if(part.stone==='seam'){
-    // Banked while he guards, stoked when he is open, blazing when stunned.
-    const open=openingAt(o.clock)&&state==='play'
-    const power=(1-p.sleep)*((o.staggered?.92:o.molten?.74:open?.7:.42)+.1*pulse)
-    if(p.sleep<.8)c.drawImage(golemDesign.seam(power,reduced.matches?0:Math.floor(time*7)),round(x-stoneBody().w/2-1),round(y-stoneBody().h/2-1))
-   }else if(part.stone==='core')drawCore(x,y,pulse,!golemArmoured(o)&&!p.sleep,p.sleep>.5)
-   else if(part.stone==='head')drawGolemHead(x,y,o)
-   else{
-    if(part.plate!==undefined&&o.reformAge<.6){
-     // Loose plates lift off the paving and seat themselves again.
-     const f=easeStep(o.reformAge,part.plate*.08,.42+part.plate*.08),rest=fallenPlate(part.plate,9)
-     ;[x,y]=toward(rest,[x,y],f);y-=14*Math.sin(Math.PI*f)
-    }
-    drawStone(part.stone,x,y,part.plate===undefined?heat:0)
-   }
+  for(const {stone,x,y,body} of golemParts(o,p)){
+   drawStone(stone,x,y,o.molten?.6+.4*pulse:0)
+   if(!body||p.sleep>=.8)continue
+   // Banked while he guards, stoked when he is open, blazing when split.
+   const stoked=state==='play'&&openingAt(o.clock)
+   const power=(o.staggered?.92:o.molten?.74:stoked?.7:.42)+.1*pulse+.45*Math.max(0,1-o.crackAge/.35)
+   c.drawImage(stone.light(power*(1-p.sleep),reduced.matches?0:Math.floor(time*7)),round(x-stone.w/2-1),round(y-stone.h/2-1))
   }
   // The same white glint that marks every blockable blow in the game.
   if(p.cock)for(const a of o.attacks){
@@ -2800,56 +2752,29 @@ function drawGolem(o){
    box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(x,y,round(r*.35),sky)
   }
   if(o.staggered)for(let i=0;i<3;i++){
-   const a=time*6+i*2.1
-   const [hx,hy]=golemDesign.head
-   const x=round(hx+1+p.dx+12*Math.cos(a)),y=round(hy-12+p.dy+3*Math.sin(a))
+   const a=time*6+i*2.1,x=round(3+p.dx+12*Math.cos(a)),y=round(-80+p.dy+3*Math.sin(a))
    box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x,y,1,1,ivory)
   }
  }
  c.restore()
 }
-// Where a plate has got to after falling for this long.
-function fallenPlate(i,age){
- const [x,y]=golemDesign.spots[i],rest=1-golemDesign.plates[i].h/2
- const land=(16+Math.sqrt(16*16+4*260*(rest-y)))/520
- const b=Math.min(1,Math.max(0,(age-land)/.2))
- const f=Math.min(age,land+.2)
- return [x+golemDesign.drift[i]*f/(land+.2),age<land?y-16*age+260*age*age:rest-4*b*(1-b)*5]
-}
-function drawGolemPlates(o){
- if(!o.hp&&deathAge>=.09)return
- c.save();c.imageSmoothingEnabled=false
- c.translate(round(o.x),floor);c.scale(o.dir,1)
- o.fallen.forEach((f,i)=>{
-  if(!f||golemPlates-o.plates<=i)return
-  c.globalAlpha=o.molten?Math.max(0,1-Math.max(0,f.age-1.2)/.5):1
-  drawStone(golemDesign.plates[i],...fallenPlate(i,f.age),0)
- })
- c.restore()
-}
-// The light goes out and the statue comes down from the feet up.
+// The light goes out and he comes apart from the feet up.
 let golemRubble=null
 function drawGolemCollapse(o){
  golemRubble??=golemParts(o,golemPose({...o,staggered:false})).flatMap(part=>
-  golemDesign.body&&part.stone.w?shardsOf(part.stone).map(stone=>({...part,stone,x:part.x+stone.ox,y:part.y+stone.oy})):[part]
+  shardsOf(part.stone).map(stone=>({stone,x:part.x+stone.ox,y:part.y+stone.oy}))
  ).map((part,i,all)=>{
-  const w=part.stone.w||15,h=part.stone.h||13
   const spread=(i*37%all.length)/all.length-.5
-  const layer=part.stone==='head'?0:Math.max(0,1-Math.abs(spread)*2.4)*(i%3)
-  return {...part,vx:(part.x*.35+spread*46),rest:-h/2-layer*8,delay:.05+.22*Math.min(1,-part.y/80),w}
+  const layer=Math.max(0,1-Math.abs(spread)*2.4)*(i%3)
+  return {...part,vx:part.x*.35+spread*46,rest:-part.stone.h/2-layer*8,delay:.05+.22*Math.min(1,-part.y/80)}
  })
  const t=deathAge-.09
  for(const part of golemRubble){
   const age=Math.max(0,t-part.delay),drop=Math.max(0,part.rest-part.y)
   const land=Math.sqrt(drop/230),b=Math.min(1,Math.max(0,(age-land)/.16))
-  const f=Math.min(1,age/(land+.16))
-  const x=part.x+part.vx*f*.5,y=age<land?part.y+230*age*age:Math.max(part.y,part.rest)-4*b*(1-b)*4
-  if(part.stone==='seam')continue
-  if(part.stone==='core'){
-   const dim=Math.max(0,1-t/.8)
-   if(dim){c.save();c.globalAlpha=dim;drawCore(x,Math.min(y,-7),dim,false);c.restore()}
-  }else if(part.stone==='head')drawGolemHead(x,y,o)
-  else drawStone(part.stone,x,y,o.molten||golemDesign.seam?Math.max(0,.9-1.4*t):0)
+  const x=part.x+part.vx*Math.min(1,age/(land+.16))*.5
+  const y=age<land?part.y+230*age*age:Math.max(part.y,part.rest)-16*b*(1-b)
+  drawStone(part.stone,x,y,.9-1.4*t)
  }
  // Dust rolls out along the paving.
  const f=Math.min(1,Math.max(0,(t-.2)/.75))
@@ -2876,10 +2801,10 @@ function drawBoulders(o){
    ;[x,y]=toward(from,to,f);y-=10*Math.sin(Math.PI*f)
    if(!reduced.matches)for(let i=1;i<5;i++){
     const q=Math.max(0,f-i*.06),[tx,ty]=toward(from,to,q)
-    box(tx+3*Math.sin(i*4),ty-10*Math.sin(Math.PI*q)-3,2,2,weathered[4-i%3])
+    box(tx+3*Math.sin(i*4),ty-10*Math.sin(Math.PI*q)-3,2,2,granite[4-i%3])
    }
   }
-  drawStone(golemDesign.stones.boulder,x,y,0)
+  drawStone(golemStones.boulder,x,y,0)
   const f=1-Math.abs(s+.3)/.1
   if(f>0){
    const r=round(12*f)
@@ -2892,7 +2817,7 @@ function drawGolemChips(){
  for(const s of golemChips)box(s.x,s.y,s.size,s.size,s.color)
 }
 
-// An old castle courtyard at dusk, with the plinth he stepped down from.
+// An old castle courtyard at dusk, with an empty plinth and too many loose rocks.
 function buildCourtyard(){
  const layer=document.createElement('canvas')
  layer.width=160;layer.height=290
@@ -3022,191 +2947,6 @@ function drawCourtyard(t){
  c.drawImage(courtyard,-8,-120)
  c.restore()
 }
-</script><script>// Bodies for the Stone Golem. Each design supplies the stones, where they sit and
-// how the head and core look. The fight, the pose and the collapse are shared.
-// Paint one pixel at a time, then outline whatever was painted and vein it with
-// the fissures that glow once he starts to melt.
-function carve(w,h,seed,pixel,heat=['#ff8a35','#ffc861'],glowAt){
- const make=()=>{const el=document.createElement('canvas');el.width=w+2;el.height=h+2;return el}
- const base=make(),glow=make(),g=base.getContext('2d'),k=glow.getContext('2d'),solid=new Set()
- const key=(x,y)=>y*(w+2)+x,at=(x,y)=>x>=0&&y>=0&&x<w+2&&y<h+2&&solid.has(key(x,y))
- const cells=[]
- for(let y=0;y<h+2;y++)for(let x=0;x<w+2;x++){
-  const color=pixel(x,y)
-  if(color){solid.add(key(x,y));cells.push([x,y,color])}
- }
- const inner=(x,y)=>at(x-1,y)&&at(x+1,y)&&at(x,y-1)&&at(x,y+1)
- for(const [x,y,color] of cells){g.fillStyle=inner(x,y)?color:ink;g.fillRect(x,y,1,1)}
- if(glowAt){
-  for(const [x,y] of cells){const color=inner(x,y)&&glowAt(x,y);if(color){k.fillStyle=color;k.fillRect(x,y,1,1)}}
-  return {base,glow,w,h}
- }
- const rand=seeded(seed*977+5)
- for(let n=0;n<(w>20?3:2);n++){
-  let x=w*(.25+.5*rand()),y=2+rand()*3,lean=rand()-.5
-  while(y<h-1){
-   if(inner(round(x),round(y))){k.fillStyle=heat[n?0:1];k.fillRect(round(x),round(y),1,1)}
-   y+=.8;x+=lean+1.5*(rand()-.5)
-   if(rand()<.2)lean=-lean
-  }
- }
- return {base,glow,w,h}
-}
-const tint=(tones,t)=>tones[Math.max(0,Math.min(tones.length-1,round(t)))]
-const oval=(w,h,p)=>(x,y)=>Math.abs((x-w/2-.5)/(w/2))**p+Math.abs((y-h/2-.5)/(h/2))**p<=1
-const within=points=>(x,y)=>{
- let hit=false
- for(let i=0,j=points.length-1;i<points.length;j=i++){
-  const [a,b]=points[i],[u,v]=points[j]
-  if((b>y+.5)!==(v>y+.5)&&x+.5<(u-a)*(y+.5-b)/(v-b)+a)hit=!hit
- }
- return hit
-}
-const warmCore=['#6a2b2f','#c9552f','#ff9a3d','#ffd774',ivory],warmLink=['#a8472f','#ffb04a']
-const golemDesigns={}
-
-// The original: rough field stone in carved blue plates.
-golemDesigns.sentinel={
- name:'Sentinel',stones:{...stones,fist:fistStone},plates:plateStones,
- spots:[[21,-59],[-21,-59],[4,-45]],drift:[14,-22,-2],
- shoulder:[20,-53],chest:[0,-47],core:[4,-45],head:[7,-66],
- face:{rows:golemFace,palette:{X:ink,H:weathered[4],L:weathered[3],S:weathered[2],D:weathered[0],M:'#6f8b49'},eyes:['#6a3a35','#ffb04a','#ffd774']},
- glow:'#ff8a35',coreTones:warmCore,links:warmLink
-}
-
-// A carved plate: dressed stone inside a raised border.
-function plateOf(w,h,seed,tones,points,rune,trim='#e2b566'){
- const shape=points?within(points):oval(w,h,3.4)
- const rows=rune||[],rw=rows[0]?.length||0
- return carve(w,h,seed,(x,y)=>{
-  if(!shape(x,y))return null
-  const edge=n=>!shape(x-n,y)||!shape(x+n,y)||!shape(x,y-n)||!shape(x,y+n)
-  const rx=x-round(w/2-rw/2)-1,ry=y-round(h/2-rows.length/2)-1
-  if(rows[ry]?.[rx]&&rows[ry][rx]!=='.')return trim
-  if(edge(2))return tint(tones,3.6-1.6*y/h+(x/w-.5))
-  if(edge(3))return tones[0]
-  return tint(tones,2.5-1.4*y/h+1.2*(x/w-.5)+(Math.sin(x*.8+y*1.7+seed)>.86?-1:0))
- })
-}
-const sunRune=['Y..Y..Y','.Y.Y.Y.','..YYY..','YYY.YYY','..YYY..','.Y.Y.Y.','Y..Y..Y']
-const knotRune=['..Y..','.Y.Y.','Y.Y.Y','.Y.Y.','..Y..']
-const bandRune=['.Y...Y...Y...Y...Y.','Y.Y.Y.Y.Y.Y.Y.Y.Y.Y','.Y...Y...Y...Y...Y.']
-// Plain field stones, a few to a body, held together by the light between them.
-// Each kind has its own outline: round, slab, wedge, block or lump.
-const greys=weathered,cool=['#343650','#50566d','#76808f','#9dabaf','#ccd6cd'],warm=['#3d3248','#605262','#8b7c78','#b5a18c','#e0cda8']
-const field=(w,h,seed,tones,points,options={})=>rock(w,h,seed,{tones,grain:120,shape:points&&within(points.map(([x,y])=>[x*w+1,y*h+1])),...options})
-const outline={
- lump:[[.03,.68],[.05,.42],[.2,.24],[.34,.05],[.6,0],[.82,.12],[.9,.32],[1,.55],[.95,.84],[.7,.98],[.3,1],[.1,.9]],
- round:[[.03,.55],[.07,.28],[.24,.07],[.5,0],[.77,.08],[.95,.3],[1,.58],[.88,.85],[.64,1],[.32,.98],[.1,.82]],
- slab:[[0,.58],[.07,.18],[.3,0],[.72,.06],[.96,.26],[1,.62],[.88,.96],[.42,1],[.08,.9]],
- wedge:[[.42,0],[.58,.03],[.72,.28],[.9,.58],[1,.94],[.84,1],[.12,1],[0,.9],[.14,.52],[.3,.2]],
- block:[[.1,.03],[.62,0],[.94,.09],[1,.5],[.93,.95],[.5,1],[.05,.94],[0,.42]],
- tall:[[.3,.02],[.66,0],[.9,.13],[.97,.45],[1,.82],[.86,1],[.18,.99],[.02,.8],[.1,.4],[.16,.14]],
- chip:[[0,.42],[.22,.04],[.6,0],[1,.36],[.9,.78],[.5,1],[.14,.88]]
-}
-const amber={glow:'#ff8a35',coreTones:warmCore,links:warmLink}
-
-// Knuckles nearly on the ground, too heavy to carry any higher.
-const drag=(reach,height)=>(p,open,breath)=>{
- p.near=[reach-2*open,-height+breath*.6+3*open];p.far=[-reach,-height-breath*.6+3*open]
-}
-const granite=['#38323f','#5c535c','#857a78','#b0a38f','#dccfae'],dusk=['#2f2c3d','#4c4757','#716a74','#9a9088','#c8bca2']
-
-// Nine stones: one for the body, two to a leg, a small one for each arm and a
-// big one for each hand. No two sides match.
-const nine=(name,{body,near,far,legs,at=[0,-42],...rest})=>({
- name,x:95,sleeps:true,bury:37,
- stones:{body,fist:near[0],arm:near[1],fistFar:far[0],armFar:far[1],
-  thigh:legs[0],foot:legs[1],thighFar:legs[2],footFar:legs[3],boulder:stones.boulder},
- legs:[['thighFar','footFar',-15],['thigh','foot',14]],
- body:[['body',...at,1]],...amber,...rest
-})
-const cut=(w,h,seed,points,tones=granite,moss=0,grain=110)=>field(w,h,seed,tones,points,{moss,grain})
-
-// The light is inside the stone. `openings` lists cracks as [x,y,halfWidth]
-// points; wherever they run, the body is cut away and lit from within.
-const emberRamp=['#24131f','#4a1b25','#8a2f28','#d1562c','#ff9238','#ffcb62','#fff1bd']
-function hollowOut(body,openings,seed){
- const W=body.w+2,H=body.h+2,g=body.base.getContext('2d')
- const solid=g.getImageData(0,0,W,H).data,opaque=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&solid[(y*W+x)*4+3]>0
- // How far inside an opening a pixel lies. Negative on the rock around it.
- const depth=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>{
-  let best=-99
-  for(const path of openings)for(let i=1;i<path.length;i++){
-   const [ax,ay,aw]=path[i-1],[bx,by,bw]=path[i],dx=bx-ax,dy=by-ay
-   const f=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)))
-   best=Math.max(best,aw+(bw-aw)*f-Math.hypot(x-ax-dx*f,y-ay-dy*f))
-  }
-  return best+(best>-3?1.5*(speckle(x/2.2,y/2.2,seed)-.5):0)
- }))
- const at=(x,y)=>depth[y]?.[x]??-99
- for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
-  if(!opaque(x,y))continue
-  const d=at(x,y)
-  if(d>0){g.fillStyle=d<1.1?ink:emberRamp[0];g.fillRect(x,y,1,1)}
-  else if(d>-1.2){
-   // The lower lip catches the sky and the upper one hangs in shadow.
-   const lower=at(x,y-1)>0||at(x-1,y-1)>0,upper=at(x,y+1)>0
-   if(lower||upper){g.fillStyle=lower?granite[4]:dusk[0];g.fillRect(x,y,1,1)}
-  }
- }
- // Lit states, painted the first time each is needed.
- const frames=new Map()
- return (power,phase)=>{
-  const level=round(Math.max(0,Math.min(1,power))*8),key=level*8+phase%6
-  if(!frames.has(key)){
-   const el=document.createElement('canvas');el.width=W;el.height=H
-   const k=el.getContext('2d'),p=level/8
-   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    if(!opaque(x,y))continue
-    const d=at(x,y)
-    if(d>0){
-     const churn=1.5*(speckle(x/2.6+phase*.55,y/2.6-phase*.8,seed+3)-.5)
-     // Wide openings keep some ember texture instead of burning out to white.
-     const heat=Math.min(d,3.4+.12*d)*(.62+.75*p)+churn*(1+.8*p)+2.7*p-1.1
-     k.globalAlpha=1;k.fillStyle=emberRamp[Math.max(0,Math.min(6,Math.floor(heat)))]
-     k.fillRect(x,y,1,1)
-    }else{
-     // Spill onto the rock face, stronger under the opening than above it.
-     const reach=3+7*p,a=ditherLevel(x,y,(1+d/reach)*(.5+.5*p),5)
-     if(a>0&&d>-reach){k.globalAlpha=.62*a;k.fillStyle=d>-2.2?'#ffb35a':'#e0652f';k.fillRect(x,y,1,1)}
-    }
-   }
-   frames.set(key,el)
-  }
-  return frames.get(key)
- }
-}
-// Anvil: flat topped and square, a slab for one hand and a round stone for the
-// other. The variants differ only in how the light breaks through the body.
-const anvil=(name,openings)=>{
- const body=cut(66,43,23,[[.02,.2],[.2,.03],[.52,.07],[.84,0],[1,.17],[.97,.5],[.8,.8],[.63,1],[.3,.97],[.14,.76],[0,.5]],dusk,.2,150)
- return nine(name,{
-  body,seam:hollowOut(body,openings,7),
-  near:[cut(37,24,25,outline.slab,granite,.12,120),cut(14,16,27,outline.block,granite)],
-  far:[cut(28,28,29,outline.round,dusk,0,120),cut(13,11,31,outline.slab,granite)],
-  legs:[cut(15,14,33,outline.round,granite),cut(20,12,35,outline.block,dusk),cut(18,13,37,outline.chip,granite),cut(24,10,39,outline.slab,dusk)],
-  pose:drag(32,15),shoulder:[28,-48],core:[5,-41],head:[2,-72]
- })
-}
-// Split: one deep crack, widest at the middle, running most of the way down.
-golemDesigns.split=anvil('Split',[
- [[52,3,.6],[47,9,1.8],[49,14,2.8],[41,20,5.6],[37,25,5.8],[38,30,3.2],[31,35,1.9],[29,42,.6]],
- [[37,25,3],[29,23,1.4],[23,26,.6]],[[43,20,3],[52,24,1.3],[58,23,.5]]
-])
-// Hollow: a cave worn into the face, with the fire banked at the back.
-golemDesigns.hollow=anvil('Hollow',[
- [[30,20,4.5],[37,18,8],[45,22,8.6],[42,28,6.5]],
- [[36,13,3],[32,7,1.3],[33,2,.5]],[[47,29,3],[51,35,1.3],[49,40,.5]],[[28,22,3],[20,25,1.2],[14,23,.5]]
-])
-// Seams: no single core. Light shows wherever the slabs of the body meet.
-golemDesigns.seams=anvil('Seams',[
- [[8,13,.6],[19,17,1.5],[28,16,2.1],[38,22,3.4]],[[38,22,3.4],[46,15,2.1],[56,14,1.4],[65,9,.6]],
- [[38,22,3.4],[36,31,2],[41,37,1.3],[39,43,.6]],[[28,16,1.7],[25,8,1.2],[29,2,.5]],
- [[46,15,1.7],[52,25,1.5],[59,29,.6]],[[36,31,1.5],[25,33,1.1],[17,36,.5]]
-])
-const defaultGolem='split'
-let golemDesign=golemDesigns[new URLSearchParams(location.search).get('golem')]||golemDesigns[defaultGolem]
 </script><script>const playerMaxHP=100,tick=10,maxStamina=30,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
@@ -3372,7 +3112,7 @@ function reset(walkIn=false,nextLevel=level){
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
- if(level===4)Object.assign(enemy,{x:golemDesign.x||91,wake:0,plates:golemPlates,fallen:[],reformAge:9,molten:false,staggered:false,attack:null,attacks:[]})
+ if(level===4)Object.assign(enemy,{x:95,wake:0,cracks:0,closing:9,crackAge:9,molten:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -3499,8 +3239,8 @@ function strike(u){
  }
  impactAge=0;impact=.24;freeze=move.stop
  if(u.boost){
-  ringSteel(true);shakeAge=0;shakeStrength=1.7
-  note(level===4&&enemy.hp&&enemy.staggered?'CORE EXPOSED':'COUNTER +10',level===4?.6:.34)
+  ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
+  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
@@ -3845,7 +3585,7 @@ function draw(){
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
  if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
- else if(level===4)groundShadow(enemy.x,(golemDesign.sleeps?36:27)+6*fell)
+ else if(level===4)groundShadow(enemy.x,36+6*fell)
  else if(level===3)groundShadow(enemy.x,13+5*fell,enemy.lift*(1-fell))
  else if(enemy.hp)groundShadow(enemy.x,10,enemy.lift)
  // Her shadow spreads into a pool, then drains away after her.
@@ -3860,7 +3600,7 @@ function draw(){
   drawLooseArmor(enemy)
  }else if(level===4){
   if(!finished())drawSlam(slamAge)
-  drawGolemPlates(enemy);drawBoulders(enemy);drawGolemChips()
+  drawBoulders(enemy);drawGolemChips()
  }else if(level===2)drawKnives(enemy)
  else drawMagic(enemy)
  if(u.hp)groundShadow(u.x,11,floor-u.y)
@@ -3881,7 +3621,7 @@ function draw(){
   c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===4?golemDesign.plates?'Parry, then crack his armour':'Jump on the red outline':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  label(level===4?'Parry, then break him open':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''

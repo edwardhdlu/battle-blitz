@@ -163,7 +163,7 @@ function reset(walkIn=false,nextLevel=level){
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
- if(level===4)Object.assign(enemy,{x:golemDesign.x||91,wake:0,plates:golemPlates,fallen:[],reformAge:9,molten:false,staggered:false,attack:null,attacks:[]})
+ if(level===4)Object.assign(enemy,{x:95,wake:0,cracks:0,closing:9,crackAge:9,molten:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -290,8 +290,8 @@ function strike(u){
  }
  impactAge=0;impact=.24;freeze=move.stop
  if(u.boost){
-  ringSteel(true);shakeAge=0;shakeStrength=1.7
-  note(level===4&&enemy.hp&&enemy.staggered?'CORE EXPOSED':'COUNTER +10',level===4?.6:.34)
+  ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
+  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
@@ -636,7 +636,7 @@ function draw(){
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
  if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
- else if(level===4)groundShadow(enemy.x,(golemDesign.sleeps?36:27)+6*fell)
+ else if(level===4)groundShadow(enemy.x,36+6*fell)
  else if(level===3)groundShadow(enemy.x,13+5*fell,enemy.lift*(1-fell))
  else if(enemy.hp)groundShadow(enemy.x,10,enemy.lift)
  // Her shadow spreads into a pool, then drains away after her.
@@ -651,7 +651,7 @@ function draw(){
   drawLooseArmor(enemy)
  }else if(level===4){
   if(!finished())drawSlam(slamAge)
-  drawGolemPlates(enemy);drawBoulders(enemy);drawGolemChips()
+  drawBoulders(enemy);drawGolemChips()
  }else if(level===2)drawKnives(enemy)
  else drawMagic(enemy)
  if(u.hp)groundShadow(u.x,11,floor-u.y)
@@ -672,7 +672,7 @@ function draw(){
   c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===4?golemDesign.plates?'Parry, then crack his armour':'Jump on the red outline':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  label(level===4?'Parry, then break him open':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
