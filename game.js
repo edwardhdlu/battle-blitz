@@ -166,7 +166,7 @@ function reset(walkIn=false,nextLevel=level){
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
- if(level===5)Object.assign(enemy,{x:104,wake:0,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===5)Object.assign(enemy,{x:104,wake:0,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -316,6 +316,8 @@ function incoming(amount,red,comboHit=true){
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
    u.stunFlash=comboHit&&++enemy.parries===comboTimes.length
+   // With a sweep still to come, he only goes down once it has been jumped too.
+   if(level===5&&u.stunFlash&&enemy.attacks.some(a=>a.red&&a.at>enemy.clock)){enemy.owed=true;u.stunFlash=false}
    const felled=u.stunFlash&&level===5
    if(felled)fellDuelist(enemy)
    else if(u.stunFlash){
