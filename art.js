@@ -908,7 +908,10 @@ function shard(x,h,w,t){
  box(x+3,-h-1,1,1,ivory)
 }
 function drawSlam(age){
- const t=enemy.clock-(enemy.doubleSlam&&enemy.clock>=slamBeats[1]?slamBeats[1]:slamTime)
+ // The golem stamps on his own schedule and from further away. His wave
+ // starts at the knight's feet, where the blow lands.
+ const golem=level===4,start=golem?47:waveStart
+ const t=golem?age:enemy.clock-(enemy.doubleSlam&&enemy.clock>=slamBeats[1]?slamBeats[1]:slamTime)
  if(!enemy.hp)return
  for(const side of [-1,1]){
   c.save();c.translate(enemy.x,floor);c.scale(side,1)
@@ -931,10 +934,10 @@ function drawSlam(age){
   if(t>=0&&t<.24){
    // Slabs thrown up under the fists, sinking back as the wave leaves.
    const sink=1-(t/.24)**2
-   for(let i=0;i<6;i++)shard(5+i*6,(7+(i*7)%11)*sink,3+i%2,t)
+   for(let i=0;i<6;i++)shard(5+i*(golem?8:6),(7+(i*7)%11)*sink,3+i%2,t)
   }
   if(t>=0){
-   const x=round(waveStart+t*waveSpeed)
+   const x=round(start+t*waveSpeed)
    // A molten seam cools behind the wave.
    for(let j=0;j<46&&x-j>8;j++){
     const y=round(1.2*Math.sin((x-j)*.7))

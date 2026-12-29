@@ -252,7 +252,7 @@ const golemStones={
  far:rock(28,28,29,outline.round,dusk,0,120),farArm:rock(13,11,31,outline.slab),
  nearThigh:rock(15,14,33,outline.round),nearFoot:rock(20,12,35,outline.block,dusk),
  farThigh:rock(18,13,37,outline.chip),farFoot:rock(24,10,39,outline.slab,dusk),
- boulder:rock(20,17,71,outline.lump)
+ boulder:rock(29,25,71,outline.lump,['#38222d','#6b4438','#9d6c4b','#cb9a66','#efcf95'],.14,90)
 }
 // The same body at each width of the crack: a hairline, two stages of damage,
 // and split from top to bottom.
@@ -468,9 +468,9 @@ function drawBoulders(o){
   const p=golemPose(o)
   let x,y
   if(s<-boulderFlight){
-   x=o.x+o.dir*(p.near[0]+p.far[0])/2;y=floor+(p.near[1]+p.far[1])/2-(s<-.8?0:6)
+   x=o.x+o.dir*(p.near[0]+p.far[0])/2;y=floor+(p.near[1]+p.far[1])/2-(s<-.8?2:11)
   }else{
-   const f=1+s/boulderFlight,from=[o.x+o.dir*16,floor-78],to=[player.x+9,floor-12]
+   const f=1+s/boulderFlight,from=[o.x+o.dir*14,floor-84],to=[player.x+9,floor-12]
    ;[x,y]=toward(from,to,f);y-=10*Math.sin(Math.PI*f)
    if(!reduced.matches)for(let i=1;i<5;i++){
     const q=Math.max(0,f-i*.06),[tx,ty]=toward(from,to,q)
