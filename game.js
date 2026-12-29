@@ -166,7 +166,7 @@ function reset(walkIn=false,nextLevel=level){
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
- if(level===5)Object.assign(enemy,{x:104,wake:0,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===5)Object.assign(enemy,{x:104,wake:0,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -316,13 +316,15 @@ function incoming(amount,red,comboHit=true){
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
    u.stunFlash=comboHit&&++enemy.parries===comboTimes.length
-   if(u.stunFlash){
+   const felled=u.stunFlash&&level===5
+   if(felled)fellDuelist(enemy)
+   else if(u.stunFlash){
     const bonus=level===4?.3:comboWindow
     openingLength+=bonus
     cycleTime+=bonus
    }
    u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.30
-   note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
+   felled?note('STAGGERED',1.2):note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
    ringSteel();freeze=.058
    if(level===3&&!u.floor&&enemy.crystals>0)breakCrystal(enemy)
   }else{
@@ -718,7 +720,7 @@ function draw(){
    hint='Guard up  ·  Wait for an opening'
   }
   // The duelist's blade flashes where this text would go, so it moves over the knight.
-  if(messageTime>0)label(message,viewHeight*.78-(level===5?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='BLOCK'?gold:'#ff8787',10,level===5?34:72)
+  if(messageTime>0)label(message,viewHeight*.78-(level===5?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5?34:72)
  }
  if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
