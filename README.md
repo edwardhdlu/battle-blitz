@@ -28,7 +28,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js and golem.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js and duelist.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 
@@ -50,3 +50,13 @@ Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem sleeps 
 - Stomp: jump the red outline to avoid 20 damage, then block a punch on landing.
 
 At 300 HP he splits for good, catches fire and comes up roaring, 25% faster. He adds a second punch, throws two boulders, and follows the stomp with a hammer and a punch.
+
+## Level 5 · Spectral Duelist
+
+Beat the Stone Golem or open http://localhost:8010/?level=5. He has 550 HP and fights with two swords in set rhythms. Every swing lands on him, so parry a beat, slash, and parry the next. The flash comes 0.21 seconds before each blow, and its note climbs through the rhythm.
+
+- At full health he uses even beats, pairs, and a low sweep outlined in red.
+- At two thirds he calls up two spectral blades that strike the light beats of a waltz or echo his pairs.
+- At one third he calls up two more. The gaps shrink through a cascade before a held finish.
+
+Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He can be hit freely while he summons. Parry every blow in a rhythm to knock him off balance.
