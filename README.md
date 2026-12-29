@@ -39,4 +39,4 @@ Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400
 - Scythe Strike is a physical blow for 20 damage. Block as the blade glints, on the ground or in the air. It ignores height, so jumping alone does not avoid it.
 - Grave Collapse lasts 0.32 seconds and deals 30 damage once. Jump about 0.2 seconds before it erupts.
 
-Jump on red and slash while airborne. Each aerial hit breaks one purple crystal. Progress carries across spell rotations. After the fifth hit the mage finishes any spell already in flight, skips the rest of the chain and stays grounded for 2.35 seconds. All five crystals return when he rises.
+Jump on red and slash while airborne. Each aerial hit or perfect mid-air parry breaks one purple crystal. Progress carries across spell rotations. After the fifth crystal the mage finishes any spell already in flight, skips the rest of the chain and stays grounded for 2.35 seconds. All five crystals return when he rises.

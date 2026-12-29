@@ -96,9 +96,8 @@ function crystalPoint(o,i){
  const bob=round(1.5*Math.sin(time*3))
  return [o.x+round(26*Math.sin(angle)),floor-o.lift-40-round(26*Math.cos(angle))+bob]
 }
-function mageContact(u,o){
- if(openingAt(o.clock))return u.y>=floor-24
- if(!aerialReach(u,o))return false
+// Broken by an aerial slash or by a perfect parry in mid-air.
+function breakCrystal(o){
  const [x,y]=crystalPoint(o,o.crystals-1)
  o.crystals--
  o.shatter={x,y,start:time}
@@ -116,6 +115,11 @@ function mageContact(u,o){
   cycleTime=openingStart+openingLength
   ringSteel(true)
  }
+}
+function mageContact(u,o){
+ if(openingAt(o.clock))return u.y>=floor-24
+ if(!aerialReach(u,o))return false
+ breakCrystal(o)
  return true
 }
 function mageHint(o){
@@ -123,7 +127,7 @@ function mageHint(o){
  if(!o.crystals&&openingAt(o.clock))return 'Staggered  ·  Attack now'
  if(!s)return 'Mage grounded  ·  Attack now'
  const strike=o.attacks.find(a=>!a.height&&a.at>o.clock),gap=strike?strike.at-o.clock:9
- if(s===strike||(strike&&gap<.3))return player.floor?'Scythe strike  ·  Block on the glint':'Block the scythe in mid-air'
+ if(s===strike||(strike&&gap<.3))return player.floor?'Scythe strike  ·  Block on the glint':(o.crystals?'Parry in mid-air to break a crystal':'Block the scythe in mid-air')
  if(strike&&strike.at-s.at<.45)return 'Jump, then block the scythe in the air'
  if(!o.crystals)return 'Crystals broken  ·  Dodge this spell'
  if(aerialReach(player,o))return 'Air strike  ·  Break a crystal'

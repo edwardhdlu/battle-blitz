@@ -304,6 +304,7 @@ function incoming(amount,red,comboHit=true){
    u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.30
    note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
    ringSteel();freeze=.058
+   if(level===3&&!u.floor&&enemy.crystals>0)breakCrystal(enemy)
   }else{
    u.stamina-=tick;if(u.stamina<tick)blockInputs.clear();u.regen=0;note('BLOCK',.25);beep(380,160,.09,.15)
   }
