@@ -4171,9 +4171,10 @@ function advanceCurtain(dt){
  else reset(true,initialLevel)
 }
 
-// Seven letters land on the seven notes of the fanfare, then sway to the march.
+// YOU lands on the first three notes of the fanfare and WIN on the last three.
+// The space takes the note between. Then the letters sway to the march.
 function drawVictory(){
- const age=endAge(),word='VICTORY',y=viewHeight*.5
+ const age=endAge(),word='YOU WIN',y=viewHeight*.5
  c.save();c.font='30px Jersey';c.textAlign='left';c.lineWidth=3;c.lineJoin='round'
  const gap=1.5,widths=[...word].map(l=>c.measureText(l).width)
  let x=worldWidth/2-(widths.reduce((a,b)=>a+b)+gap*(word.length-1))/2
