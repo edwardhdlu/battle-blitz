@@ -49,6 +49,12 @@ function scheduleGolem(o){
 }
 function advanceGolem(o,dt){
  const prev=o.clock
+ if(!o.wake&&golemDesign.sleeps){
+  // The rock pile in the courtyard turns out not to be one.
+  noise(240,70,.55,.42);beep(70,46,.5,.2);shakeAge=0;shakeStrength=2.4
+  for(let i=0;i<22;i++)golemChips.push(chip(o.x-42+i*4,floor-2,i%3?undefined:'#7d9a4f'))
+ }
+ o.wake+=dt
  o.clock+=dt*(o.molten?1.12:1)
  if(o.clock>=cycleTime){
   o.clock-=cycleTime
@@ -291,6 +297,9 @@ function golemPose(o){
   }
  }
  if(golemDesign.shell)for(const hand of [p.near,p.far])hand[1]=Math.max(-60,Math.min(-32,hand[1]))
+ // Asleep he is sunk to the shoulders with both fists buried.
+ p.sleep=golemDesign.sleeps&&o.hp?1-easeStep(o.wake,0,.42):0
+ if(p.sleep){p.near=toward(p.near,[34,-3],p.sleep);p.far=toward(p.far,[-33,-2],p.sleep);p.dy=0}
  const recoil=impact*16
  p.dx-=recoil
  return p
@@ -323,16 +332,22 @@ function golemParts(o,p){
 // drops. It hovers until the light falters, then settles on the paving.
 function floatingParts(o,p,d,add,parts){
  const lift=p.foot*.75,float=reduced.matches?0:Math.sin(time*1.9)
- const sink=o.staggered?d.hover||0:0
- const at=(x,y,follow=1)=>[x+p.dx*follow,y+(d.hover?1.4*float*follow:0)+Math.min(p.dy*follow,d.hover||0)*(o.staggered?0:1)+sink-lift]
+ const sink=(o.staggered?d.hover||(d.sleeps?5:0):0)+27*(p.sleep||0)
+ const at=(x,y,follow=1)=>[x+p.dx*follow,y+(d.hover||d.sleeps?(d.sleeps?.7*(1-p.sleep):1.4)*float*follow:0)+Math.min(p.dy*follow,d.hover||(d.sleeps?4:0))*(o.staggered?0:1)+sink-lift]
  const stone=name=>typeof d.stones[name]==='function'?d.stones[name]():d.stones[name]
  const far=d.stones.fistFar||d.stones.fist,drop=d.shell?sink-lift:0
  if(d.shell||d.coreBehind)add('core',...at(...d.core))
- if(!p.front)add(far,p.far[0],p.far[1]+drop)
+ const arm=(side,hand,stone)=>{
+  if(!stone||p.sleep>.5)return
+  const from=at(side*d.shoulder[0],d.shoulder[1])
+  add(stone,...toward(from,hand,.46))
+ }
+ if(!p.front){arm(-1,p.far,d.stones.armFar||d.stones.arm);add(far,p.far[0],p.far[1]+drop)}
  for(const [name,x,y,follow] of d.body)add(stone(name),...at(x,y,follow))
  if(!d.shell&&!d.coreBehind)add('core',...at(...d.core))
  if(d.plates)for(const i of [1,0,2])if(golemPlates-o.plates<=i)add(d.plates[i],...at(...d.spots[i]),{plate:i})
- if(p.front)add(far,p.far[0],p.far[1]+drop)
+ if(p.front){arm(-1,p.far,d.stones.armFar||d.stones.arm);add(far,p.far[0],p.far[1]+drop)}
+ arm(1,p.near,d.stones.arm)
  add(d.stones.fist,p.near[0],p.near[1]+drop)
  return parts
 }
@@ -372,23 +387,15 @@ function drawStone(stone,x,y,heat){
 }
 function drawCore(x,y,power,bare,shut=false){
  const [rim,deep,mid,bright,white]=golemDesign.coreTones
+ // Nothing shows until he wakes.
+ if(shut)return
  x=round(x);y=round(y)
  // The danger outline traces anything drawn, so hold the haze back for it.
  if(bare&&!golemDanger(enemy))drawGlow(x,y,20,golemDesign.glow,.45+.35*power)
  const size=golemDesign.coreSize||1,R=n=>round(n*size)
  disk(x,y,R(7),ink);disk(x,y,R(6),rim)
- if(golemDesign.coreSize&&(shut||enemy.staggered)){
-  // Lids down to a sliver.
-  box(x-R(5),y,2*R(5)+1,2,deep);box(x-R(3),y,2*R(3)+1,1,mid)
-  return
- }
  disk(x,y,R(5),deep);disk(x,y,R(4),mid);disk(x,y,R(2+power),bright)
- if(golemDesign.coreSize){
-  // A slit pupil leans toward the knight and follows him up when he jumps.
-  const px=x+R(1.6),py=y+round(Math.max(-2,Math.min(2,(player.y-floor)/14+1)))
-  for(let j=-R(3);j<=R(3);j++)box(px-(Math.abs(j)<R(1.4)?1:0),py+j,Math.abs(j)<R(1.4)?2:1,1,ink)
-  box(px-2,py-R(2),1,1,white)
- }else if(power>.6)disk(x,y,1,white)
+ if(power>.6)disk(x,y,1,white)
  if(bare)for(let i=0;i<4;i++){
   const a=time*3+i*Math.PI/2
   box(x+9*Math.cos(a),y+9*Math.sin(a),1,1,bright)
@@ -416,7 +423,7 @@ function drawGolem(o){
   if(golemDesign.body){
    // Sparks run from the body out to each hand.
    const up=-p.foot*.75
-   if(p.foot<1)for(const [side,hand] of [[-1,p.far],[1,p.near]])for(let i=0;i<7;i++){
+   if(p.foot<1&&!p.sleep)for(const [side,hand] of [[-1,p.far],[1,p.near]])for(let i=0;i<7;i++){
     const f=((reduced.matches?0:time*.9)+i/7)%1,from=[side*sx*.6+p.dx,sy+p.dy+up]
     const [x,y]=toward(from,hand,f)
     disk(round(x),round(y+3*Math.sin(f*Math.PI)),i%2?0:1,golemDesign.links[1])
@@ -429,9 +436,10 @@ function drawGolem(o){
    link([-sx+p.dx,sy+p.dy],p.far,7);link([sx+p.dx,sy+p.dy],p.near,7)
    link([p.dx*.3,-20],[p.dx,-50+p.dy],5)
   }
+  if(p.sleep){c.beginPath();c.rect(-90,-190,180,191);c.clip()}
   for(const part of parts){
    let {x,y}=part
-   if(part.stone==='core')drawCore(x,y,pulse,!golemArmoured(o))
+   if(part.stone==='core')drawCore(x,y,pulse,!golemArmoured(o)&&!p.sleep,p.sleep>.5)
    else if(part.stone==='head')drawGolemHead(x,y,o)
    else{
     if(part.plate!==undefined&&o.reformAge<.6){
@@ -496,7 +504,7 @@ function drawGolemCollapse(o){
   const x=part.x+part.vx*f*.5,y=age<land?part.y+230*age*age:Math.max(part.y,part.rest)-4*b*(1-b)*4
   if(part.stone==='core'){
    const dim=Math.max(0,1-t/.8)
-   if(dim){c.save();c.globalAlpha=dim;drawCore(x,Math.min(y,-7),dim,false,true);c.restore()}
+   if(dim){c.save();c.globalAlpha=dim;drawCore(x,Math.min(y,-7),dim,false);c.restore()}
   }else if(part.stone==='head')drawGolemHead(x,y,o)
   else drawStone(part.stone,x,y,o.molten?Math.max(0,.8-t):0)
  }
