@@ -60,4 +60,4 @@ Beat the Stone Golem or open http://localhost:8010/?level=5. He has 550 HP and f
 
 Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He can be hit freely while he summons. Parry every blow in a rhythm, and jump the sweep if it has one, to stagger him: he drops to one knee for 1.7 to 2.5 seconds, longer for longer rhythms.
 
-His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes.
+His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes. On death his helm splits in two and the rest of him burns away.

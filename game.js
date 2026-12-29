@@ -46,7 +46,7 @@ let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,n
 let shakeAge=1,shakeStrength=0,slamAge=1
 let impactAge=1,moveHit=0,state='ready',message='',messageTime=0,viewHeight
 const deathDuration=1.05,victoryPause=.35
-function resultReady(){return deathAge>=deathDuration+(enemy.hp?0:victoryPause)}
+function resultReady(){return deathAge>=deathDuration+(enemy.hp?0:victoryPause+(level===5?.5:0))}
 let deathAge=0,rageAge=Infinity
 function finished(){return !player.hp||!enemy.hp}
 function beep(freq,end,len,vol=.075,type='triangle'){
@@ -159,7 +159,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
@@ -404,6 +404,8 @@ function step(dt){
    noise(650,90,.17,.34)
    sparks(enemy.x+28,floor-2)
   }
+  if(level===5&&!enemy.hp&&deathAge<helmBreak&&deathAge+dt>=helmBreak)breakHelm(enemy)
+  if(level===5&&!enemy.hp&&deathAge<ashStart&&deathAge+dt>=ashStart){noise(900,4200,1.1,.22);beep(740,1480,.9,.07);beep(494,988,1,.06)}
   if(level===2&&!enemy.hp&&deathAge<dissolveStart&&deathAge+dt>=dissolveStart)noise(1300,140,.75,.2)
   if(!player.hp&&deathAge<.43&&deathAge+dt>=.43){
    shakeAge=0;shakeStrength=1.4
@@ -645,7 +647,7 @@ function draw(){
  else if(level===2)!enemy.hp&&deathAge>=dissolveStart?drawShadowDeath(enemy):drawAssassin(enemy)
  else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(enemy,impact,hitDir,moveHit)
- if(enemy.hp||(level!==2&&level!==4))lightEnemy()
+ if(enemy.hp||(level!==2&&level!==4&&!duelistAsh))lightEnemy()
  if(impactAge<(u.boost?.04:.055)){
   c.globalCompositeOperation='source-atop'
   box(0,0,worldWidth,floor,u.boost?sky:ivory)
@@ -656,7 +658,7 @@ function draw(){
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
  if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
- else if(level===5)groundShadow(enemy.x,20)
+ else if(level===5){const w=20*(1-easeStep(deathAge,ashStart+.1,ashStart+.6));if(enemy.hp||w>1)groundShadow(enemy.x,enemy.hp?20:w)}
  else if(level===4)groundShadow(enemy.x,36+6*fell)
  else if(level===3)groundShadow(enemy.x,13+5*fell,enemy.lift*(1-fell))
  else if(enemy.hp)groundShadow(enemy.x,10,enemy.lift)
