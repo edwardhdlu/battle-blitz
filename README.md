@@ -59,3 +59,5 @@ Beat the Stone Golem or open http://localhost:8010/?level=5. He has 550 HP and f
 - At half health he is enraged and calls up two spectral blades. They strike the light beats of a waltz, echo his pairs, and fill in a cascade that speeds up before a held finish.
 
 Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He can be hit freely while he summons. Parry every blow in a rhythm, and jump the sweep if it has one, to stagger him: he drops to one knee for 1.7 to 2.5 seconds, longer for longer rhythms.
+
+His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes.

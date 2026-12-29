@@ -117,7 +117,92 @@ function shatterGhost(x,y){
   ghostShards.push({x,y,vx:(60+i%3*25)*Math.cos(a),vy:-(50+i%4*22)*Math.sin(a+.7),life:.3+i%3*.06})
  }
 }
+// The suit goes a piece at a time. Each one cracks, then breaks away at the
+// second mark. The helm only ever cracks.
+const armourMarks={rear:[.9,.75],chest:[.65,.5],plate:[.4,.25],helm:[.5,.25]}
+const armourPieces={rear:['pFar',11,-51,17],chest:['pChest',1,-46,-22],plate:['pNear',-9,-50,-30]}
+const pieceName=key=>armourPieces[key][0]+(key==='chest'?'':duelistPads)
+// Where the light shows through, relative to each piece.
+const armourCracks={
+ rear:[[3,-7],[2,-6],[3,-5],[2,-4],[4,-4],[1,-3],[5,-3],[2,-2]],
+ chest:[[-5,-5],[-4,-4],[-5,-3],[-4,-2],[-3,-1],[-4,0],[-2,-2],[3,0],[4,1],[-3,1]],
+ plate:[[-5,-8],[-6,-7],[-5,-6],[-6,-5],[-7,-4],[-5,-4],[-4,-3],[-7,-2],[-3,-6]],
+ helm:[[2,-10],[3,-9],[2,-8],[3,-7],[4,-6],[3,-5],[5,-7]],
+ helmWorse:[[4,-4],[5,-3],[4,-2],[5,-1],[6,0],[3,-1],[5,2],[4,3],[5,4],[1,-9],[0,-8],[6,-4]]
+}
+let fallenArmour=[],embers=[],emberDebt=0
+function hurtDuelist(o,damage){
+ const p=duelistPose(o,o.clock),part=o.hp/bossMaxHP
+ // Fire bursts out where the sword went in.
+ for(let i=0;i<8+damage*.5;i++){
+  const a=-.9+Math.random()*1.8
+  embers.push({x:o.x+p.dx-4+Math.random()*8,y:floor-44+p.dy+Math.random()*16,vx:(50+Math.random()*70)*Math.cos(a),vy:-34-60*Math.random()+50*Math.sin(a),life:.45+Math.random()*.35,max:.8,size:2+(i%3===0),drag:2.4})
+ }
+ if(!o.hp)return
+ for(const key of Object.keys(armourPieces)){
+  if(o.lost[key]||part>armourMarks[key][1])continue
+  const [,x,y,vx]=armourPieces[key],s=duelistPieces[pieceName(key)]
+  o.lost[key]=true
+  fallenArmour.push({name:pieceName(key),x:o.x+p.dx+x,y:floor+p.dy+y,vx,vy:-105,rest:floor+2-s.y-s.rows.length,bounce:0,still:false})
+  for(let i=0;i<12;i++)bronzeChip(o.x+p.dx+x,floor+p.dy+y,i)
+  shakeAge=0;shakeStrength=Math.max(shakeStrength,3)
+  noise(5200,700,.22,.4);beep(1250,310,.28,.2,'triangle');beep(820,150,.4,.16,'triangle')
+ }
+ if(Object.keys(armourPieces).some(k=>!o.lost[k]))for(let i=0;i<3;i++)bronzeChip(o.x+p.dx-4+i*5,floor+p.dy-46,i)
+}
+function bronzeChip(x,y,i){
+ ghostShards.push({x,y,vx:(i%2?1:-1)*(24+i*9%50),vy:-50-i*23%70,life:.5+i%4*.09,bronze:1+i%3})
+}
+function drawCracks(key,x,y){
+ armourCracks[key].forEach(([a,b],i)=>box(round(x)+a,round(y)+b,1,1,(i+Math.floor(time*7))%4?'#7fe6f8':'#ffffff'))
+}
+function updateEmbers(o,dt){
+ for(const e of embers){
+  const slow=Math.exp(-(e.drag||.8)*dt)
+  e.vx=e.vx*slow+(e.sway?Math.sin(time*7+e.sway)*34*dt:0);e.vy=e.vy*slow-(e.lift??46)*dt
+  e.x+=e.vx*dt;e.y+=e.vy*dt;e.life-=dt
+ }
+ embers=embers.filter(e=>e.life>0&&e.y<floor+1)
+ for(const f of fallenArmour)if(!f.still){
+  f.vy+=430*dt;f.x+=f.vx*dt;f.y+=f.vy*dt
+  if(f.y>=f.rest&&f.vy>0){
+   f.y=f.rest;f.vy*=-.34;f.vx*=.45;noise(1900,300,.09,.2/(1+f.bounce))
+   if(++f.bounce>2||f.vy>-14)f.still=true
+  }
+ }
+ if(!o.hp||o.wake<.2||reduced.matches)return
+ const p=duelistPose(o,o.clock),X=o.x+p.dx,Y=floor+p.dy
+ // He smoulders all the time, burns harder once enraged, and streams fire from
+ // whichever limb is moving fast.
+ const was=o.trail||p,speed=arm=>Math.hypot(p[arm][0]+p.dx-was[arm][0]-was.dx,p[arm][1]+p.dy-was[arm][1]-was.dy)/Math.max(dt,.001)
+ const quick={front:speed('front'),rear:speed('rear')},lunge=Math.abs(p.dx-was.dx)/Math.max(dt,.001)
+ o.trail=p
+ emberDebt+=dt*(o.felled?22:o.stage?120:80)+dt*.32*Math.min(260,quick.front+quick.rear)+dt*.4*Math.min(150,lunge)
+ while(emberDebt>=1){
+  emberDebt--
+  const u=Math.random(),v=Math.random()
+  // Shoulders, arms, waist, legs and crest all give off flame.
+  let x,y,vx=(Math.random()-.4)*14,vy=-12-Math.random()*20
+  if(u<.34){
+   const arm=quick.front>quick.rear?'front':'rear',s=arm==='front'?-5:6
+   x=s+(p[arm][0]-s)*v;y=-50+(p[arm][1]+50)*v;vx+=(p.dx-was.dx)/Math.max(dt,.001)*-.12
+  }else if(u<.56){x=-7+v*16;y=-52+Math.random()*4}
+  else if(u<.72){x=-3+v*8;y=-40+Math.random()*7}
+  else if(u<.9){const side=Math.random()<.5;x=side?-1-v*6:4+v*11;y=-30*(1-v)}
+  else{x=6+v*24;y=-74+v*9;vx+=16}
+  const life=.4+Math.random()*.6
+  embers.push({x:X+x,y:Y+y,vx,vy,life,max:life,size:Math.random()<.2?2:1,tall:Math.random()<.6,sway:1+Math.random()*6,back:Math.random()<.45,lift:o.felled?14:46})
+ }
+}
+function drawEmbers(back){
+ for(const e of embers){
+  if(!!e.back!==back)continue
+  const f=e.life/e.max,col=f>.88?'#f4ffff':f>.55?'#a5f1ff':f>.3?'#4fc3ec':f>.14?'#2284c0':'#14477f',s=f>.35?e.size:1
+  box(round(e.x),round(e.y),s,e.tall&&f>.3?s+2:s,col)
+ }
+}
 function updateDuelistEffects(o,dt){
+ updateEmbers(o,dt)
  o.flare+=dt
  for(const s of ghostShards){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=190*dt;s.life-=dt}
  ghostShards=ghostShards.filter(s=>s.life>0)
@@ -223,14 +308,20 @@ function drawFire(limbs,life=1,palette=bodyFire,style={}){
  x0=Math.floor(x0);y0=Math.floor(y0);x1=Math.ceil(x1);y1=Math.min(floor+2,Math.ceil(y1))
  const W=x1-x0+1,H=y1-y0+1;if(W<1||H<1||W>200)return
  const t=reduced.matches?0:time,lick=style.lick??1.6,heart=style.heart||[1e3,1e3],field=new Float32Array(W*H)
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const px=x+x0,py=y+y0;let d=9
-  for(const [ax,ay,dx,dy,l,r,dr] of segs){
-   const f=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)),e=Math.hypot(px-ax-dx*f,py-ay-dy*f)-r-dr*f
-   const h=Math.max(0,1.6-Math.abs(d-e))/1.6;d=Math.min(d,e)-h*h*.4
+ // Each limb only touches the pixels around it.
+ field.fill(9)
+ for(const [ax,ay,dx,dy,l,r,dr] of segs){
+  const m=Math.max(r,r+dr)+4
+  const xa=Math.max(0,Math.floor(Math.min(ax,ax+dx)-m)-x0),xb=Math.min(W-1,Math.ceil(Math.max(ax,ax+dx)+m)-x0)
+  const ya=Math.max(0,Math.floor(Math.min(ay,ay+dy)-m)-y0),yb=Math.min(H-1,Math.ceil(Math.max(ay,ay+dy)+m)-y0)
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){
+   const px=x+x0-ax,py=y+y0-ay,f=Math.max(0,Math.min(1,(px*dx+py*dy)/l)),qx=px-dx*f,qy=py-dy*f
+   const e=Math.sqrt(qx*qx+qy*qy)-r-dr*f,k=y*W+x,d=field[k],h=Math.max(0,1.6-Math.abs(d-e))/1.6
+   field[k]=Math.min(d,e)-h*h*.4
   }
-  if(d<4)d+=lick*(flicker(px*.42-t*2.2,py*.3+t*7)-.42)
-  field[y*W+x]=d
+ }
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const k=y*W+x;if(field[k]<2&&field[k]>-2)field[k]+=lick*(flicker((x+x0)*.42-t*2.2,(y+y0)*.3+t*7)-.42)
  }
  const at=(x,y)=>x<0||y<0||x>=W||y>=H?9:field[y*W+x]
  for(let y=0;y<H;y++){
@@ -339,10 +430,15 @@ function drawDuelist(o){
   drawFire([arm(S1,p.front)],life,bodyFire,look)
  }
  // All that is left of the suit: his shoulders and half a breastplate.
- piece('pFar'+duelistPads,'rear',11,-51);piece('pChest','chest',1,-46)
- // The helm sits in front of everything but the sword arm's blade.
- piece('pNear'+duelistPads,'plate',-9,-50)
+ const part=o.hp/bossMaxHP,split=(key,level=0)=>!dead&&up===1&&part<=armourMarks[key][level]
+ for(const key of ['rear','chest','plate'])if(!o.lost[key]){
+  const [,x,y]=armourPieces[key]
+  piece(pieceName(key),key,x,y);if(split(key))drawCracks(key,...at(x,y))
+ }
+ // The helm sits in front of everything but the leading sword.
  piece('helm'+duelistHelm,'helm',...head)
+ if(split('helm'))drawCracks('helm',...at(...head))
+ if(split('helm',1))drawCracks('helmWorse',...at(...head))
  sword(frontHand,p.frontAngle,-18);
 }
 // The blades he has called up, each either waiting its turn or on its way in.
@@ -423,7 +519,9 @@ function drawDuelistFront(o){
   const a=i*Math.PI/18,d=10+66*Math.sqrt(r),s=r<.4?3:r<.75?2:1,x=o.x+Math.cos(a)*d,y=floor-36+Math.sin(a)*d*.75
   if(y<floor)box(x,y,s,s,r<.35?ghostFire[3]:i%2?ghostFire[2]:ghostFire[1])
  }
- for(const s of ghostShards){const l=s.life>.15?2:1;box(s.x,s.y,l,l+1,s.life>.2?ghostFire[3]:ghostFire[2])}
+ for(const f of fallenArmour)drawPiece(f.name,f.x,f.y)
+ drawEmbers(false)
+ for(const s of ghostShards){const l=s.life>.15?2:1;box(s.x,s.y,l,s.bronze?l:l+1,s.bronze?['#fff0b8','#d8a456','#8a5a2c'][s.bronze-1]:s.life>.2?ghostFire[3]:ghostFire[2])}
  if(o.hp&&o.felled){
   const p=duelistPose(o,o.clock)
   if(p.down>.5)for(let i=0;i<4;i++){
@@ -439,6 +537,7 @@ function drawDuelistFront(o){
  c.restore()
 }
 function drawDuelistGlow(o){
+ drawEmbers(true)
  const life=o.hp?easeStep(o.wake,0,.4):Math.max(0,1-deathAge*2)
  if(life)drawGlow(o.x,floor-32,46,'#2a86c8',life*(.3+.4*Math.max(0,1-o.flare/.6)))
 }
