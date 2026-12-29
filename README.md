@@ -32,11 +32,11 @@ Edit index.html, game.js, light.js, art.js, assassin.js and mage.js for developm
 
 ## Level 3 · Skeletal Mage
 
-Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. At half health, the next rotation overlaps its spells and shortens the grounded opening. The spellbook shows a rune for each spell in flight. One jump clears Bone Spikes and the wave behind them. The red outline waits until a pending scythe has landed.
+Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. The book keeps casting while he swings, so a wave and a strike together must be jumped and then blocked in mid-air. At half health, the next rotation overlaps more attacks and shortens the grounded opening. The spellbook shows a rune for each spell in flight. One jump clears Bone Spikes and the wave behind them. A red outline means jump and a glint means block. The outline for a later spell waits until a pending scythe has landed.
 
 - Bone Spikes erupt under the knight for 20 damage.
 - Necrotic Wave sends two or three waves for 10 damage each.
-- Soul Harvest sweeps for 20 damage. Stay grounded and block as the scythe glints.
+- Scythe Strike is a physical blow for 20 damage. Block as the blade glints, on the ground or in the air. It ignores height, so jumping alone does not avoid it.
 - Grave Collapse lasts 0.32 seconds and deals 30 damage once. Jump about 0.2 seconds before it erupts.
 
 Jump on red and slash while airborne. Each aerial hit breaks one purple crystal. Progress carries across spell rotations. After the fifth hit the mage finishes any spell already in flight, skips the rest of the chain and stays grounded for 2.35 seconds. All five crystals return when he rises.

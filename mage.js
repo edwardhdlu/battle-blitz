@@ -1,26 +1,27 @@
 const mageCrystalCount=5
-const spells={
+const mageAttacks={
  spikes:{name:'Bone Spikes',color:'#ffe39c',damage:20,height:16,duration:.09},
  wave:{name:'Necrotic Wave',color:'#68ffae',damage:10,height:12,duration:.06},
- harvest:{name:'Soul Harvest',color:'#70dcff',damage:20,height:0,duration:0},
+ strike:{name:'Scythe Strike',damage:20,height:0,duration:0},
  collapse:{name:'Grave Collapse',color:'#ff7845',damage:30,height:19,duration:.32}
 }
-// Each entry is a spell and its delay after the previous impact.
+// Each entry is an attack and its delay after the previous impact. The scythe
+// is a strike, not a spell: the book can go on casting while he swings, and it
+// can be blocked anywhere, including in mid-air.
 const magePatterns=[
  [['spikes',1.25]],
  [['wave',1.25],['wave',.85]],
- [['harvest',1.25]],
- [['collapse',1.25]],
- [['wave',1.25],['wave',.85],['wave',1.04]]
+ [['strike',1.25]],
+ [['wave',1.25],['strike',.26]],
+ [['collapse',1.25]]
 ]
-// Below half health the next spell is already winding up as the last one lands.
-// A jump stays above the hazards for about .45s and lands within .5s, so one
-// jump clears spikes and the wave behind them, and there is always time to
-// touch down before the scythe.
+// A jump stays above the hazards for about .45s, so the scythe following one
+// this closely has to be blocked before landing. Every chain leaves time to touch down
+// before the next jump.
 const overlappingChains=[
- [['spikes',1.25],['wave',.22],['harvest',.62]],
- [['harvest',1.25],['wave',.60],['wave',.80]],
- [['wave',1.25],['harvest',.66],['collapse',.85]]
+ [['spikes',1.25],['wave',.22],['strike',.10]],
+ [['strike',1.25],['wave',.60],['strike',.22]],
+ [['wave',1.25],['strike',.22],['collapse',.95]]
 ]
 function startMageCycle(o){
  if(!o.crystals)o.crystals=mageCrystalCount
@@ -29,32 +30,32 @@ function startMageCycle(o){
  o.phaseTwo=phaseTwo
  const patterns=phaseTwo?overlappingChains:magePatterns
  let at=0
- o.spells=patterns[o.rotation++%patterns.length].map(([kind,gap])=>{
+ o.attacks=patterns[o.rotation++%patterns.length].map(([kind,gap])=>{
   at+=gap
-  return {kind,at,...spells[kind]}
+  return {kind,at,...mageAttacks[kind]}
  })
- const last=o.spells[o.spells.length-1]
+ const last=o.attacks[o.attacks.length-1]
  openingStart=last.at+last.duration+.18
  openingLength=phaseTwo?1.07:1.24
  cycleTime=openingStart+openingLength
  comboTimes=[];slamBeats=[];slamTime=Infinity
  o.parries=0
 }
-function currentSpell(o){
- return o.spells.find(s=>o.clock<s.at+s.duration+.15)
+function currentAttack(o){
+ return o.attacks.find(s=>o.clock<s.at+s.duration+.15)
 }
-function spellActive(o,s){
+function attackActive(o,s){
  return o.clock<s.at+s.duration+.15
 }
 // Spells whose telegraph is showing, in the order they land.
 function castingSpells(o){
- return o.spells.filter(s=>spellActive(o,s)&&s.at-o.clock<.72)
+ return o.attacks.filter(s=>s.height&&attackActive(o,s)&&s.at-o.clock<.72)
 }
 function mageDanger(o){
  // Hold the red outline back until a pending scythe has landed, so it never
  // asks for a jump while the answer is still a block.
- const block=o.spells.find(s=>!s.height&&s.at>o.clock)
- return o.spells.some(s=>s.height>0&&!(block&&block.at<s.at)&&
+ const block=o.attacks.find(s=>!s.height&&s.at>o.clock)
+ return o.attacks.some(s=>s.height>0&&!(block&&block.at<s.at)&&
   s.at-o.clock<=(s.kind==='collapse'?.38:.51)&&o.clock<s.at+s.duration)
 }
 function advanceMage(o,dt){
@@ -69,11 +70,13 @@ function advanceMage(o,dt){
   shakeAge=0;shakeStrength=2.5
   sparks(o.x,floor-2);noise(390,60,.22,.32)
  }
- for(const s of o.spells)if(spellActive(o,s))advanceSpell(o,s,prev)
+ for(const s of o.attacks)if(attackActive(o,s))advanceAttack(o,s,prev)
 }
-function advanceSpell(o,s,prev){
- if(prev<s.at-.51&&o.clock>=s.at-.51)beep(s.height?230:620,s.height?490:320,.32,.1)
- if(s.kind==='harvest'&&prev<s.at-.24&&o.clock>=s.at-.24)beep(1740,2450,.12,.08)
+function advanceAttack(o,s,prev){
+ // Spells hum as they charge. The scythe just cuts the air.
+ if(s.height&&prev<s.at-.51&&o.clock>=s.at-.51)beep(230,490,.32,.1)
+ if(!s.height&&prev<s.at-.13&&o.clock>=s.at-.13)noise(3100,420,.17,.3)
+ if(s.kind==='strike'&&prev<s.at-.24&&o.clock>=s.at-.24)beep(1740,2450,.12,.08)
  if(o.clock<s.at)return
  if(prev<s.at){
   noise(s.height?470:2400,80,.2,.32)
@@ -83,7 +86,7 @@ function advanceSpell(o,s,prev){
  if(s.hit||(o.clock>s.at+s.duration&&prev>=s.at))return
  if(s.height&&floor-player.y>=s.height)return
  s.hit=true
- incoming(s.damage,s.height>0||!player.floor,false)
+ incoming(s.damage,s.height>0,false)
 }
 function aerialReach(u,o){
  return o.crystals>0&&o.lift>=12&&floor-u.y>=14
@@ -102,11 +105,11 @@ function mageContact(u,o){
  beep(1200,2100,.13,.09)
  if(!o.crystals){
   // Resolve the hazards in flight, then skip any remaining casts in the chain.
-  const s=currentSpell(o)
+  const s=currentAttack(o)
   if(s){
    // Anything already on its way still lands.
-   o.spells=o.spells.filter(other=>other===s||other.at-o.clock<.72)
-   const last=o.spells[o.spells.length-1]
+   o.attacks=o.attacks.filter(other=>other===s||other.at-o.clock<.72)
+   const last=o.attacks[o.attacks.length-1]
    openingStart=last.at+last.duration+.18
   }
   openingLength=2.35
@@ -116,10 +119,12 @@ function mageContact(u,o){
  return true
 }
 function mageHint(o){
- const s=currentSpell(o)
+ const s=currentAttack(o)
  if(!o.crystals&&openingAt(o.clock))return 'Staggered  ·  Attack now'
  if(!s)return 'Mage grounded  ·  Attack now'
- if(s.kind==='harvest')return 'Soul Harvest  ·  Block on glint'
+ const strike=o.attacks.find(a=>!a.height&&a.at>o.clock),gap=strike?strike.at-o.clock:9
+ if(s===strike||(strike&&gap<.3))return player.floor?'Scythe strike  ·  Block on the glint':'Block the scythe in mid-air'
+ if(strike&&strike.at-s.at<.45)return 'Jump, then block the scythe in the air'
  if(!o.crystals)return 'Crystals broken  ·  Dodge this spell'
  if(aerialReach(player,o))return 'Air strike  ·  Break a crystal'
  if(s.kind==='spikes'&&castingSpells(o).some(n=>n.kind==='wave'))return 'Spikes and wave  ·  One jump clears both'
@@ -201,15 +206,17 @@ const lichMantle=[
 ]
 // Pose envelopes overlap so the cloak and weapon can settle between casts.
 function magePose(o){
- const p={sweep:0,wind:0,raise:0,thrust:0,push:0,harvest:-2}
- for(const s of o.spells){
+ const p={sweep:0,wind:0,raise:0,thrust:0,push:0,strike:-2}
+ let swinging=0
+ for(const s of o.attacks){
   const t=o.clock-s.at
   if(t<-.75||t>.52)continue
   const release=1-easeStep(t,.07,.47)
-  if(s.kind==='harvest'){
-   p.harvest=t
-   p.wind=easeStep(t,-.66,-.23)*release
-   p.sweep=easeStep(t,-.135,.009)*release
+  if(s.kind==='strike'){
+   if(t>-.75&&(p.strike<-.75||Math.abs(t)<Math.abs(p.strike)))p.strike=t
+   swinging=Math.max(swinging,easeStep(t,-.75,-.55)*(1-easeStep(t,.12,.47)))
+   p.wind=Math.max(p.wind,easeStep(t,-.66,-.23)*release)
+   p.sweep=Math.max(p.sweep,easeStep(t,-.135,.009)*release)
   }else{
    const power=s.kind==='collapse'?1.4:1
    const cast=easeStep(t,-.67,-.26)*(1-easeStep(t,-.18,.02))
@@ -218,8 +225,8 @@ function magePose(o){
    if(s.kind==='wave')p.push=easeStep(t,-.49,-.30)*(1-easeStep(t,-.18,.16))
   }
  }
- // Overlapping casts share one pair of arms.
- p.raise=Math.min(1.4,p.raise);p.thrust=Math.min(1.4,p.thrust)
+ // Both hands are on the scythe through a strike, so the book casts alone.
+ for(const k of ['raise','thrust','push'])p[k]=Math.min(1.4,p[k])*(1-swinging)
  return p
 }
 function mageArm(x,y,hx,hy,pal){
@@ -250,7 +257,6 @@ const spellbook=[
 const bookRunes={
  spikes:['..R..','.RRR.','R.R.R','..R..','..R..'],
  wave:['...RR','..R..','.R.R.','..R..','RR...'],
- harvest:['..RRR','.R...','R....','.R...','..RRR'],
  collapse:['..R..','R.R.R','.RRR.','..R..','.R.R.']
 }
 // With two spells in the air, each page carries its own rune in cast order.
@@ -280,7 +286,7 @@ function drawMage(o){
  const p=magePose(o),casting=castingSpells(o)
  const color=casting.length?casting[0].color:'#68ffe4'
  const pal={...colors,F:color,I:'#bfa399',N:'#302053',V:o.phaseTwo?'#ad315f':'#6634aa',P:o.phaseTwo?'#ff7968':'#c086ff'}
- const x=o.x+round(4*p.wind-10*p.sweep+2*p.raise-3*p.thrust+impact*12)
+ const x=o.x+round(4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12)
  const y=floor-39-o.lift+round(Math.sin(time*3)*1.4-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)
  if(!o.hp&&deathAge>=.09)return drawMageBones(x,y,deathAge-.09)
  c.save()
@@ -297,7 +303,9 @@ function drawMage(o){
  c.restore()
 }
 function drawScythe(x,y,p,pal){
- const t=p.harvest
+ const t=p.strike
+ // Bare steel for a strike. Only spells colour the blade.
+ if(t>-.75)pal={...pal,F:'#c9f4ff'}
  const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust
  const hx=x+round(2+3*p.wind-9*p.sweep+4*p.raise)
  // Keep the cutting edge clear as the mage descends during recovery.
@@ -308,7 +316,7 @@ function drawScythe(x,y,p,pal){
  }
  const front=point(-6,0),rear=point(6,0)
  mageArm(x+6,y+17,...rear,pal)
- if(p.harvest>-.75)mageArm(x-6,y+17,...front,pal)
+ if(p.strike>-.75)mageArm(x-6,y+17,...front,pal)
  else{
   const cx=x-12-round(7*p.push),cy=y+19+round(6*p.thrust-9*p.raise)
   mageArm(x-6,y+17,cx,cy,pal)
@@ -344,7 +352,7 @@ function drawScythe(x,y,p,pal){
   }
  }
  disk(...point(25,0),3,pal.V);disk(...point(25,0),1,pal.F)
- for(const [gx,gy] of p.harvest>-.75?[front,rear]:[rear]){
+ for(const [gx,gy] of p.strike>-.75?[front,rear]:[rear]){
   box(gx-2,gy-1,5,3,ivory);box(gx-2,gy,4,1,pal.I)
  }
  if(t>-.24&&t<-.02){
@@ -365,7 +373,7 @@ function drawSpell(o,s){
  const t=o.clock-s.at,x=startX
  if(t<-.72)return
  const glow=s.color
- if(s.kind==='harvest')return
+ if(s.kind==='strike')return
  if(s.kind==='wave'){
   const cx=x-round(t*134)
   for(let j=0;j<34;j++){
