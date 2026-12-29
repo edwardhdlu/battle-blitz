@@ -261,6 +261,7 @@ function hitEffects(x,y,dir,value,contactX,contactY){
 }
 function strike(u){
  u.hit=true
+ if(warded(enemy))return turnAside(enemy)
  if(level===3){
   if(!mageContact(u,enemy))return
  }else if(level<4&&!openingAt(enemy.clock)){
@@ -673,10 +674,10 @@ function draw(){
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
- }else if(level===5)drawDuelistFront(enemy)
+ }else if(level===5){drawDuelistFront(enemy);drawWard(enemy,['#f4ffff','#7fe6f8','#2284c0'])}
  else if(level===4){
   if(!finished())drawSlam(slamAge)
-  drawGolemFire(enemy);drawBoulders(enemy);drawGolemChips()
+  drawGolemFire(enemy);drawWard(enemy,['#ffe79a','#ff9a3f','#d1452c']);drawBoulders(enemy);drawGolemChips()
  }else if(level===2)drawKnives(enemy)
  else drawMagic(enemy)
  if(u.hp)groundShadow(u.x,11,floor-u.y)

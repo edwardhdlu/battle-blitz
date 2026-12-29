@@ -19,7 +19,7 @@ const duelistRhythms=[
   cascade:[['front',.85],['rear',.48],['ghost',.44],['front',.4],['ghost',.36],['rear',.34],['both',.7]]
  }
 ]
-const duelistStages=[1,1/2],summonTime=1.25,duelistReset=.05
+const duelistStages=[1,1/2],summonTime=1.1,duelistReset=.05
 const ghostFire=['#155070','#2a9cc8','#7fe6f8','#e8ffff']
 // Where each summoned blade waits, and the angle it hangs at.
 const ghostSlots=[[9,-82,108],[21,-73,122]]
@@ -209,13 +209,14 @@ function drawEmbers(back){
  }
 }
 function updateDuelistEffects(o,dt){
+ wardHit+=dt
  updateEmbers(o,dt)
  o.flare+=dt
  for(const s of ghostShards){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=190*dt;s.life-=dt}
  ghostShards=ghostShards.filter(s=>s.life>0)
 }
 function duelistHint(o){
- if(o.summoning)return 'He is calling more blades  ·  Strike now'
+ if(o.summoning)return 'Enraged  ·  Nothing can hurt him yet'
  if(offBalance(o))return 'Staggered  ·  Strike now'
  if(openingAt(o.clock))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike now'
  const next=o.attacks.find(a=>o.clock<a.at)

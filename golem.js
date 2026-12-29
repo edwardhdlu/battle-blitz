@@ -23,7 +23,7 @@ const golemReset=.04
 // At half health he splits for good and flies into a rage.
 const meltHP=300
 const rageSpeed=1.25
-const roarLength=.8
+const roarLength=.8,meltTime=1.4
 // He fights faster in a rage, but does not recover any sooner from being split.
 function golemSpeed(o){return o.molten&&!o.staggered?rageSpeed:1}
 // The glint keeps the same distance from the blow in real time.
@@ -145,15 +145,43 @@ function dropBoulder(o){
   const [x,y]=boulderAt(o,s);shatterBoulder(x,y)
  }
 }
+// Bosses shrug off everything while they change. A ring of their own fire turns
+// the sword aside, so it is plain that the hit did not land.
+let wardHit=9
+function warded(o){return level===4?o.roar:level===5&&!!o.summoning}
+function turnAside(o){
+ wardHit=0
+ sparks(o.x-(level===4?34:22),floor-24);noise(3400,900,.1,.24);beep(980,520,.14,.14,'triangle')
+}
+function drawWard(o,[bright,mid,deep]){
+ if(!o.hp||!warded(o))return
+ const left=cycleTime-o.clock,grow=easeStep(level===4?o.rage:o.clock-o.summoning.at,0,.18)*easeStep(left,0,.16)
+ const [rx,ry,cy]=level===4?[45,48,44]:[31,47,43],flash=Math.max(0,1-wardHit/.18),spin=reduced.matches?0:time*1.6
+ c.save()
+ for(let i=0;i<84;i++){
+  const a=i/84*Math.PI*2,x=o.x+rx*grow*Math.cos(a),y=floor-cy+ry*grow*Math.sin(a)
+  if(y>floor+1)continue
+  // Brightest on the side facing the knight, and all along it when struck.
+  const face=Math.max(0,-Math.cos(a)),beat=(i+Math.floor(spin*14))%7
+  c.globalAlpha=grow*Math.min(1,.62+.38*face+flash)
+  const s=flash>.3&&face>.3?3:beat<5?2:1
+  box(round(x),round(y),s,s,flash>.2&&face>.2?'#ffffff':beat<2?bright:beat<5?mid:deep)
+ }
+ c.restore()
+}
 function meltGolem(o){
  o.molten=true;o.rage=0;o.roar=true;golemFlare=0
  while(golemArmoured(o))widenCrack(o)
  staggerGolem(o)
+ // Nothing can touch him while he changes, so he does not linger over it.
+ openingLength=o.clock-openingStart+meltTime
+ cycleTime=openingStart+openingLength+golemReset
  o.deck=[]
  for(let i=0;i<20;i++)golemChips.push(chip(o.x-30+i*3,floor-60+i%5*8,emberRamp[3+i%4]))
  noise(180,1500,.6,.26)
 }
 function golemHint(o){
+ if(o.roar)return 'Enraged  ·  Nothing can hurt him yet'
  if(openingAt(o.clock)){
   if(!golemArmoured(o))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Split open  ·  Strike now'
   return player.charges?`Sword ×${player.charges}  ·  Break the crack wider`:'Too hard  ·  Parry to charge your sword'
@@ -322,7 +350,7 @@ function shatterBoulder(x,y){
  noise(1100,120,.22,.34)
 }
 function updateGolemEffects(o,dt){
- o.closing+=dt;o.crackAge+=dt;golemFlare+=dt
+ wardHit+=dt;o.closing+=dt;o.crackAge+=dt;golemFlare+=dt
  if(o.molten)o.rage+=dt
  for(const s of golemChips){
   s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=300*dt;s.life-=dt
@@ -516,7 +544,7 @@ function drawGolem(o){
    const [x,y]=p.cock.map(round),r=round(9*f)
    box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(x,y,round(r*.35),sky)
   }
-  if(o.staggered&&!p.roar)for(let i=0;i<3;i++){
+  if(o.staggered&&!o.roar)for(let i=0;i<3;i++){
    const a=time*6+i*2.1,x=round(3+p.dx+12*Math.cos(a)),y=round(-80+p.dy+3*Math.sin(a))
    box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x,y,1,1,ivory)
   }
