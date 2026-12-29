@@ -20,8 +20,8 @@ const moltenPatterns={
  stomp:[['stomp',1.05],['hammer',1.02],['fist',1]]
 }
 const golemReset=.04
-// Down to his last third he splits for good and flies into a rage.
-const meltHP=200
+// At half health he splits for good and flies into a rage.
+const meltHP=300
 const roarLength=.8
 function golemArmoured(o){return o.cracks<golemCracks}
 function scheduleGolem(o){

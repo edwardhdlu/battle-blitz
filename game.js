@@ -286,7 +286,8 @@ function strike(u){
   enemy.looseArmor={age:0,x:enemy.x+enemy.dir*root[0],y:root[1],dir:side*enemy.dir}
   noise(3600,420,.19,.23)
  }
- if(!wasRed&&enraged(enemy)){
+ const raging=!wasRed&&enraged(enemy)
+ if(raging){
   rageAge=0
   noise(3200,600,.48,.15)
  }
@@ -295,7 +296,8 @@ function strike(u){
   ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
- if(melting){shakeAge=0;shakeStrength=4;note('ENRAGED',1.1)}
+ if(melting){shakeAge=0;shakeStrength=4}
+ if((melting||raging)&&enemy.hp)note('ENRAGED',1.1)
  hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
