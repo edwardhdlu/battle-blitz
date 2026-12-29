@@ -284,7 +284,9 @@ function golemParts(o,p){
  function arm(side,fist){
   const from=[side*sx+dx,sy+1+dy],elbow=[(from[0]+fist[0])/2+side*5,(from[1]+fist[1])/2+4]
   const at=f=>toward(toward(from,elbow,f),toward(elbow,fist,f),f)
-  add(st.arm,...at(.34));add(st.forearm,...at(.68));add(st.fist,...fist)
+  // A lopsided design can carry smaller stones on the far arm.
+  const pick=name=>side<0&&st[name+'Far']||st[name]
+  add(pick('arm'),...at(.34));add(pick('forearm'),...at(.68));add(pick('fist'),...fist)
  }
  for(const [name,x,y,follow] of d.behind||[])add(st[name],x+dx*follow,y+dy*follow)
  if(!p.front)arm(-1,p.far)
@@ -292,10 +294,11 @@ function golemParts(o,p){
  add(st.shin,11+dx*.2,shin+dy*.5-p.foot*.8);add(st.foot,13+p.foot*.2,-5-p.foot)
  add(st.pelvis,dx*.3,(d.pelvisY??-24)+dy*.8)
  add(st.belly,dx*.6,(d.bellyY??-33)+dy)
- add(st.shoulder,-sx+dx,sy+dy);add(st.shoulder,sx+dx,sy+dy)
+ add(st.shoulderFar||st.shoulder,-sx+dx,sy+dy);add(st.shoulder,sx+dx,sy+dy)
  add(st.chest,d.chest[0]+dx,d.chest[1]+dy)
  add('core',d.core[0]+dx,d.core[1]+dy)
  for(const i of [1,2,0])if(golemPlates-o.plates<=i)add(d.plates[i],d.spots[i][0]+dx,d.spots[i][1]+dy,{plate:i})
+ for(const [name,x,y,follow] of d.front||[])add(st[name],x+dx*follow,y+dy*follow)
  add('head',d.head[0]+dx*1.2,d.head[1]+dy*1.3+(o.staggered?3:0))
  if(p.front)arm(-1,p.far)
  arm(1,p.near)
@@ -319,29 +322,11 @@ function drawCore(x,y,power,bare){
  }
 }
 function drawGolemHead(x,y,o){
- const {face,stones:st,glow,coreTones}=golemDesign,mood=!o.hp||o.staggered?0:o.molten?2:1,eye=face.eyes[mood]
+ const {face,glow,coreTones}=golemDesign,mood=!o.hp||o.staggered?0:o.molten?2:1,eye=face.eyes[mood]
  x=round(x);y=round(y)
- if(face.stone){
-  // A single eye follows the knight and narrows to a slit when stunned.
-  drawStone(st[face.stone],x,y,o.molten?.8:0)
-  disk(x,y,3,ink)
-  if(mood){for(let j=-3;j<=3;j++)box(x-3+Math.abs(j),y+j,7-2*Math.abs(j),1,eye);box(x+1,y-1,1,3,ink)}
-  else box(x-3,y,7,1,eye)
-  return
- }
  const {rows,palette}=face
  sprite(x-Math.floor(rows[0].length/2),y-Math.floor(rows.length/2),rows,{...palette,E:eye})
  if(o.molten){box(x-2,y-6,1,2,glow);box(x-1,y-4,1,2,coreTones[3]);box(x+5,y+3,1,2,glow)}
-}
-// Splinters that orbit a design with no shoulders to speak of.
-function drawHalo(p,front){
- const t=reduced.matches?0:time*.8,[x,y]=golemDesign.head
- for(let i=0;i<12;i++){
-  const a=t+i*Math.PI/6,depth=Math.sin(a)
-  if((depth>0)!==front)continue
-  const px=round(x+p.dx+24*Math.cos(a)),py=round(y+p.dy+4+7*depth),h=i%3?2:4
-  for(let j=-h;j<=h;j++)box(px-(Math.abs(j)<h-1?1:0),py+j,Math.abs(j)<h-1?3:1,1,Math.abs(j)===h?ink:i%3?'#7079b2':'#f3cb6b')
- }
 }
 function drawGolem(o){
  c.save();c.imageSmoothingEnabled=false
@@ -354,7 +339,6 @@ function drawGolem(o){
   // Light holds the stones together. It shows through at every joint.
   const link=(a,b,n)=>{for(let i=0;i<=n;i++)disk(round(a[0]+(b[0]-a[0])*i/n),round(a[1]+(b[1]-a[1])*i/n),i%2?2:3,golemDesign.links[i%2])}
   const [sx,sy]=golemDesign.shoulder
-  if(golemDesign.halo)drawHalo(p,false)
   link([-sx+p.dx,sy+p.dy],p.far,7);link([sx+p.dx,sy+p.dy],p.near,7)
   link([p.dx*.3,-20],[p.dx,-50+p.dy],5)
   for(const part of parts){
@@ -370,7 +354,6 @@ function drawGolem(o){
     drawStone(part.stone,x,y,part.plate===undefined?heat:0)
    }
   }
-  if(golemDesign.halo)drawHalo(p,true)
   // The same white glint that marks every blockable blow in the game.
   if(p.cock)for(const a of o.attacks){
    const f=1-Math.abs(o.clock-(a.at-.21))/.1
@@ -421,11 +404,7 @@ function drawGolemCollapse(o){
   const land=Math.sqrt(drop/230),b=Math.min(1,Math.max(0,(age-land)/.16))
   const f=Math.min(1,age/(land+.16))
   const x=part.x+part.vx*f*.5,y=age<land?part.y+230*age*age:Math.max(part.y,part.rest)-4*b*(1-b)*4
-  if(part.stone.cloth){
-   // Cloth folds down where it stood instead of toppling like stone.
-   const fold=Math.max(9,round(part.stone.h*(1-easeStep(t,.12,.7)*.86)))
-   c.drawImage(part.stone.base,round(part.x-part.stone.w/2-1),1-fold,part.stone.w+2,fold)
-  }else if(part.stone==='core'){
+  if(part.stone==='core'){
    const dim=Math.max(0,1-t/.8)
    if(dim){c.save();c.globalAlpha=dim;drawCore(x,Math.min(y,-7),dim,false);c.restore()}
   }else if(part.stone==='head')drawGolemHead(x,y,o)
