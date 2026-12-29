@@ -303,7 +303,7 @@ function strike(u){
  }
  if(melting){shakeAge=0;shakeStrength=4}
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
- if(roused)note(enemy.stage===2?'ENRAGED':'SPECTRAL BLADES',1.1)
+ if(roused)note('ENRAGED',1.1)
  hitEffects(enemy.x,floor-(level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){

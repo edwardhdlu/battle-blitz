@@ -56,7 +56,6 @@ At 300 HP he splits for good, catches fire and comes up roaring, 25% faster. He 
 Beat the Stone Golem or open http://localhost:8010/?level=5. He has 550 HP and fights with two swords in set rhythms. Every swing lands on him, so parry a beat, slash, and parry the next. The flash comes 0.21 seconds before each blow, and its note climbs through the rhythm.
 
 - At full health he uses even beats, pairs, and a low sweep outlined in red.
-- At two thirds he calls up two spectral blades that strike the light beats of a waltz or echo his pairs.
-- At one third he calls up two more. The gaps shrink through a cascade before a held finish.
+- At half health he is enraged and calls up two spectral blades. They strike the light beats of a waltz, echo his pairs, and fill in a cascade that speeds up before a held finish.
 
 Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He can be hit freely while he summons. Parry every blow in a rhythm to knock him off balance.

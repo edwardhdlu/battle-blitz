@@ -12,19 +12,16 @@ const duelistRhythms=[
  },{
   // One, two-three. The ghosts keep the light beats.
   waltz:[['front',.85],['ghost',.38],['ghost',.38],['rear',.62],['ghost',.38],['ghost',.38]],
-  echo:[['front',.85],['rear',.28],['ghost',.56],['ghost',.28],['both',.72]],
-  sweep:[['low',.9],['ghost',.6],['front',.38],['rear',.38],['ghost',.38]]
- },{
+  echo:[['front',.85],['rear',.32],['ghost',.6],['ghost',.32],['both',.72]],
+  sweep:[['low',.9],['ghost',.6],['front',.38],['rear',.38],['ghost',.38]],
   // Every gap is shorter than the last, then a held breath before the end.
-  cascade:[['front',.8],['rear',.48],['front',.42],['rear',.36],['ghost',.32],['ghost',.28],['ghost',.28],['ghost',.28],['both',.66]],
-  broken:[['front',.8],['rear',.28],['ghost',.54],['ghost',.28],['front',.54],['rear',.28],['ghost',.28],['both',.7]],
-  sweep:[['low',.88],['ghost',.58],['ghost',.32],['low',.78],['front',.58],['rear',.32]]
+  cascade:[['front',.85],['rear',.48],['ghost',.44],['front',.4],['ghost',.36],['rear',.34],['both',.7]]
  }
 ]
-const duelistStages=[1,2/3,1/3],summonTime=1.25,duelistReset=.05
+const duelistStages=[1,1/2],summonTime=1.25,duelistReset=.05
 const ghostFire=['#155070','#2a9cc8','#7fe6f8','#e8ffff']
 // Where each summoned blade waits, and the angle it hangs at.
-const ghostSlots=[[9,-82,108],[21,-73,122],[-6,-86,95],[27,-55,142]]
+const ghostSlots=[[9,-82,108],[21,-73,122]]
 function duelistStage(o){return duelistStages.findLastIndex(f=>o.hp<=bossMaxHP*f)}
 function scheduleDuelist(o){
  const set=duelistRhythms[o.stage]
@@ -87,7 +84,7 @@ function duelistDanger(o){
 function offBalance(o){
  return comboTimes.length>0&&o.parries===comboTimes.length&&openingAt(o.clock)
 }
-// Called after each hit. Losing a third of his health brings out more blades.
+// Called after each hit. At half health he calls up two spectral blades.
 function rouseDuelist(o){
  const stage=duelistStage(o)
  if(stage<=o.stage)return false
@@ -119,7 +116,7 @@ function duelistHint(o){
  const next=o.attacks.find(a=>o.clock<a.at)
  if(next?.red)return 'Jump the low sweep'
  return {march:'Even beats  ·  Parry, slash, parry, slash',gallop:[['front',.85],['rear',.32],['front',.64],['rear',.32],['front',.64],['rear',.32]],
-  echo:'His blades repeat the pair',cascade:'Faster and faster, then a pause',broken:'Pairs, then a held finish'}[o.attack]||'Follow the beat'
+  echo:'His blades repeat the pair',cascade:'Faster and faster, then a pause'}[o.attack]||'Follow the beat'
 }
 
 // Joints are offsets from his feet. He always faces left. Blade angles are in
