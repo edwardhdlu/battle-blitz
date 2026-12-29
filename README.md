@@ -8,6 +8,8 @@ Tap Attack to begin. The knight starts with 100 HP and the ogre with 500 HP. The
 - **Block (K)** guards for 340 ms on a tap or continuously while held until stamina runs out. Only a fresh press can parry. A regular block spends one stamina tick (10 of 30 points). Successful blocks briefly shake the arena unless reduced motion is enabled. A block in the last 140 ms before impact restores one tick and banks one sword charge, up to three. Each successful hit uses one charge for 10 extra damage. Three charged strikes deal 20, 20 and 30 damage. Blocking requires at least 10 stamina and has a 180 ms cooldown. Pressing again within 300 ms of a block that met nothing still blocks but cannot parry. One point recovers every 0.3 seconds.
 - **Jump (Space)** clears a red slam. Land before jumping again.
 
+Win and the letters of VICTORY land on a short fanfare while the knight walks off to the next boss. Tap to make him sprint there. Lose and YOU DIED fades in over a slow lament. Both screens and their tunes are in endings.js. With reduced motion the text fades in and the knight stays put.
+
 ## Level 1 · Ogre Brute
 
 The ogre throws a left jab, a right jab 0.6 seconds later, then a one-handed overhead smash after another second. The jabs deal 10 damage each and the overhead smash deals 20 and can be blocked or parried. Hold through the combo or time separate parries. Jump the red slam to avoid 20 damage.
@@ -28,7 +30,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js and duelist.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 

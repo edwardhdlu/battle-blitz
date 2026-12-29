@@ -46,7 +46,8 @@ let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,n
 let shakeAge=1,shakeStrength=0,slamAge=1
 let impactAge=1,moveHit=0,state='ready',message='',messageTime=0,viewHeight
 const deathDuration=1.05,victoryPause=.35
-function resultReady(){return deathAge>=deathDuration+(enemy.hp?0:victoryPause+(level===5?.5:0))}
+// Long enough that the last few frantic taps of a fight cannot skip the screen.
+function resultReady(){return endAge()>=(player.hp?.9:.5)}
 let deathAge=0,rageAge=Infinity
 function finished(){return !player.hp||!enemy.hp}
 function beep(freq,end,len,vol=.075,type='triangle'){
@@ -159,6 +160,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
+ leaving=false;stopTune()
  deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
@@ -194,9 +196,7 @@ function press(key,source){
  unlock()
  if(finished()){
   if(resultReady()){
-   if(!player.hp)reset()
-   else if(level<lastLevel)reset(true,level+1)
-   else reset(false,initialLevel)
+   leave()
   }
   return
  }
@@ -377,6 +377,7 @@ function advanceBoss(dt){
  }
 }
 function step(dt){
+ advanceCurtain(dt)
  if(state==='ready'){
   time+=dt
   if(player.x<startX){
@@ -413,13 +414,16 @@ function step(dt){
    noise(2800,90,.17,.34)
    sparks(player.x-12,floor-2)
   }
+  const before=endAge()
   deathAge+=dt
+  if(before<0&&endAge()>=0)beginEnding()
   impact=Math.max(0,impact-dt)
   player.hurt-=dt;player.clash-=dt;player.swing-=dt
   if(player.hp&&!player.floor){
    player.vy+=fallGravity*dt;player.y=Math.min(floor,player.y+player.vy*dt)
    player.floor=player.y===floor
   }
+  if(player.hp&&endAge()>=0){time+=dt;advanceVictor(dt)}
   return
  }
  rageAge+=dt
@@ -680,6 +684,10 @@ function draw(){
   drawGolemFire(enemy);drawWard(enemy,['#ffe79a','#ff9a3f','#d1452c']);drawBoulders(enemy);drawGolemChips()
  }else if(level===2)drawKnives(enemy)
  else drawMagic(enemy)
+ // The victor walks in front of the dimmed arena.
+ if(finished()&&u.hp){
+  c.globalAlpha=endFade()*.6;box(-9,-viewHeight,worldWidth+18,viewHeight*2,'#090c1b');c.globalAlpha=1
+ }
  if(u.hp)groundShadow(u.x,11,floor-u.y)
  else groundShadow(u.x-15*Math.min(1,deathAge/.43),15)
  landingDust(u);sprintDust(u)
@@ -702,11 +710,13 @@ function draw(){
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
- }else if(finished()||state==='paused'){
-  box(0,0,worldWidth,viewHeight,'#090c1bab')
-  label(finished()?(u.hp?'VICTORY':'DEFEATED'):'PAUSED',viewHeight*.5,ivory,17)
-  hint=!finished()?'Tap any button to resume':!u.hp?'Tap to retry Level '+level:
+ }else if(finished()){
+  hint=leaving?'':!u.hp?'Tap to retry Level '+level:
     level<lastLevel?`Tap for Level ${level+1}  ·  ${bossNames[level]}`:'Tap to play again'
+ }else if(state==='paused'){
+  box(0,0,worldWidth,viewHeight,'#090c1bab')
+  label('PAUSED',viewHeight*.5,ivory,17)
+  hint='Tap any button to resume'
  }else{
   if(level===5)hint=duelistHint(enemy)
   else if(level===4)hint=golemHint(enemy)
@@ -729,6 +739,8 @@ function draw(){
   if(messageTime>0)label(message,viewHeight*.78-(level===5?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5?34:72)
  }
  if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
+ if(finished()&&endAge()>=0)drawEnding()
+ if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
  present()
 }
