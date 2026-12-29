@@ -90,7 +90,7 @@ function advanceAssassin(dt){
  player.dir=a.origin
  for(const beat of comboTimes){
   if(!behind&&crossed(beat-(throwing?knifeFlight:.19)))noise(throwing?4400:2300,550,.12,.23)
-  if(crossed(beat)&&player.y>floor-16)incoming(behind?40:throwing?5:10,behind)
+  if(crossed(beat)&&player.y>floor-16)incoming(behind?40:10,behind)
  }
 }
 function assassinHint(){

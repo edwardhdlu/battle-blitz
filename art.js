@@ -291,6 +291,7 @@ const shield=[
  '.....K.....'
 ]
 const shieldEdge=['.KKGKK.','KGLMSGK','KGLMTGK','KGLMTGK','KGLCTGK','KGLMTGK','KGLMTGK','.KGMSGK','.KGLGK.','..KGK..','...K...']
+const stunShield={...plate,G:gold,C:ivory,T:'#ffd463',M:'#bc653f',L:'#fffddd'}
 const litShield={...plate,G:sky,C:'#ffffff',T:'#197faa',M:'#369ed9',L:'#ddffff'}
 function knight(u,t,run,pose=playerSprite){
  const move=moves[u.combo],cut=u.swing>0,heavy=u.combo===2
@@ -329,8 +330,8 @@ function knight(u,t,run,pose=playerSprite){
  if(guarding){
   const shove=u.clash>0?round(2*u.clash/.24):0
   line(-7,-9,-2,-12,plate.S)
-  sprite(-6+shove,-17,shield,u.clash>0?litShield:plate)
-  if(u.clash>0){
+  sprite(-6+shove,-17,shield,u.clash>0?(u.stunFlash?stunShield:litShield):plate)
+  if(u.clash>0&&!u.stunFlash){
    const radius=round(7+(.24-u.clash)*35)
    for(let i=0;i<16;i++){
     const a=i*Math.PI/8
@@ -353,6 +354,8 @@ function knight(u,t,run,pose=playerSprite){
   const progress=Math.min(1,(rising?.2:heavy?.88:.86)+age*(rising?24:8))
   angle=start+(end-start)*progress
   angle+=(guardAngle-angle)*settle
+  const fiery=u.boost||u.charges>0
+  if(fiery&&fade<1)flameArc(start,end,progress,fade,heavy,t)
   for(let i=0;i<96*progress&&age<move.active+.088;i++){
    const q=i/96
    if(q<fade*.86)continue
@@ -360,8 +363,8 @@ function knight(u,t,run,pose=playerSprite){
    const width=1+round((heavy?6:3)*Math.sin(q*Math.PI)**2*(1-fade))
    for(let j=0;j<width;j++){
     const radius=bladeLength+(heavy?5:2)*Math.sin(q*Math.PI)-j
-    const tint=u.charges>0?sky:heavy?gold:sky
-    const col=fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint
+    const tint=heavy?gold:sky
+    const col=fiery?(fade>.7?'#3678ff':j<2?'#efffff':sky):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint
     box(Math.cos(rad)*radius,Math.sin(rad)*radius,1,1,col)
    }
   }
@@ -369,6 +372,29 @@ function knight(u,t,run,pose=playerSprite){
  drawSword(angle,u.charges>0||(cut&&u.boost),t)
  box(-1,-1,3,3,plate.T);box(-1,-1,2,2,plate.L)
  c.restore()
+}
+// Each tongue curls toward the trailing edge, reversing for the rising slash.
+function flameArc(start,end,progress,fade,heavy,t){
+ const phase=reduced.matches?0:t*44
+ const span=end-start
+ for(let i=0;i<64*progress;i++){
+  const q=i/64
+  if(q<fade*.86)continue
+  const radius=bladeLength+(heavy?5:2)*Math.sin(q*Math.PI)
+  const flicker=.5+.5*Math.sin(i*.83+phase+Math.sin(i*2.7))
+  const height=round((2+(heavy?8:6)*flicker*flicker)*(1-fade))
+  for(let j=0;j<height;j++){
+   const a=start+span*(q-j*.012)
+   const x=Math.cos(a)*(radius+j),y=Math.sin(a)*(radius+j)-j*.32
+   const color=j>=height-2?'#3678ff':j>1?'#16caff':sky
+   box(x,y,1,1,color)
+  }
+  if(!reduced.matches&&i%9===4){
+   const a=start+span*q
+   const r=radius+6+flicker*4
+   box(Math.cos(a)*r,Math.sin(a)*r-7*fade,1,1,fade>.5?'#3678ff':sky)
+  }
+ }
 }
 // Sample each pixel once in blade coordinates so the bevel stays continuous.
 function drawSword(angle,charged,t){

@@ -31,7 +31,9 @@ function stunned(o){
  return o.parries===punchBeats.length&&openingAt(o.clock)
 }
 function openingAt(t){
- return t>=openingStart&&t<openingStart+openingLength
+ // Slam vulnerability starts at the windup. Keep recovery timed from the final impact.
+ const start=level===1&&slamBeats.length?slamTime-windup:openingStart
+ return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
 const guardWindow=.34,perfectWindow=.14,beatCue=.46
@@ -141,7 +143,7 @@ let level=initialLevel,startX,bossMaxHP
 const entryX=-18
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
- const name=level===2?'Elvish Assassin':'Ogre Brute'
+ const name=level===2?'Elven Assassin':'Ogre Brute'
  startX=level===2?(worldWidth-assassinGap)/2:44
  bossMaxHP=level===2?350:500
  ui('bossName').textContent=name.toUpperCase()
@@ -149,8 +151,8 @@ function reset(walkIn=false,nextLevel=level){
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  deathAge=0;rageAge=Infinity;fallenOgre=null
  blockInputs.clear()
- player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,clash:0,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,hit:false,combo:0,chain:0}
+ player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,clash:0,stunFlash:false,charges:0,boost:false,
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
@@ -162,6 +164,14 @@ function sparks(x,y){
   const angle=i*Math.PI/5
   particles.push({x,y,vx:Math.cos(angle)*54,vy:Math.sin(angle)*54-22,life:.16})
  }
+}
+function startSwing(u){
+  u.attackQueued=false
+  u.combo=u.chain>0?(u.combo+1)%3:0
+  const move=moves[u.combo]
+  u.chain=u.combo===2?0:.95
+  u.swing=move.length;u.cool=move.cool;u.hit=false;u.boost=false
+  noise(2950,410,.13,.25)
 }
 function press(key,source){
  unlock()
@@ -177,6 +187,7 @@ function press(key,source){
  if(state==='ready'){if(key!=='j')return;player.x=startX;player.gait=0;enemy.clock=0;chooseAttack();state='play';return}
  const u=player
  if(key==='k'&&u.stamina>=tick){
+  u.attackQueued=false
   if(blockInputs.size||u.guardCool>0){
    if(source){blockInputs.add(source);u.swing=0;u.boost=false}
    return
@@ -184,13 +195,11 @@ function press(key,source){
   if(source)blockInputs.add(source)
   u.guard=guardWindow;u.guardCool=level===1?.46:enemy.attack==='flurry'?.20:.30;u.swing=0;u.boost=false
   noise(1900,430,.08,.12)
- }else if(key==='j'&&u.cool<=0&&!guardingNow(u)){
-  u.combo=u.chain>0?(u.combo+1)%3:0
-  const move=moves[u.combo]
-  u.chain=u.combo===2?0:.95
-  u.swing=move.length;u.cool=move.cool;u.hit=false;u.boost=false
-  noise(2950,410,.13,.25)
+ }else if(key==='j'&&!guardingNow(u)){
+  if(u.cool<=0)startSwing(u)
+  else if(u.cool<=.11)u.attackQueued=true
  }else if(key===' '&&u.floor){
+  u.attackQueued=false
   u.jumping=true;u.vy=-jumpSpeed;u.floor=false
   beep(210,490,.12)
  }
@@ -212,6 +221,7 @@ onkeyup=e=>{
  for(const b of document.querySelectorAll('button'))if(b.dataset.key===key)b.classList.remove('down')
 }
 onblur=()=>{
+ player.attackQueued=false
  if(state==='play'&&!finished())state='paused'
  blockInputs.clear()
  document.querySelectorAll('button').forEach(b=>b.classList.remove('down'))
@@ -250,7 +260,7 @@ function strike(u){
  }
  impactAge=0;impact=.24;freeze=move.stop
  if(u.boost){
-  ringSteel(true);shakeAge=0;shakeStrength=2.8
+  ringSteel(true);shakeAge=0;shakeStrength=1.7
   note('COUNTER +10',.34)
  }
  hitEffects(enemy.x,floor-(level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
@@ -262,7 +272,8 @@ function incoming(amount,red){
   u.guard=0
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
-   if(++enemy.parries===comboTimes.length){
+   u.stunFlash=++enemy.parries===comboTimes.length
+   if(u.stunFlash){
     openingLength+=comboWindow
     cycleTime+=comboWindow
    }
@@ -274,6 +285,7 @@ function incoming(amount,red){
   }
  }else{
   const loss=Math.min(u.hp,amount)
+  u.attackQueued=false
   u.hp-=loss;u.guard=0
   u.hurt=.24;u.hurtAge=0;u.hurtPower=amount
   freeze=moves[amount>=20?2:0].stop
@@ -309,7 +321,7 @@ function advanceBoss(dt){
   if(crossed(beat)){
    slamAge=0
    noise(800,75,.32,.6);beep(108,29,.26,.3)
-   if(player.y>floor-waveHeight)incoming(10,true)
+   if(player.y>floor-waveHeight)incoming(20,true)
   }
  }
 }
@@ -349,6 +361,7 @@ function step(dt){
  time+=dt;impact=Math.max(0,impact-dt);messageTime-=dt
  const u=player
  for(const k of ['guard','guardCool','clash','swing','cool','chain','hurt'])u[k]-=dt
+ if(u.attackQueued&&u.cool<=0&&!guardingNow(u))startSwing(u)
  if(u.stamina<maxStamina&&(u.regen+=dt)>=.3){
   u.stamina++;u.regen-=.3;hud()
  }
@@ -406,6 +419,35 @@ function burst(x,y,f){
   box(r*Math.cos(a),r*Math.sin(a),1,1,sky)
  }
  if(f<.45)disk(0,0,round(5*(1-f/.45)),ivory)
+ c.restore()
+}
+function shieldBurst(u,f){
+ const shove=round(2*u.clash/.24)
+ c.save()
+ c.translate(round(u.x+u.dir*(shove-.5)*knightScale),round(u.y-12*knightScale))
+ const fade=1-f
+ const radius=reduced.matches?10:9+17*(1-fade**3)
+ // A warm pulse expands from the shield boss, distinct from cyan parries.
+ for(const r of [16,12,8]){
+  c.globalAlpha=fade*(reduced.matches?.07:.18)
+  disk(0,0,r,gold)
+ }
+ c.globalAlpha=fade
+ for(let i=0;i<96;i++){
+  const a=i*Math.PI/48
+  box(radius*Math.cos(a),radius*.74*Math.sin(a),1,1,ivory)
+ }
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,dx=Math.cos(a),dy=Math.sin(a)
+  const r=(i%2?12:20)*(reduced.matches?.5:1)*fade
+  line(0,0,dx*r,dy*r,gold)
+  line(0,0,dx*r*.73,dy*r*.73,ivory)
+  if(!reduced.matches){
+   const x=dx*radius,y=dy*radius*.74
+   box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x,y,1,1,ivory)
+  }
+ }
+ if(!reduced.matches)disk(0,0,round(4*fade**3),ivory)
  c.restore()
 }
 function parryFlash(x,y,f){
@@ -493,7 +535,7 @@ function draw(){
  if(level===2)drawAssassin(enemy)
  else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(enemy,impact,hitDir,moveHit)
- if(impactAge<.055){
+ if(impactAge<(u.boost?.04:.055)){
   c.globalCompositeOperation='source-atop'
   box(0,0,worldWidth,floor,u.boost?sky:ivory)
   c.globalCompositeOperation='source-over'
@@ -509,7 +551,7 @@ function draw(){
   drawLooseArmor(enemy)
  }else drawKnives(enemy)
  if(u.hurtAge<.055)spriteFlash=ivory
- if(u.clash>.26)spriteFlash=sky
+ if(u.clash>.26&&!u.stunFlash)spriteFlash=sky
  c.save()
  if(u.hurt>0){
   const recoil=hitRecoil(u.hurt)
@@ -524,8 +566,9 @@ function draw(){
  }
  knight(u,time,u.gait>0);spriteFlash=null
  c.restore()
- if(u.clash>0)parryFlash(u.x+6,u.y-10,1-u.clash/.30)
- if(u.boost&&impactAge<.24)burst(enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.24)
+ if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
+ else if(u.clash>0)parryFlash(u.x+6,u.y-10,1-u.clash/.30)
+ if(u.boost&&impactAge<.14)burst(enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
@@ -541,7 +584,7 @@ function draw(){
   box(0,0,worldWidth,viewHeight,'#090c1bab')
   label(finished()?(u.hp?'VICTORY':'DEFEATED'):'PAUSED',viewHeight*.5,ivory,17)
   hint=!finished()?'Tap any button to resume':!u.hp?'Tap to retry Level '+level:
-    level===1?'Tap for Level 2  ·  Elvish Assassin':'Tap to play again'
+    level===1?'Tap for Level 2  ·  Elven Assassin':'Tap to play again'
  }else{
   if(level===2)hint=assassinHint()
   else if(red){
