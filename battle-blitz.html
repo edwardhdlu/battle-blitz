@@ -2735,7 +2735,9 @@ function shardsOf(stone){
    const base=make(),glow=make(),g=base.getContext('2d')
    for(const [x,y] of list){
     const i=owner(x,y),edge=owner(x+1,y)!==i||owner(x-1,y)!==i||owner(x,y+1)!==i||owner(x,y-1)!==i,k=(y*W+x)*4
-    g.fillStyle=edge?ink:`rgb(${data[k]},${data[k+1]},${data[k+2]})`;g.fillRect(x-x0,y-y0,1,1)
+    // Once the core is out, its hollow is only a broken face of plain rock.
+    const hollow=data[k]===0x24&&data[k+1]===0x13&&data[k+2]===0x1f
+    g.fillStyle=edge?ink:hollow?dusk[speckle(x/2.5,y/2.5,9)>.55?2:1]:`rgb(${data[k]},${data[k+1]},${data[k+2]})`;g.fillRect(x-x0,y-y0,1,1)
    }
    glow.getContext('2d').drawImage(stone.glow,-x0,-y0)
    return {base,glow,w:w-2,h:h-2,ox:x0+w/2-W/2,oy:y0+h/2-H/2}
@@ -2783,22 +2785,41 @@ function drawGolem(o){
  }
  c.restore()
 }
+// Settle the pieces from the bottom up, each on the ones already down, so that
+// nothing is left hanging in the air.
+function pileRubble(parts){
+ const tops=new Map(),height=x=>tops.get(x)||0
+ for(const part of [...parts].sort((a,b)=>b.y+b.stone.h/2-a.y-a.stone.h/2)){
+  const {base}=part.stone,W=base.width,H=base.height,data=base.getContext('2d').getImageData(0,0,W,H).data
+  const left=round(part.x+part.vx*.5-W/2),columns=[]
+  for(let i=0;i<W;i++){
+   let top=-1,bottom=-1
+   for(let j=0;j<H;j++)if(data[(j*W+i)*4+3]){if(top<0)top=j;bottom=j}
+   if(top>=0)columns.push({x:left+i,top:H/2-top,bottom:bottom+1-H/2})
+  }
+  // Bed it in until nearly all of its underside is supported.
+  const seats=columns.map(col=>height(col.x)+col.bottom).sort((a,b)=>a-b)
+  const lift=Math.max(...columns.map(col=>col.bottom),seats[Math.floor(seats.length*.06)])
+  part.rest=Math.max(part.y,-lift)
+  for(const col of columns)tops.set(col.x,Math.max(height(col.x),col.top-part.rest))
+ }
+ return parts
+}
 // The light goes out and he comes apart from the feet up.
 let golemRubble=null
 function drawGolemCollapse(o){
- golemRubble??=golemParts(o,golemPose({...o,staggered:false})).flatMap(part=>
+ golemRubble??=pileRubble(golemParts(o,golemPose({...o,staggered:false})).flatMap(part=>
   shardsOf(part.stone).map(stone=>({stone,x:part.x+stone.ox,y:part.y+stone.oy}))
  ).map((part,i,all)=>{
   const spread=(i*37%all.length)/all.length-.5
-  const layer=Math.max(0,1-Math.abs(spread)*2.4)*(i%3)
-  return {...part,vx:part.x*.35+spread*46,rest:-part.stone.h/2-layer*8,delay:.05+.22*Math.min(1,-part.y/80)}
- })
+  return {...part,vx:part.x*.35+spread*46,delay:.05+.22*Math.min(1,-part.y/80)}
+ }))
  const t=deathAge-.09
  for(const part of golemRubble){
-  const age=Math.max(0,t-part.delay),drop=Math.max(0,part.rest-part.y)
+  const age=Math.max(0,t-part.delay),drop=part.rest-part.y
   const land=Math.sqrt(drop/230),b=Math.min(1,Math.max(0,(age-land)/.16))
   const x=part.x+part.vx*Math.min(1,age/(land+.16))*.5
-  const y=age<land?part.y+230*age*age:Math.max(part.y,part.rest)-16*b*(1-b)
+  const y=age<land?part.y+230*age*age:part.rest-16*b*(1-b)
   drawStone(part.stone,x,y,.9-1.4*t)
  }
  // Dust rolls out along the paving.
