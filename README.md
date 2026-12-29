@@ -32,7 +32,7 @@ Edit index.html, game.js, light.js, art.js, assassin.js, mage.js and golem.js fo
 
 ## Level 3 · Skeletal Mage
 
-Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. The book keeps casting while he swings, so a wave and a strike together must be jumped and then blocked in mid-air. At half health, the next rotation overlaps more attacks and shortens the grounded opening. The spellbook shows a rune for each spell in flight. One jump clears Bone Spikes and the wave behind them. A red outline means jump and a glint means block. The outline for a later spell waits until a pending scythe has landed.
+Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. He hovers out of reach until all five crystals are broken, then falls and is stunned for 2.35 seconds. Break a crystal with a slash in mid-air or a perfect parry in mid-air. The book keeps casting while he swings, so a wave and a strike together must be jumped and then blocked in mid-air. At half health he is enraged, and the next rotation overlaps more attacks. The spellbook shows a rune for each spell in flight. One jump clears Bone Spikes and the wave behind them. A red outline means jump and a glint means block. The outline for a later spell waits until a pending scythe has landed.
 
 - Bone Spikes erupt under the knight for 20 damage.
 - Necrotic Wave sends two or three waves for 10 damage each.

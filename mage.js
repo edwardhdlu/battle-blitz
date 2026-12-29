@@ -1,9 +1,9 @@
-const mageCrystalCount=5
+const mageCrystalCount=5,mageStun=2.35
 const mageAttacks={
  spikes:{name:'Bone Spikes',color:'#ffe39c',damage:20,height:16,duration:.09},
  wave:{name:'Necrotic Wave',color:'#68ffae',damage:10,height:12,duration:.06},
  strike:{name:'Scythe Strike',damage:20,height:0,duration:0},
- collapse:{name:'Grave Collapse',color:'#ff7845',damage:30,height:19,duration:.32}
+ collapse:{name:'Grave Collapse',color:'#ff7845',damage:30,height:16,duration:.32}
 }
 // Each entry is an attack and its delay after the previous impact. The scythe
 // is a strike, not a spell: the book can go on casting while he swings, and it
@@ -24,6 +24,8 @@ const overlappingChains=[
  [['wave',1.25],['strike',.22],['collapse',.95]]
 ]
 function startMageCycle(o){
+ // He only has to climb again if he was brought down.
+ o.rising=!o.crystals||!o.rotation
  if(!o.crystals)o.crystals=mageCrystalCount
  const phaseTwo=o.hp<=bossMaxHP/2
  if(phaseTwo&&!o.phaseTwo)o.rotation=0
@@ -36,7 +38,8 @@ function startMageCycle(o){
  })
  const last=o.attacks[o.attacks.length-1]
  openingStart=last.at+last.duration+.18
- openingLength=phaseTwo?1.07:1.24
+ // While a crystal holds him up he never lands, so there is no opening to wait for.
+ openingLength=0
  cycleTime=openingStart+openingLength
  comboTimes=[];slamBeats=[];slamTime=Infinity
  o.parries=0
@@ -65,7 +68,7 @@ function advanceMage(o,dt){
   o.clock-=cycleTime
   startMageCycle(o)
  }
- o.lift=round(21*easeStep(o.clock,0,.32)*(1-easeStep(o.clock,openingStart-.18,openingStart)))
+ o.lift=round(21*(o.rising?easeStep(o.clock,0,.32):1)*(o.crystals?1:1-easeStep(o.clock,openingStart-.18,openingStart)))
  if(!o.crystals&&prev<openingStart&&o.clock>=openingStart){
   shakeAge=0;shakeStrength=2.5
   sparks(o.x,floor-2);noise(390,60,.22,.32)
@@ -111,7 +114,8 @@ function breakCrystal(o){
    const last=o.attacks[o.attacks.length-1]
    openingStart=last.at+last.duration+.18
   }
-  openingLength=2.35
+  openingStart=Math.max(openingStart,o.clock+.18)
+  openingLength=mageStun
   cycleTime=openingStart+openingLength
   ringSteel(true)
  }
@@ -125,7 +129,7 @@ function mageContact(u,o){
 function mageHint(o){
  const s=currentAttack(o)
  if(!o.crystals&&openingAt(o.clock))return 'Staggered  ·  Attack now'
- if(!s)return 'Mage grounded  ·  Attack now'
+ if(!s)return o.crystals?'Break the crystals to bring him down':'He is falling  ·  Get ready'
  const strike=o.attacks.find(a=>!a.height&&a.at>o.clock),gap=strike?strike.at-o.clock:9
  if(s===strike||(strike&&gap<.3))return player.floor?'Scythe strike  ·  Block on the glint':(o.crystals?'Parry in mid-air to break a crystal':'Block the scythe in mid-air')
  if(strike&&strike.at-s.at<.45)return 'Jump, then block the scythe in the air'

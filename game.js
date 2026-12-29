@@ -273,7 +273,7 @@ function strike(u){
  power=move.power+(u.boost?10:0)
  if(level===4)power=golemContact(u,enemy,power)
  power=Math.min(enemy.hp,power)
- const wasRed=enraged(enemy)
+ const wasRed=enraged(enemy),wasHigh=enemy.hp>bossMaxHP/2
  const previousStage=armorStage(enemy.hp)
  enemy.hp-=power;hud()
  if(level===4&&!enemy.hp)dropBoulder(enemy)
@@ -297,7 +297,7 @@ function strike(u){
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
- if((melting||raging)&&enemy.hp)note('ENRAGED',1.1)
+ if((melting||raging||(level===3&&wasHigh&&enemy.hp<=bossMaxHP/2))&&enemy.hp)note('ENRAGED',1.1)
  hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
