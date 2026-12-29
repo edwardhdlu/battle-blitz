@@ -140,31 +140,29 @@ function duelistPose(o,t){
   }
   if(a.red){
    const wind=easeStep(s,-.62,-.34)*(1-easeStep(s,-.13,.02)),hit=easeStep(s,-.13,.02)*(1-easeStep(s,.14,.4))
-   move('front',[14,-27],180,wind);move('rear',[19,-32],174,wind)
+   move('front',[3,-26],180,wind);move('rear',[8,-32],172,wind)
    move('front',[-23,-24],0,hit);move('rear',[-18,-29],-4,hit)
    // The sweep comes round toward us, so the blades foreshorten as they pass
    // instead of swinging up through the air.
    if(hit>0&&s<.02){p.frontAngle=hit<.5?180:0;p.rearAngle=hit<.5?176:-3;p.reach=Math.max(.2,Math.abs(1-2*hit))}
-   p.dy+=17*wind+17*hit;p.dx+=6*wind-13*hit;p.step+=5*hit
+   p.reach*=1-.16*wind*(1-hit);p.dy+=17*wind+17*hit;p.dx+=6*wind-13*hit;p.step+=5*hit
    continue
   }
   for(const arm of swordArms[a.kind]){
-   const W=Math.min(a.kind==='both'?.56:.42,armRest(o,a,arm)-.1)
-   const wind=easeStep(s,-W,-Math.min(.2,W*.5))*(1-easeStep(s,-.12,0)),hit=easeStep(s,-.12,0)*(1-easeStep(s,.06,.34))
+   const W=Math.min(a.kind==='both'?.6:.5,armRest(o,a,arm)-.1)
+   // He is fully cocked by the time the blade flashes, and holds it there.
+   const wind=easeStep(s,-W,-Math.min(.25,W*.55))*(1-easeStep(s,-.12,0)),hit=easeStep(s,-.12,0)*(1-easeStep(s,.06,.34))
    const cut=a.kind==='both'?0:(a.i+(arm==='rear'?1:0))%3
-   // An overhand cut, a rising cut and a straight thrust.
-   const [from,fromAngle,to,toAngle]=a.kind==='both'?(arm==='front'?[[1,-72],114,[-25,-34],-41]:[[10,-73],92,[-20,-41],-27]):
-    [[[4,-68],126,[-25,-35],-38],[[6,-22],232,[-25,-33],326],[[9,-45],-18,[-29,-31],-28]][cut]
-   if(cut===1){
-    // Swing up from behind and below instead of round over his head.
-    const base=p[arm+'Angle'];p[arm+'Angle']=mix(base,-128,wind);p[arm]=toward(p[arm],from,wind)
-    p[arm]=toward(p[arm],to,hit);p[arm+'Angle']=mix(p[arm+'Angle'],-34,hit)
-   }else{move(arm,from,fromAngle,wind);move(arm,to,toAngle,hit)}
+   // Over the shoulder, across the body, or levelled beside his helm. In all
+   // three the point stands clear of him, where the flash can be seen.
+   const [from,fromAngle,to,toAngle]=a.kind==='both'?(arm==='front'?[[-5,-65],62,[-25,-34],-41]:[[9,-67],116,[-20,-41],-27]):
+    [[[5,-69],128,[-25,-35],-38],[[-13,-58],64,[-25,-34],-34],[[3,-67],-6,[-29,-31],-28]][cut]
+   move(arm,from,fromAngle,wind);move(arm,to,toAngle,hit)
    // The blade carries on through.
    const through=easeStep(s,0,.09)*(1-easeStep(s,.14,.36))
-   p[arm+'Angle']+=(cut===0?-22:cut===1?44:0)*through
+   p[arm+'Angle']+=(cut===2?0:-22)*through
    const share=a.kind==='both'?.5:1
-   p.dx+=(3*wind-12*hit)*share;p.dy+=(a.kind==='both'?5:2.5)*hit*share;p.step+=6*hit*share
+   p.dx+=(5*wind-12*hit)*share;p.dy+=((a.kind==='both'?5:2.5)*hit-1.5*wind)*share;p.step+=6*hit*share
   }
  }
  if(offBalance(o)){
@@ -386,13 +384,22 @@ function drawDuelistFront(o){
    drawBlade(g.x,g.y,g.a,1,21*g.grown+3);c.globalAlpha=1
   }
   const p=duelistPose(o,o.clock)
+  // The tell: the whole blade lights up and a star breaks from its point.
   for(const a of o.attacks){
-   const f=1-Math.abs(o.clock-(a.at-.21))/.085
-   if(a.red||f<=0)continue
-   for(const arm of a.kind==='ghost'?['ghost']:swordArms[a.kind].slice(0,1)){
+   // The sweep flashes red, and sooner, since a jump needs the head start.
+   const f=1-Math.abs(o.clock-(a.at-(a.red?.32:.21)))/.11,hue=a.red?'#ff5a6a':'#7fe6f8'
+   if(f<=0)continue
+   const lit=Math.min(1,f*1.7)
+   for(const arm of a.kind==='ghost'?['ghost']:swordArms[a.kind]){
     const g=arm==='ghost'?ghostPose(o,a.blade):{x:o.x+p.dx+p[arm][0],y:floor+p[arm][1]+p.dy,a:p[arm+'Angle']}
-    const [x,y]=bladeTip([g.x,g.y],g.a,15).map(round),r=round((a.kind==='both'?13:9)*f)
-    box(x-r,y,2*r+1,1,'#ffffff');box(x,y-r,1,2*r+1,'#ffffff');disk(x,y,round(r*.35),sky)
+    const long=arm==='ghost'?24:duelBlade*p.reach,[tx,ty]=bladeTip([g.x,g.y],g.a,long-2)
+    c.globalAlpha=lit
+    for(let d=5;d<long;d+=.8){const [bx,by]=bladeTip([g.x,g.y],g.a,d);emberDisk(bx,by,1.7*Math.min(1,(long-d)/7+.3),'#ffffff')}
+    c.globalAlpha=1;drawGlow(round(tx),round(ty),20,hue,.75*lit)
+    const x=round(tx),y=round(ty),big=round((a.kind==='both'?19:14)*f),q=round(big*.42)
+    box(x-big,y,2*big+1,1,'#ffffff');box(x,y-big,1,2*big+1,'#ffffff')
+    for(let k=1;k<=q;k++)for(const [ux,uy] of [[1,1],[1,-1],[-1,1],[-1,-1]])box(x+ux*k,y+uy*k,1,1,hue)
+    disk(x,y,Math.max(1,round(big*.3)),a.red?'#ff5a6a':sky);box(x-1,y-1,3,3,'#ffffff')
    }
   }
  }
