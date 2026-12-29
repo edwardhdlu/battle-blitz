@@ -99,32 +99,87 @@ const nine=(name,{body,near,far,legs,at=[0,-42],...rest})=>({
 })
 const cut=(w,h,seed,points,tones=granite,moss=0,grain=110)=>field(w,h,seed,tones,points,{moss,grain})
 
-// Shoulder heavy: the body swells toward the knight over one enormous fist.
-golemDesigns.bruiser=nine('Bruiser',{
- body:cut(62,50,3,[[0,.66],[.04,.4],[.17,.2],[.4,.1],[.62,0],[.86,.05],[.98,.27],[1,.52],[.9,.78],[.68,.96],[.34,1],[.1,.9]],granite,.16,150),
- near:[cut(36,31,5,outline.lump,granite,.12,130),cut(16,14,7,outline.round,dusk)],
- far:[cut(23,24,9,outline.block,dusk),cut(12,12,11,outline.chip,granite)],
- legs:[cut(17,13,13,outline.block,dusk),cut(22,11,15,outline.slab,granite),cut(14,14,17,outline.round,dusk),cut(18,11,19,outline.wedge,dusk)],
- pose:drag(31,17),shoulder:[27,-46],core:[10,-40],head:[6,-74]
-})
-
-// Flat topped and square, with a slab for one hand and a round stone for the other.
-golemDesigns.anvil=nine('Anvil',{
- body:cut(66,43,23,[[.02,.2],[.2,.03],[.52,.07],[.84,0],[1,.17],[.97,.5],[.8,.8],[.63,1],[.3,.97],[.14,.76],[0,.5]],dusk,.2,150),
- near:[cut(37,24,25,outline.slab,granite,.12,120),cut(14,16,27,outline.block,granite)],
- far:[cut(28,28,29,outline.round,dusk,0,120),cut(13,11,31,outline.slab,granite)],
- legs:[cut(15,14,33,outline.round,granite),cut(20,12,35,outline.block,dusk),cut(18,13,37,outline.chip,granite),cut(24,10,39,outline.slab,dusk)],
- pose:drag(32,15),shoulder:[28,-48],core:[5,-41],head:[2,-72]
-})
-
-// A tall hump that leans back, one arm hanging lower than the other.
-golemDesigns.hunch=nine('Hunch',{
- body:cut(56,60,43,[[.02,.62],[0,.36],[.1,.12],[.3,0],[.52,.04],[.7,.2],[.88,.36],[1,.58],[.94,.82],[.72,.98],[.32,1],[.1,.86]],granite,.3,160),
- near:[cut(31,31,45,outline.block,dusk,.14,120),cut(15,13,47,outline.lump,granite)],
- far:[cut(30,25,49,outline.wedge,granite,.1,120),cut(12,14,51,outline.round,dusk)],
- legs:[cut(18,13,53,outline.lump,dusk),cut(21,11,55,outline.chip,granite),cut(13,14,57,outline.block,granite),cut(20,12,59,outline.lump,dusk)],
- pose:(p,open,breath)=>{p.near=[30-2*open,-18+breath*.6+3*open];p.far=[-33,-13-breath*.6+open]},
- shoulder:[23,-46],core:[9,-37],head:[-6,-82],at:[-1,-47]
-})
-const defaultGolem='sentinel'
+// The light is inside the stone. `openings` lists cracks as [x,y,halfWidth]
+// points; wherever they run, the body is cut away and lit from within.
+const emberRamp=['#24131f','#4a1b25','#8a2f28','#d1562c','#ff9238','#ffcb62','#fff1bd']
+function hollowOut(body,openings,seed){
+ const W=body.w+2,H=body.h+2,g=body.base.getContext('2d')
+ const solid=g.getImageData(0,0,W,H).data,opaque=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&solid[(y*W+x)*4+3]>0
+ // How far inside an opening a pixel lies. Negative on the rock around it.
+ const depth=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>{
+  let best=-99
+  for(const path of openings)for(let i=1;i<path.length;i++){
+   const [ax,ay,aw]=path[i-1],[bx,by,bw]=path[i],dx=bx-ax,dy=by-ay
+   const f=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)))
+   best=Math.max(best,aw+(bw-aw)*f-Math.hypot(x-ax-dx*f,y-ay-dy*f))
+  }
+  return best+(best>-3?1.5*(speckle(x/2.2,y/2.2,seed)-.5):0)
+ }))
+ const at=(x,y)=>depth[y]?.[x]??-99
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+  if(!opaque(x,y))continue
+  const d=at(x,y)
+  if(d>0){g.fillStyle=d<1.1?ink:emberRamp[0];g.fillRect(x,y,1,1)}
+  else if(d>-1.2){
+   // The lower lip catches the sky and the upper one hangs in shadow.
+   const lower=at(x,y-1)>0||at(x-1,y-1)>0,upper=at(x,y+1)>0
+   if(lower||upper){g.fillStyle=lower?granite[4]:dusk[0];g.fillRect(x,y,1,1)}
+  }
+ }
+ // Lit states, painted the first time each is needed.
+ const frames=new Map()
+ return (power,phase)=>{
+  const level=round(Math.max(0,Math.min(1,power))*8),key=level*8+phase%6
+  if(!frames.has(key)){
+   const el=document.createElement('canvas');el.width=W;el.height=H
+   const k=el.getContext('2d'),p=level/8
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!opaque(x,y))continue
+    const d=at(x,y)
+    if(d>0){
+     const churn=1.5*(speckle(x/2.6+phase*.55,y/2.6-phase*.8,seed+3)-.5)
+     // Wide openings keep some ember texture instead of burning out to white.
+     const heat=Math.min(d,3.4+.12*d)*(.62+.75*p)+churn*(1+.8*p)+2.7*p-1.1
+     k.globalAlpha=1;k.fillStyle=emberRamp[Math.max(0,Math.min(6,Math.floor(heat)))]
+     k.fillRect(x,y,1,1)
+    }else{
+     // Spill onto the rock face, stronger under the opening than above it.
+     const reach=3+7*p,a=ditherLevel(x,y,(1+d/reach)*(.5+.5*p),5)
+     if(a>0&&d>-reach){k.globalAlpha=.62*a;k.fillStyle=d>-2.2?'#ffb35a':'#e0652f';k.fillRect(x,y,1,1)}
+    }
+   }
+   frames.set(key,el)
+  }
+  return frames.get(key)
+ }
+}
+// Anvil: flat topped and square, a slab for one hand and a round stone for the
+// other. The variants differ only in how the light breaks through the body.
+const anvil=(name,openings)=>{
+ const body=cut(66,43,23,[[.02,.2],[.2,.03],[.52,.07],[.84,0],[1,.17],[.97,.5],[.8,.8],[.63,1],[.3,.97],[.14,.76],[0,.5]],dusk,.2,150)
+ return nine(name,{
+  body,seam:hollowOut(body,openings,7),
+  near:[cut(37,24,25,outline.slab,granite,.12,120),cut(14,16,27,outline.block,granite)],
+  far:[cut(28,28,29,outline.round,dusk,0,120),cut(13,11,31,outline.slab,granite)],
+  legs:[cut(15,14,33,outline.round,granite),cut(20,12,35,outline.block,dusk),cut(18,13,37,outline.chip,granite),cut(24,10,39,outline.slab,dusk)],
+  pose:drag(32,15),shoulder:[28,-48],core:[5,-41],head:[2,-72]
+ })
+}
+// Split: one deep crack, widest at the middle, running most of the way down.
+golemDesigns.split=anvil('Split',[
+ [[52,3,.6],[47,9,1.8],[49,14,2.8],[41,20,5.6],[37,25,5.8],[38,30,3.2],[31,35,1.9],[29,42,.6]],
+ [[37,25,3],[29,23,1.4],[23,26,.6]],[[43,20,3],[52,24,1.3],[58,23,.5]]
+])
+// Hollow: a cave worn into the face, with the fire banked at the back.
+golemDesigns.hollow=anvil('Hollow',[
+ [[30,20,4.5],[37,18,8],[45,22,8.6],[42,28,6.5]],
+ [[36,13,3],[32,7,1.3],[33,2,.5]],[[47,29,3],[51,35,1.3],[49,40,.5]],[[28,22,3],[20,25,1.2],[14,23,.5]]
+])
+// Seams: no single core. Light shows wherever the slabs of the body meet.
+golemDesigns.seams=anvil('Seams',[
+ [[8,13,.6],[19,17,1.5],[28,16,2.1],[38,22,3.4]],[[38,22,3.4],[46,15,2.1],[56,14,1.4],[65,9,.6]],
+ [[38,22,3.4],[36,31,2],[41,37,1.3],[39,43,.6]],[[28,16,1.7],[25,8,1.2],[29,2,.5]],
+ [[46,15,1.7],[52,25,1.5],[59,29,.6]],[[36,31,1.5],[25,33,1.1],[17,36,.5]]
+])
+const defaultGolem='split'
 let golemDesign=golemDesigns[new URLSearchParams(location.search).get('golem')]||golemDesigns[defaultGolem]

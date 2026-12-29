@@ -352,7 +352,8 @@ function floatingParts(o,p,d,add,parts){
   add(d.stones[foot],x+(x>0?2:-2)+up*.3,-6-up+buried)
  }
  for(const [name,x,y,follow] of d.body)add(stone(name),...at(x,y,follow))
- if(!d.shell&&!d.coreBehind)add('core',...at(...d.core))
+ if(d.seam)add('seam',...at(d.body[0][1],d.body[0][2]))
+ else if(!d.shell&&!d.coreBehind)add('core',...at(...d.core))
  if(d.plates)for(const i of [1,0,2])if(golemPlates-o.plates<=i)add(d.plates[i],...at(...d.spots[i]),{plate:i})
  if(p.front){arm(-1,p.far,d.stones.armFar||d.stones.arm);add(far,p.far[0],p.far[1]+drop)}
  arm(1,p.near,d.stones.arm)
@@ -388,6 +389,7 @@ function shardsOf(stone){
  }
  return shardCache.get(stone)
 }
+const stoneBody=()=>golemDesign.stones[golemDesign.body[0][0]]
 function drawStone(stone,x,y,heat){
  const px=round(x-stone.w/2-1),py=round(y-stone.h/2-1)
  c.drawImage(stone.base,px,py)
@@ -447,7 +449,12 @@ function drawGolem(o){
   if(p.sleep){c.beginPath();c.rect(-90,-190,180,191);c.clip()}
   for(const part of parts){
    let {x,y}=part
-   if(part.stone==='core')drawCore(x,y,pulse,!golemArmoured(o)&&!p.sleep,p.sleep>.5)
+   if(part.stone==='seam'){
+    // Banked while he guards, stoked when he is open, blazing when stunned.
+    const open=openingAt(o.clock)&&state==='play'
+    const power=(1-p.sleep)*((o.staggered?.92:o.molten?.74:open?.7:.42)+.1*pulse)
+    if(p.sleep<.8)c.drawImage(golemDesign.seam(power,reduced.matches?0:Math.floor(time*7)),round(x-stoneBody().w/2-1),round(y-stoneBody().h/2-1))
+   }else if(part.stone==='core')drawCore(x,y,pulse,!golemArmoured(o)&&!p.sleep,p.sleep>.5)
    else if(part.stone==='head')drawGolemHead(x,y,o)
    else{
     if(part.plate!==undefined&&o.reformAge<.6){
@@ -510,11 +517,12 @@ function drawGolemCollapse(o){
   const land=Math.sqrt(drop/230),b=Math.min(1,Math.max(0,(age-land)/.16))
   const f=Math.min(1,age/(land+.16))
   const x=part.x+part.vx*f*.5,y=age<land?part.y+230*age*age:Math.max(part.y,part.rest)-4*b*(1-b)*4
+  if(part.stone==='seam')continue
   if(part.stone==='core'){
    const dim=Math.max(0,1-t/.8)
    if(dim){c.save();c.globalAlpha=dim;drawCore(x,Math.min(y,-7),dim,false);c.restore()}
   }else if(part.stone==='head')drawGolemHead(x,y,o)
-  else drawStone(part.stone,x,y,o.molten?Math.max(0,.8-t):0)
+  else drawStone(part.stone,x,y,o.molten||golemDesign.seam?Math.max(0,.9-1.4*t):0)
  }
  // Dust rolls out along the paving.
  const f=Math.min(1,Math.max(0,(t-.2)/.75))
