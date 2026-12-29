@@ -1769,10 +1769,7 @@ function startMageCycle(o){
  // He only has to climb again if he was brought down.
  o.rising=!o.crystals||!o.rotation
  if(!o.crystals)o.crystals=mageCrystalCount
- const phaseTwo=o.hp<=bossMaxHP/2
- if(phaseTwo&&!o.phaseTwo)o.rotation=0
- o.phaseTwo=phaseTwo
- const patterns=phaseTwo?overlappingChains:magePatterns
+ const patterns=o.phaseTwo?overlappingChains:magePatterns
  let at=0
  o.attacks=patterns[o.rotation++%patterns.length].map(([kind,gap])=>{
   at+=gap
@@ -1785,6 +1782,12 @@ function startMageCycle(o){
  cycleTime=openingStart+openingLength
  comboTimes=[];slamBeats=[];slamTime=Infinity
  o.parries=0
+}
+// He turns on the very hit that takes him to half health, still on his knees.
+function enrageMage(o){
+ o.phaseTwo=true;o.rotation=0;rageAge=0
+ shakeAge=0;shakeStrength=3.4
+ noise(260,2600,.5,.3);beep(420,70,.6,.24,'sawtooth')
 }
 function currentAttack(o){
  return o.attacks.find(s=>o.clock<s.at+s.duration+.15)
@@ -2115,6 +2118,16 @@ function drawScythe(x,y,p,pal){
  }
 }
 function drawMagic(o){
+ // Grave-fire bursts out of him as he loses his temper.
+ if(o.phaseTwo&&rageAge<.6){
+  const f=rageAge/.6,y0=floor-o.lift-18
+  if(f<.5)drawGlow(o.x,y0,34,'#ff4a5c',.9*(1-f*2))
+  for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,d=8+44*Math.sqrt(f)+(i%2)*4,s=f<.45?3:f<.75?2:1
+   const x=o.x+Math.cos(a)*d,y=y0+Math.sin(a)*d*.8
+   if(y<floor)box(round(x),round(y),s,s,f<.3?'#ffe0c4':i%2?'#ff7968':'#ad315f')
+  }
+ }
  if(!o.hp)return
  drawCrystals(o)
  for(const s of castingSpells(o))drawSpell(o,s)
@@ -3272,7 +3285,7 @@ function reset(walkIn=false,nextLevel=level){
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
- if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
+ if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
@@ -3396,6 +3409,7 @@ function strike(u){
   enemy.looseArmor={age:0,x:enemy.x+enemy.dir*root[0],y:root[1],dir:side*enemy.dir}
   noise(3600,420,.19,.23)
  }
+ if(level===3&&wasHigh&&enemy.hp&&enemy.hp<=bossMaxHP/2)enrageMage(enemy)
  const raging=!wasRed&&enraged(enemy)
  if(raging){
   rageAge=0
@@ -3407,7 +3421,7 @@ function strike(u){
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
- if((melting||raging||(level===3&&wasHigh&&enemy.hp<=bossMaxHP/2))&&enemy.hp)note('ENRAGED',1.1)
+ if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){

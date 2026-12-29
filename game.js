@@ -162,7 +162,7 @@ function reset(walkIn=false,nextLevel=level){
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
- if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,attacks:[]})
+ if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
@@ -286,6 +286,7 @@ function strike(u){
   enemy.looseArmor={age:0,x:enemy.x+enemy.dir*root[0],y:root[1],dir:side*enemy.dir}
   noise(3600,420,.19,.23)
  }
+ if(level===3&&wasHigh&&enemy.hp&&enemy.hp<=bossMaxHP/2)enrageMage(enemy)
  const raging=!wasRed&&enraged(enemy)
  if(raging){
   rageAge=0
@@ -297,7 +298,7 @@ function strike(u){
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
- if((melting||raging||(level===3&&wasHigh&&enemy.hp<=bossMaxHP/2))&&enemy.hp)note('ENRAGED',1.1)
+ if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  hitEffects(enemy.x,floor-(level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){

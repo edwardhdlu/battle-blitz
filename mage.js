@@ -27,10 +27,7 @@ function startMageCycle(o){
  // He only has to climb again if he was brought down.
  o.rising=!o.crystals||!o.rotation
  if(!o.crystals)o.crystals=mageCrystalCount
- const phaseTwo=o.hp<=bossMaxHP/2
- if(phaseTwo&&!o.phaseTwo)o.rotation=0
- o.phaseTwo=phaseTwo
- const patterns=phaseTwo?overlappingChains:magePatterns
+ const patterns=o.phaseTwo?overlappingChains:magePatterns
  let at=0
  o.attacks=patterns[o.rotation++%patterns.length].map(([kind,gap])=>{
   at+=gap
@@ -43,6 +40,12 @@ function startMageCycle(o){
  cycleTime=openingStart+openingLength
  comboTimes=[];slamBeats=[];slamTime=Infinity
  o.parries=0
+}
+// He turns on the very hit that takes him to half health, still on his knees.
+function enrageMage(o){
+ o.phaseTwo=true;o.rotation=0;rageAge=0
+ shakeAge=0;shakeStrength=3.4
+ noise(260,2600,.5,.3);beep(420,70,.6,.24,'sawtooth')
 }
 function currentAttack(o){
  return o.attacks.find(s=>o.clock<s.at+s.duration+.15)
@@ -373,6 +376,16 @@ function drawScythe(x,y,p,pal){
  }
 }
 function drawMagic(o){
+ // Grave-fire bursts out of him as he loses his temper.
+ if(o.phaseTwo&&rageAge<.6){
+  const f=rageAge/.6,y0=floor-o.lift-18
+  if(f<.5)drawGlow(o.x,y0,34,'#ff4a5c',.9*(1-f*2))
+  for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,d=8+44*Math.sqrt(f)+(i%2)*4,s=f<.45?3:f<.75?2:1
+   const x=o.x+Math.cos(a)*d,y=y0+Math.sin(a)*d*.8
+   if(y<floor)box(round(x),round(y),s,s,f<.3?'#ffe0c4':i%2?'#ff7968':'#ad315f')
+  }
+ }
  if(!o.hp)return
  drawCrystals(o)
  for(const s of castingSpells(o))drawSpell(o,s)
