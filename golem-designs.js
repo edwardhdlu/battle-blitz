@@ -82,83 +82,49 @@ const outline={
 }
 const amber={glow:'#ff8a35',coreTones:warmCore,links:warmLink}
 
-// Fuse overlapping stones into one craggy mass.
-function heap(w,h,list){
- const make=()=>{const el=document.createElement('canvas');el.width=w+2;el.height=h+2;return el}
- const base=make(),glow=make(),g=base.getContext('2d'),k=glow.getContext('2d')
- for(const [stone,x,y] of list){
-  g.drawImage(stone.base,x,y)
-  // Whatever is laid on top also hides the fissures underneath.
-  k.globalCompositeOperation='destination-out';k.drawImage(stone.base,x,y)
-  k.globalCompositeOperation='source-over';k.drawImage(stone.glow,x,y)
- }
- return {base,glow,w,h}
-}
 // Knuckles nearly on the ground, too heavy to carry any higher.
 const drag=(reach,height)=>(p,open,breath)=>{
  p.near=[reach-2*open,-height+breath*.6+3*open];p.far=[-reach,-height-breath*.6+3*open]
 }
 const granite=['#38323f','#5c535c','#857a78','#b0a38f','#dccfae'],dusk=['#2f2c3d','#4c4757','#716a74','#9a9088','#c8bca2']
 
-// Heap: low, broad and mossy, a hillside that got up.
-golemDesigns.heap=(()=>{
- const f=(w,h,seed,shape,moss=0,tones=granite)=>field(w,h,seed,tones,outline[shape],{moss,grain:95})
- return {
-  name:'Heap',x:95,sleeps:true,
-  stones:{
-   body:heap(68,58,[[f(32,34,3,'block',.12,dusk),0,14],[f(34,38,5,'lump',.16),34,10],[f(44,30,9,'slab',.42),12,0],[f(50,34,13,'lump'),10,23]]),
-   leg:f(20,15,17,'block',0,dusk),arm:f(18,16,19,'round',0,dusk),armFar:f(16,15,23,'chip',0,dusk),
-   fist:f(30,26,29,'lump',.12),fistFar:f(27,25,31,'block',.12),boulder:stones.boulder
-  },
-  pose:drag(31,17),shoulder:[27,-42],core:[8,-35],head:[4,-66],
-  body:[['leg',-15,-7,.1],['leg',15,-7,.1],['body',0,-37,1]],...amber
- }
-})()
+// Nine stones: one for the body, two to a leg, a small one for each arm and a
+// big one for each hand. No two sides match.
+const nine=(name,{body,near,far,legs,at=[0,-42],...rest})=>({
+ name,x:95,sleeps:true,bury:37,
+ stones:{body,fist:near[0],arm:near[1],fistFar:far[0],armFar:far[1],
+  thigh:legs[0],foot:legs[1],thighFar:legs[2],footFar:legs[3],boulder:stones.boulder},
+ legs:[['thighFar','footFar',-15],['thigh','foot',14]],
+ body:[['body',...at,1]],...amber,...rest
+})
+const cut=(w,h,seed,points,tones=granite,moss=0,grain=110)=>field(w,h,seed,tones,points,{moss,grain})
 
-// Shelf: tilted layers of rock thrusting forward over the knight.
-golemDesigns.shelf=(()=>{
- const f=(w,h,seed,points,moss=0,tones=granite)=>field(w,h,seed,tones,points,{moss,grain:80})
- const shelf=[[0,.62],[.1,.3],[.42,.12],[.8,0],[1,.22],[.94,.58],[.6,.82],[.2,1],[.04,.86]]
- return {
-  name:'Shelf',x:95,sleeps:true,
-  stones:{
-   body:heap(70,68,[[f(40,34,33,outline.lump,0,dusk),6,33],[f(44,28,35,shelf,.1,dusk),2,24],[f(50,27,37,shelf,0),10,13],[f(52,25,41,shelf,.44),18,0]]),
-   leg:f(21,16,43,outline.wedge,0,dusk),arm:f(20,14,47,outline.slab,0,dusk),
-   fist:f(33,21,53,shelf,.1),fistFar:f(25,26,59,outline.wedge,.1),boulder:stones.boulder
-  },
-  pose:drag(32,15),shoulder:[25,-42],core:[6,-31],head:[14,-76],
-  body:[['leg',-14,-7,.1],['leg',12,-7,.1],['body',0,-42,1]],...amber
- }
-})()
+// Shoulder heavy: the body swells toward the knight over one enormous fist.
+golemDesigns.bruiser=nine('Bruiser',{
+ body:cut(62,50,3,[[0,.66],[.04,.4],[.17,.2],[.4,.1],[.62,0],[.86,.05],[.98,.27],[1,.52],[.9,.78],[.68,.96],[.34,1],[.1,.9]],granite,.16,150),
+ near:[cut(36,31,5,outline.lump,granite,.12,130),cut(16,14,7,outline.round,dusk)],
+ far:[cut(23,24,9,outline.block,dusk),cut(12,12,11,outline.chip,granite)],
+ legs:[cut(17,13,13,outline.block,dusk),cut(22,11,15,outline.slab,granite),cut(14,14,17,outline.round,dusk),cut(18,11,19,outline.wedge,dusk)],
+ pose:drag(31,17),shoulder:[27,-46],core:[10,-40],head:[6,-74]
+})
 
-// Rampart: the hill took a piece of the castle with it when it rose.
-golemDesigns.rampart=(()=>{
- const f=(w,h,seed,shape,moss=0,tones=granite)=>field(w,h,seed,tones,outline[shape],{moss,grain:95})
- const brick=['#372a43','#574862','#7d6a80','#a68d95','#d3b3a6']
- const wall=(w,h,seed,crenels)=>carve(w,h,seed,(x,y)=>{
-  // Broken along the lower edge, still crenellated along the top.
-  if(x<1||x>w||y<1||y>h-5*speckle(x/4,1,seed))return null
-  if(crenels&&y<6&&(x+3)%12>7)return null
-  const row=Math.floor(y/6),sx=x+(row%2)*5
-  if(y%6===0||sx%10===0)return brick[0]
-  return tint(brick,2.7+.8*(x/w-.5)-1.1*y/h+(y%6===1?.8:0)+.9*(speckle(Math.floor(sx/10)*3,row*3,seed)-.5))
- })
- const pole=carve(18,30,3,(x,y)=>{
-  if(x>=1&&x<=4)return y<4?'#f0c56a':x===3?'#c08a5a':'#8a5a44'
-  const tail=17-3*Math.abs(Math.sin(y*1.1))
-  if(y>3&&y<17&&x>4&&x<tail)return y>8&&y<12&&x>7&&x<11?gold:y%5===0?'#7d2740':'#b8394f'
-  return null
- })
- return {
-  name:'Rampart',x:95,sleeps:true,
-  stones:{
-   body:heap(70,78,[[pole,8,0],[wall(34,38,5,true),6,20],[f(33,36,63,'lump',.16,dusk),0,38],[f(38,40,67,'block',.3),32,26],[f(48,33,71,'lump',.14),12,44]]),
-   leg:f(20,15,73,'block',0,dusk),arm:f(18,16,79,'round',0,dusk),
-   fist:f(30,26,83,'block',.14),fistFar:heap(28,27,[[wall(20,22,9,false),6,4],[f(24,20,89,'lump',.1),0,7]]),boulder:stones.boulder
-  },
-  pose:drag(31,17),shoulder:[27,-42],core:[9,-34],head:[6,-80],
-  body:[['leg',-15,-7,.1],['leg',15,-7,.1],['body',0,-46,1]],...amber
- }
-})()
+// Flat topped and square, with a slab for one hand and a round stone for the other.
+golemDesigns.anvil=nine('Anvil',{
+ body:cut(66,43,23,[[.02,.2],[.2,.03],[.52,.07],[.84,0],[1,.17],[.97,.5],[.8,.8],[.63,1],[.3,.97],[.14,.76],[0,.5]],dusk,.2,150),
+ near:[cut(37,24,25,outline.slab,granite,.12,120),cut(14,16,27,outline.block,granite)],
+ far:[cut(28,28,29,outline.round,dusk,0,120),cut(13,11,31,outline.slab,granite)],
+ legs:[cut(15,14,33,outline.round,granite),cut(20,12,35,outline.block,dusk),cut(18,13,37,outline.chip,granite),cut(24,10,39,outline.slab,dusk)],
+ pose:drag(32,15),shoulder:[28,-48],core:[5,-41],head:[2,-72]
+})
+
+// A tall hump that leans back, one arm hanging lower than the other.
+golemDesigns.hunch=nine('Hunch',{
+ body:cut(56,60,43,[[.02,.62],[0,.36],[.1,.12],[.3,0],[.52,.04],[.7,.2],[.88,.36],[1,.58],[.94,.82],[.72,.98],[.32,1],[.1,.86]],granite,.3,160),
+ near:[cut(31,31,45,outline.block,dusk,.14,120),cut(15,13,47,outline.lump,granite)],
+ far:[cut(30,25,49,outline.wedge,granite,.1,120),cut(12,14,51,outline.round,dusk)],
+ legs:[cut(18,13,53,outline.lump,dusk),cut(21,11,55,outline.chip,granite),cut(13,14,57,outline.block,granite),cut(20,12,59,outline.lump,dusk)],
+ pose:(p,open,breath)=>{p.near=[30-2*open,-18+breath*.6+3*open];p.far=[-33,-13-breath*.6+open]},
+ shoulder:[23,-46],core:[9,-37],head:[-6,-82],at:[-1,-47]
+})
 const defaultGolem='sentinel'
 let golemDesign=golemDesigns[new URLSearchParams(location.search).get('golem')]||golemDesigns[defaultGolem]

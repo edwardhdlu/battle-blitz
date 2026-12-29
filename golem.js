@@ -331,8 +331,9 @@ function golemParts(o,p){
 // A body of loose stones has no legs to stamp with, so the whole mass rises and
 // drops. It hovers until the light falters, then settles on the paving.
 function floatingParts(o,p,d,add,parts){
- const lift=p.foot*.75,float=reduced.matches?0:Math.sin(time*1.9)
- const sink=(o.staggered?d.hover||(d.sleeps?5:0):0)+27*(p.sleep||0)
+ // With legs he stamps one of them. Without, the whole mass has to drop.
+ const lift=p.foot*(d.legs?.12:.75),float=reduced.matches?0:Math.sin(time*1.9)
+ const sink=(o.staggered?d.hover||(d.sleeps?5:0):0)+(d.bury||27)*(p.sleep||0)
  const at=(x,y,follow=1)=>[x+p.dx*follow,y+(d.hover||d.sleeps?(d.sleeps?.7*(1-p.sleep):1.4)*float*follow:0)+Math.min(p.dy*follow,d.hover||(d.sleeps?4:0))*(o.staggered?0:1)+sink-lift]
  const stone=name=>typeof d.stones[name]==='function'?d.stones[name]():d.stones[name]
  const far=d.stones.fistFar||d.stones.fist,drop=d.shell?sink-lift:0
@@ -343,6 +344,13 @@ function floatingParts(o,p,d,add,parts){
   add(stone,...toward(from,hand,.46))
  }
  if(!p.front){arm(-1,p.far,d.stones.armFar||d.stones.arm);add(far,p.far[0],p.far[1]+drop)}
+ const buried=(d.bury||27)*(p.sleep||0)
+ for(const [thigh,foot,x] of d.legs||[]){
+  const up=x>0?p.foot*.85:0,bend=o.staggered?4:Math.min(4,p.dy*.5)
+  // The knee swings out as the foot comes up.
+  add(d.stones[thigh],x+p.dx*.35+up*.25,-17+bend*(1-(p.sleep||0))-up*.75+buried)
+  add(d.stones[foot],x+(x>0?2:-2)+up*.3,-6-up+buried)
+ }
  for(const [name,x,y,follow] of d.body)add(stone(name),...at(x,y,follow))
  if(!d.shell&&!d.coreBehind)add('core',...at(...d.core))
  if(d.plates)for(const i of [1,0,2])if(golemPlates-o.plates<=i)add(d.plates[i],...at(...d.spots[i]),{plate:i})
