@@ -30,7 +30,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 
@@ -63,3 +63,13 @@ Beat the Stone Golem or open http://localhost:8010/?level=5. He has 550 HP and f
 Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He cannot be hurt for the 1.1 seconds he spends summoning. Parry every blow in a rhythm, and jump the sweep if it has one, to stagger him: he drops to one knee for 1.7 to 2.5 seconds, longer for longer rhythms.
 
 His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes. On death his helm splits in two and the rest of him burns away.
+
+## Level 6 · Twin Wolves
+
+Beat the Spectral Duelist or open http://localhost:8010/?level=6. A pale wolf and a dark wolf hold either side of the knight, who always faces right. Each has 300 HP and its own half of the health bar. The bar dims for whichever is behind him.
+
+- The wolf in front bites. Its eye flashes 0.2 seconds before the blow. The pale wolf snaps quickly for 10 damage a time and the dark one makes a single great leap for 20.
+- The wolf behind goes for his heels, outlined in red. Jump to avoid 20 damage. It cannot be blocked or cut.
+- After every two phrases they charge past each other and trade places. One jump clears both.
+
+The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase, and jump the heel snap if one follows, to stagger the wolf in front for 1.25 to 1.85 seconds. At 420 HP between them they start to combine their attacks. When one falls the other howls and is enraged. It learns its partner's bites and charges back and forth past the knight.

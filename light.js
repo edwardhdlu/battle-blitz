@@ -110,7 +110,7 @@ function rimLight(target,scratch,sx,sy,color,strength,size){
  }
  target.restore()
 }
-const rims={1:'#d9793f',2:'#37b7a6',3:'#d08a4c',4:'#e59a72',5:'#e0705a'}
+const rims={1:'#d9793f',2:'#37b7a6',3:'#d08a4c',4:'#e59a72',5:'#e0705a',6:'#a9d0f4'}
 function lightEnemy(){
  rimLight(c,enemyRim,...windowAt(enemy.x,enemyWindow),rims[level],.42,arenaScale)
 }
