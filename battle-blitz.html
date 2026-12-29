@@ -2979,7 +2979,7 @@ function draw(){
   c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===3?mageCrystalCount+' air hits stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  label(level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
