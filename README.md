@@ -5,7 +5,7 @@ Open battle-blitz.html for a standalone copy, or run `python3 -m http.server 801
 Tap Attack to begin. The knight starts with 100 HP and the ogre with 500 HP. The game pauses when the window loses focus. Tap a control to resume, or after a fight to return to the ready screen.
 
 - **Attack (J)** swings the sword. Chain three strikes for 10, 10 and 20 damage.
-- **Block (K)** guards for 340 ms on a tap or continuously while held until stamina runs out. Only a fresh press can parry. A regular block spends one stamina tick (10 of 30 points). Successful blocks briefly shake the arena unless reduced motion is enabled. A block in the last 140 ms before impact restores one tick and banks one sword charge, up to three. Each successful hit uses one charge for 10 extra damage. Three charged strikes deal 20, 20 and 30 damage. Blocking requires at least 10 stamina. One point recovers every 0.3 seconds.
+- **Block (K)** guards for 340 ms on a tap or continuously while held until stamina runs out. Only a fresh press can parry. A regular block spends one stamina tick (10 of 30 points). Successful blocks briefly shake the arena unless reduced motion is enabled. A block in the last 140 ms before impact restores one tick and banks one sword charge, up to three. Each successful hit uses one charge for 10 extra damage. Three charged strikes deal 20, 20 and 30 damage. Blocking requires at least 10 stamina and has a 180 ms cooldown. Pressing again within 300 ms of a block that met nothing still blocks but cannot parry. One point recovers every 0.3 seconds.
 - **Jump (Space)** clears a red slam. Land before jumping again.
 
 ## Level 1 · Ogre Brute
@@ -26,17 +26,17 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 - Jump when she dashes behind you and glows red. The backstab bypasses blocks and deals 40 damage. She returns to her starting side before the opening.
 - She hovers and throws knives for 10 damage each. Each volley uses a different rhythm from the previous one. She throws five knives initially, six at 66% HP or below, and seven at 33% HP or below.
 
-Block cooldown is 200 ms during dagger cuts and 300 ms otherwise in Level 2. Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
+Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
 Edit index.html, game.js, light.js, art.js, assassin.js and mage.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 
-Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. At half health, the next rotation chains spells together and shortens the grounded opening.
+Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. At half health, the next rotation overlaps its spells and shortens the grounded opening. The spellbook shows a rune for each spell in flight. One jump clears Bone Spikes and the wave behind them. The red outline waits until a pending scythe has landed.
 
 - Bone Spikes erupt under the knight for 20 damage.
 - Necrotic Wave sends two or three waves for 10 damage each.
 - Soul Harvest sweeps for 20 damage. Stay grounded and block as the scythe glints.
 - Grave Collapse lasts 0.32 seconds and deals 30 damage once. Jump about 0.2 seconds before it erupts.
 
-Jump on red and slash while airborne. Each aerial hit breaks one purple crystal. Progress carries across spell rotations. After the fifth hit the mage finishes the current spell, skips the rest of the chain and stays grounded for 2.35 seconds. All five crystals return when he rises.
+Jump on red and slash while airborne. Each aerial hit breaks one purple crystal. Progress carries across spell rotations. After the fifth hit the mage finishes any spell already in flight, skips the rest of the chain and stays grounded for 2.35 seconds. All five crystals return when he rises.

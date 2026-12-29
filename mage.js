@@ -5,18 +5,32 @@ const spells={
  harvest:{name:'Soul Harvest',color:'#70dcff',damage:20,height:0,duration:0},
  collapse:{name:'Grave Collapse',color:'#ff7845',damage:30,height:19,duration:.32}
 }
+// Each entry is a spell and its delay after the previous impact.
+const magePatterns=[
+ [['spikes',1.25]],
+ [['wave',1.25],['wave',.85]],
+ [['harvest',1.25]],
+ [['collapse',1.25]],
+ [['wave',1.25],['wave',.85],['wave',1.04]]
+]
+// Below half health the next spell is already winding up as the last one lands.
+// A jump stays above the hazards for about .45s and lands within .5s, so one
+// jump clears spikes and the wave behind them, and there is always time to
+// touch down before the scythe.
+const overlappingChains=[
+ [['spikes',1.25],['wave',.22],['harvest',.62]],
+ [['harvest',1.25],['wave',.60],['wave',.80]],
+ [['wave',1.25],['harvest',.66],['collapse',.85]]
+]
 function startMageCycle(o){
  if(!o.crystals)o.crystals=mageCrystalCount
  const phaseTwo=o.hp<=bossMaxHP/2
- const patterns=phaseTwo?
-  [['spikes','harvest','wave'],['wave','wave','harvest'],['harvest','collapse']]:
-  [['spikes'],['wave','wave'],['harvest'],['collapse'],['wave','wave','wave']]
  if(phaseTwo&&!o.phaseTwo)o.rotation=0
  o.phaseTwo=phaseTwo
- const sequence=patterns[o.rotation++%patterns.length]
+ const patterns=phaseTwo?overlappingChains:magePatterns
  let at=0
- o.spells=sequence.map((kind,i)=>{
-  at+=!i?1.25:kind==='collapse'?1.15:kind==='wave'&&i===1?.85:1.04
+ o.spells=patterns[o.rotation++%patterns.length].map(([kind,gap])=>{
+  at+=gap
   return {kind,at,...spells[kind]}
  })
  const last=o.spells[o.spells.length-1]
@@ -29,9 +43,19 @@ function startMageCycle(o){
 function currentSpell(o){
  return o.spells.find(s=>o.clock<s.at+s.duration+.15)
 }
+function spellActive(o,s){
+ return o.clock<s.at+s.duration+.15
+}
+// Spells whose telegraph is showing, in the order they land.
+function castingSpells(o){
+ return o.spells.filter(s=>spellActive(o,s)&&s.at-o.clock<.72)
+}
 function mageDanger(o){
- const s=currentSpell(o)
- return !!s&&s.height>0&&s.at-o.clock<=(s.kind==='collapse'?.38:.51)&&o.clock<s.at+s.duration
+ // Hold the red outline back until a pending scythe has landed, so it never
+ // asks for a jump while the answer is still a block.
+ const block=o.spells.find(s=>!s.height&&s.at>o.clock)
+ return o.spells.some(s=>s.height>0&&!(block&&block.at<s.at)&&
+  s.at-o.clock<=(s.kind==='collapse'?.38:.51)&&o.clock<s.at+s.duration)
 }
 function advanceMage(o,dt){
  const prev=o.clock
@@ -45,8 +69,9 @@ function advanceMage(o,dt){
   shakeAge=0;shakeStrength=2.5
   sparks(o.x,floor-2);noise(390,60,.22,.32)
  }
- const s=currentSpell(o)
- if(!s)return
+ for(const s of o.spells)if(spellActive(o,s))advanceSpell(o,s,prev)
+}
+function advanceSpell(o,s,prev){
  if(prev<s.at-.51&&o.clock>=s.at-.51)beep(s.height?230:620,s.height?490:320,.32,.1)
  if(s.kind==='harvest'&&prev<s.at-.24&&o.clock>=s.at-.24)beep(1740,2450,.12,.08)
  if(o.clock<s.at)return
@@ -76,11 +101,13 @@ function mageContact(u,o){
  o.shatter={x,y,start:time}
  beep(1200,2100,.13,.09)
  if(!o.crystals){
-  // Resolve the current hazard, then skip any remaining casts in the chain.
+  // Resolve the hazards in flight, then skip any remaining casts in the chain.
   const s=currentSpell(o)
   if(s){
-   o.spells=o.spells.slice(0,o.spells.indexOf(s)+1)
-   openingStart=s.at+s.duration+.18
+   // Anything already on its way still lands.
+   o.spells=o.spells.filter(other=>other===s||other.at-o.clock<.72)
+   const last=o.spells[o.spells.length-1]
+   openingStart=last.at+last.duration+.18
   }
   openingLength=2.35
   cycleTime=openingStart+openingLength
@@ -95,6 +122,7 @@ function mageHint(o){
  if(s.kind==='harvest')return 'Soul Harvest  ·  Block on glint'
  if(!o.crystals)return 'Crystals broken  ·  Dodge this spell'
  if(aerialReach(player,o))return 'Air strike  ·  Break a crystal'
+ if(s.kind==='spikes'&&castingSpells(o).some(n=>n.kind==='wave'))return 'Spikes and wave  ·  One jump clears both'
  if(s.kind==='collapse')return 'Grave Collapse  ·  Jump on red'
  return s.name+'  ·  Jump and slash'
 }
@@ -190,6 +218,8 @@ function magePose(o){
    if(s.kind==='wave')p.push=easeStep(t,-.49,-.30)*(1-easeStep(t,-.18,.16))
   }
  }
+ // Overlapping casts share one pair of arms.
+ p.raise=Math.min(1.4,p.raise);p.thrust=Math.min(1.4,p.thrust)
  return p
 }
 function mageArm(x,y,hx,hy,pal){
@@ -223,16 +253,17 @@ const bookRunes={
  harvest:['..RRR','.R...','R....','.R...','..RRR'],
  collapse:['..R..','R.R.R','.RRR.','..R..','.R.R.']
 }
-function drawSpellbook(x,y,spell){
+// With two spells in the air, each page carries its own rune in cast order.
+function drawSpellbook(x,y,casting){
  sprite(x,y,spellbook,{...colors,I:'#d9a875',P:'#fff1c8',B:'#7e3c36'})
- if(!spell)return
- const color=spell.color
- for(const offset of [2,10]){
+ if(!casting.length)return
+ ;[2,10].forEach((offset,i)=>{
+  const spell=casting[Math.min(i,casting.length-1)],color=spell.color
   box(x+offset,y+2,7,7,ink)
   box(x+offset,y+2,7,7,color+'38')
   sprite(x+offset+1,y+3,bookRunes[spell.kind],{R:color})
- }
- mageAura={x:x+9,y:y+5,color}
+ })
+ mageAura={x:x+9,y:y+5,color:casting[0].color}
 }
 let mageAura=null
 function drawBookGlow(){
@@ -246,9 +277,8 @@ function drawBookGlow(){
 }
 function drawMage(o){
  mageAura=null
- const p=magePose(o),s=currentSpell(o)
- const casting=s&&s.at-o.clock<.72?s:null
- const color=casting?casting.color:'#68ffe4'
+ const p=magePose(o),casting=castingSpells(o)
+ const color=casting.length?casting[0].color:'#68ffe4'
  const pal={...colors,F:color,I:'#bfa399',N:'#302053',V:o.phaseTwo?'#ad315f':'#6634aa',P:o.phaseTwo?'#ff7968':'#c086ff'}
  const x=o.x+round(4*p.wind-10*p.sweep+2*p.raise-3*p.thrust+impact*12)
  const y=floor-39-o.lift+round(Math.sin(time*3)*1.4-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)
@@ -327,9 +357,11 @@ function drawScythe(x,y,p,pal){
  }
 }
 function drawMagic(o){
- if(o.hp)drawCrystals(o)
- const s=currentSpell(o)
- if(!s||!o.hp)return
+ if(!o.hp)return
+ drawCrystals(o)
+ for(const s of castingSpells(o))drawSpell(o,s)
+}
+function drawSpell(o,s){
  const t=o.clock-s.at,x=startX
  if(t<-.72)return
  const glow=s.color

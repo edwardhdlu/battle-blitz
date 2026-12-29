@@ -37,7 +37,7 @@ function openingAt(t){
  return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
-const guardWindow=.34,perfectWindow=.14,beatCue=.46
+const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3,beatCue=.46
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
 let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
@@ -155,7 +155,7 @@ function reset(walkIn=false,nextLevel=level){
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null
  blockInputs.clear()
- player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,clash:0,stunFlash:false,charges:0,boost:false,
+ player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,spells:[]})
@@ -208,7 +208,11 @@ function press(key,source){
    return
   }
   if(source)blockInputs.add(source)
-  u.guard=guardWindow;u.guardCool=level===1?.46:enemy.attack==='flurry'?.20:.30;u.swing=0;u.boost=false
+  // Raising the shield again straight after a miss still blocks, but only a
+  // deliberate press can parry. Otherwise mashing would parry everything.
+  u.sharp=u.guardAge>=parryReset
+  u.guardAge=0
+  u.guard=guardWindow;u.guardCool=guardCooldown;u.swing=0;u.boost=false
   noise(1900,430,.08,.12)
  }else if(key==='j'&&!guardingNow(u)){
   if(u.cool<=0)startSwing(u)
@@ -286,7 +290,9 @@ function strike(u){
 function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
-  const perfect=u.guard>=guardWindow-perfectWindow
+  const perfect=u.sharp&&u.guard>=guardWindow-perfectWindow
+  // A shield that met a blow is ready to parry the next one.
+  u.guardAge=Infinity
   u.guard=0
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
@@ -388,6 +394,7 @@ function step(dt){
  time+=dt;impact=Math.max(0,impact-dt);messageTime-=dt
  const u=player
  for(const k of ['guard','guardCool','clash','swing','cool','chain','hurt'])u[k]-=dt
+ u.guardAge+=dt
  if(u.attackQueued&&u.cool<=0&&!guardingNow(u))startSwing(u)
  if(u.stamina<maxStamina&&(u.regen+=dt)>=.3){
   u.stamina++;u.regen-=.3;hud()
