@@ -184,7 +184,7 @@ function duelistPose(o,t){
  return p
 }
 function drawPiece(name,x,y){
- const s=duelistPieces[name];sprite(round(x)+s.x,round(y)+s.y,s.rows,duelistBuild==='C'&&!name.startsWith('helm')?bronzePieces:duelistPalette)
+ const s=duelistPieces[name];sprite(round(x)+s.x,round(y)+s.y,s.rows,duelistPalette)
 }
 function emberDisk(x,y,r,col){
  for(let j=Math.ceil(y-r);j<=y+r;j++){
@@ -262,7 +262,7 @@ function drawBlade(x,y,angle,ghost=0,length=duelBlade){
  along(-4,1,.8,'#7a4a34')
 }
 // Where everything lies before he wakes, and where it falls when he goes out.
-const duelistScraps={helm:[-3,-7],plate:[10,-4],boot:[21,0],hand:[-15,-2],hand2:[29,-2],chipA:[3,-3],chipB:[16,-2],chipC:[-9,-2],chipD:[33,-2]}
+const duelistScraps={helm:[-7,-8],plate:[10,-5],chest:[18,-5],hip:[3,-5],boot:[25,-1],hand:[-20,-2],hand2:[32,-2],chipA:[13,-3]}
 function drawDuelist(o){
  const dead=!o.hp&&deathAge>=.09,t=dead?deathAge-.09:0
  const up=dead?1:easeStep(o.wake,.04,.42),life=dead?Math.max(0,1-t/.5):easeStep(o.wake,0,.38)
@@ -329,12 +329,12 @@ function drawDuelist(o){
   if(life>.5&&look.hollow){const [hx,hy]=heart;emberDisk(hx,hy,2.6+.5*wave(0),bodyFire[3]);emberDisk(hx,hy,1.5,'#f2ffff')}
   drawFire([arm(S1,p.front)],life,bodyFire,look)
  }
- piece('boot','boot',heel[0],heel[1]+2,true)
- piece('chipA','chipA',10+drag,-40+wave(1,1.2));piece('chipB','chipB',-9,-27+wave(3))
- piece('chipC','chipC',16+drag,-26+wave(2,1.4));piece('chipB','chipD',25+drag*1.5,-42+wave(4,1.6))
- piece('hand','hand2',...p.rear);piece('plate','plate',-4,-51)
+ // A handful of broken plates, each big enough to tell what it was.
+ piece('pBoot','boot',heel[0],heel[1]+1,true)
+ piece('pShardA','chipA',22+drag,-41+wave(1,1.4))
+ piece('pHand','hand2',...p.rear);piece('pChest','chest',4,-43);piece('pHip','hip',hip[0]-4,-28)
  piece('helm'+duelistHelm,'helm',...head)
- sword(frontHand,p.frontAngle,-18);piece('hand','hand',...p.front)
+ sword(frontHand,p.frontAngle,-18);piece('pHand','hand',...p.front);piece('pShoulder','plate',-7,-49)
 }
 // The blades he has called up, each either waiting its turn or on its way in.
 function ghostPose(o,i){
@@ -413,7 +413,7 @@ function drawDuelistGlow(o){
  const life=o.hp?easeStep(o.wake,0,.4):Math.max(0,1-deathAge*2)
  if(life)drawGlow(o.x,floor-32,46,'#2a86c8',life*(.3+.4*Math.max(0,1-o.flare/.6)))
 }
-const duelistPalette={a:'#f0f6ff',b:'#a8b8dc',c:'#0b0d1b',d:'#5a6790',e:'#a2b2cf',f:'#5f6d92',g:'#343d5c',h:'#070912',i:'#1a1f34',j:'#e8ffff',k:'#7fe6f8',l:'#b6c6de',m:'#7f8fb2',n:'#2a3148',o:'#4c597c',p:'#2fb4e8',q:'#14477f',r:'#8f9fc0',s:'#1c2236',t:'#5d6b8f',u:'#c8d6ea',v:'#38425f',w:'#f4ffff',x:'#a5f1ff',y:'#4fc3ec',z:'#2284c0',A:'#0d2247',B:'#ffffff',C:'#fff0b8',D:'#e6bd6a',E:'#80502c',F:'#4a2a20',G:'#bb8440',H:'#f0cf86',I:'#c98a3f',J:'#173634',K:'#5f9a7c',L:'#2f6156',M:'#7f8dbb',N:'#47517a',O:'#2c3352',P:'#0f1120',Q:'#1b1f35',R:'#b98a45'}
+const duelistPalette={a:'#f0f6ff',b:'#a8b8dc',c:'#0b0d1b',d:'#5a6790',e:'#a2b2cf',f:'#5f6d92',g:'#343d5c',h:'#070912',i:'#1a1f34',j:'#e8ffff',k:'#7fe6f8',l:'#b6c6de',m:'#7f8fb2',n:'#2a3148',o:'#4c597c',p:'#2fb4e8',q:'#14477f',r:'#8f9fc0',s:'#1c2236',t:'#5d6b8f',u:'#c8d6ea',v:'#38425f',w:'#f4ffff',x:'#a5f1ff',y:'#4fc3ec',z:'#2284c0',A:'#0d2247',B:'#ffffff',C:'#fff0b8',D:'#e6bd6a',E:'#80502c',F:'#4a2a20',G:'#bb8440',H:'#f0cf86',I:'#c98a3f',J:'#173634',K:'#5f9a7c',L:'#2f6156',M:'#7f8dbb',N:'#47517a',O:'#2c3352',P:'#0f1120',Q:'#1b1f35',R:'#b98a45',S:'#cc9548',T:'#94622f',U:'#33201c',V:'#5e3824',W:'#b98440',X:'#8a5a2c'}
 const bronzePieces={...duelistPalette,a:'#fff0b8',b:'#e6bd6a',d:'#80502c',e:'#d8a456',f:'#a06c34',g:'#5e3824',i:'#33201c'}
 const duelistPieces={
  helmA:{x:-9,y:-13,rows:[
@@ -813,6 +813,91 @@ const duelistPieces={
   '...cPPPc..........',
   '....cPc...........',
   '.....c............'
+ ]},
+ pShoulder:{x:-8,y:-7,rows:[
+  '.......cc......',
+  '....cccDDcc....',
+  '...cDDDDDDDc...',
+  '..cDDDDDWWDWc..',
+  '.cDDDWWWWXXXWc.',
+  '.cDDWCXXXXCVVUc',
+  '.cDWXXXXXVVVUUc',
+  'cDDDDDDDDDDDDUc',
+  '.cDDDDDDDDDDDc.',
+  '.cccUUUUUUUccc.',
+  '..cVcccccccUUUc',
+  '..cXUccUUUcccc.',
+  '...cc..cUUc....',
+  '........cc.....'
+ ]},
+ pChest:{x:-7,y:-6,rows:[
+  '....cc....',
+  '..ccDDc...',
+  '.cDDDWWc..',
+  'cDDDDXCUc.',
+  'cDDWDWUUc.',
+  'cDWWDXXc..',
+  '.cWXDXVVc.',
+  '..cXDVVUUc',
+  '..cDDVUUUc',
+  '...cVUUUc.',
+  '....cUUc..',
+  '.....cc...'
+ ]},
+ pHip:{x:-4,y:-5,rows:[
+  '....ccc..',
+  '.cDDDDDc.',
+  'cDDDDDWc.',
+  'cDDDDWVUc',
+  'cDWWXXVUc',
+  'cDWXXXVUc',
+  'cDWXCVUUc',
+  'cDWXVUUUc',
+  'cWVXVUUc.',
+  'cWcUUUc..',
+  '.c.cUUc..',
+  '....cc...'
+ ]},
+ pBoot:{x:-10,y:-14,rows:[
+  '........ccc....',
+  '.......cDDDcc..',
+  '......cDDWWWWc.',
+  '.....cWDWVVVUc.',
+  '......ccVUUUUc.',
+  '.......ccUcccc.',
+  '......cDDcXVUc.',
+  '......cDDDXVUc.',
+  '......cDWDXVUc.',
+  '......cDXDccUc.',
+  '....cccccDWWcc.',
+  '...cWWWWWWWWXc.',
+  '..cWWWWWWWXXVUc',
+  '.cWWXXVVVVVVVUc',
+  'cWWVVUUUUUUUUUc',
+  'cXUUUUUUUUUUUUc',
+  '.ccccccccccccc.'
+ ]},
+ pHand:{x:-4,y:-5,rows:[
+  '.......c...',
+  '.....ccWc..',
+  '..ccccWWXc.',
+  '.cDDDDcXVUc',
+  'cDDWWWUcUUc',
+  'cDWXVVUcUUc',
+  'cDVVUUUcUc.',
+  '.cUUUUccc..',
+  '..cccc.....'
+ ]},
+ pShardA:{x:-5,y:-5,rows:[
+  '....cc....',
+  '...cDDc...',
+  '..cDDWWc..',
+  '.cDDWWVXc.',
+  'cDDWWCVUUc',
+  '.cXVXVUUc.',
+  '..cUUUUUc.',
+  '...ccUUc..',
+  '.....cc...'
  ]},
  helm:{x:-9,y:-9,rows:[
   '......aaaaabc........',
