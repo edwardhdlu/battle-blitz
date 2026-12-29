@@ -3147,7 +3147,7 @@ const duelistRhythms=[
 const duelistStages=[1,2/3,1/3],summonTime=1.25,duelistReset=.05
 const ghostFire=['#155070','#2a9cc8','#7fe6f8','#e8ffff']
 // Where each summoned blade waits, and the angle it hangs at.
-const ghostSlots=[[11,-66,112],[23,-57,126],[-4,-72,97],[29,-41,146]]
+const ghostSlots=[[9,-82,108],[21,-73,122],[-6,-86,95],[27,-55,142]]
 function duelistStage(o){return duelistStages.findLastIndex(f=>o.hp<=bossMaxHP*f)}
 function scheduleDuelist(o){
  const set=duelistRhythms[o.stage]
@@ -3249,7 +3249,7 @@ function duelistHint(o){
 // degrees: 0 points at the knight and 90 straight up.
 function duelistPose(o,t){
  const calm=reduced.matches?0:1,bob=calm*Math.sin(time*6.3),sway=calm*Math.sin(time*3.1)
- const p={dx:0,dy:bob*.7,step:0,reach:1,front:[-20,-32+bob],frontAngle:-6+2*sway,rear:[18,-43+bob],rearAngle:128+3*sway}
+ const p={dx:0,dy:bob*.7,step:0,reach:1,front:[-17,-37+bob],frontAngle:-33+3*sway,rear:[15,-39+bob],rearAngle:209+3*sway}
  const mix=(a,b,f)=>a+(b-a)*f
  function move(arm,hand,angle,f){
   p[arm]=toward(p[arm],hand,f);p[arm+'Angle']=mix(p[arm+'Angle'],angle,f)
@@ -3259,16 +3259,16 @@ function duelistPose(o,t){
   if(s<-1||s>.5)continue
   if(a.kind==='ghost'){
    // He conducts the blades with a flick of the rear sword.
-   const f=easeStep(s,-.3,-.12)*(1-easeStep(s,0,.25));p.rearAngle=mix(p.rearAngle,70,f*.7);continue
+   const f=easeStep(s,-.3,-.12)*(1-easeStep(s,0,.25));move('rear',[13,-62],110,f*.85);continue
   }
   if(a.red){
    const wind=easeStep(s,-.62,-.34)*(1-easeStep(s,-.13,.02)),hit=easeStep(s,-.13,.02)*(1-easeStep(s,.14,.4))
-   move('front',[15,-13],180,wind);move('rear',[20,-17],174,wind)
-   move('front',[-24,-9],0,hit);move('rear',[-19,-13],-3,hit)
+   move('front',[14,-27],180,wind);move('rear',[19,-32],174,wind)
+   move('front',[-23,-24],0,hit);move('rear',[-18,-29],-4,hit)
    // The sweep comes round toward us, so the blades foreshorten as they pass
    // instead of swinging up through the air.
    if(hit>0&&s<.02){p.frontAngle=hit<.5?180:0;p.rearAngle=hit<.5?176:-3;p.reach=Math.max(.2,Math.abs(1-2*hit))}
-   p.dy+=13*wind+12*hit;p.dx+=6*wind-13*hit;p.step+=5*hit
+   p.dy+=17*wind+17*hit;p.dx+=6*wind-13*hit;p.step+=5*hit
    continue
   }
   for(const arm of swordArms[a.kind]){
@@ -3276,16 +3276,16 @@ function duelistPose(o,t){
    const wind=easeStep(s,-W,-Math.min(.2,W*.5))*(1-easeStep(s,-.12,0)),hit=easeStep(s,-.12,0)*(1-easeStep(s,.06,.34))
    const cut=a.kind==='both'?0:(a.i+(arm==='rear'?1:0))%3
    // An overhand cut, a rising cut and a straight thrust.
-   const [from,fromAngle,to,toAngle]=a.kind==='both'?(arm==='front'?[[2,-58],118,[-25,-27],-10]:[[11,-59],96,[-21,-32],10]):
-    [[[4,-55],132,[-25,-28],-9],[[5,-17],232,[-25,-26],352],[[8,-37],4,[-28,-29],-3]][cut]
+   const [from,fromAngle,to,toAngle]=a.kind==='both'?(arm==='front'?[[1,-72],114,[-25,-34],-41]:[[10,-73],92,[-20,-41],-27]):
+    [[[4,-68],126,[-25,-35],-38],[[6,-22],232,[-25,-33],326],[[9,-45],-18,[-29,-31],-28]][cut]
    if(cut===1){
     // Swing up from behind and below instead of round over his head.
     const base=p[arm+'Angle'];p[arm+'Angle']=mix(base,-128,wind);p[arm]=toward(p[arm],from,wind)
-    p[arm]=toward(p[arm],to,hit);p[arm+'Angle']=mix(p[arm+'Angle'],-4,hit)
+    p[arm]=toward(p[arm],to,hit);p[arm+'Angle']=mix(p[arm+'Angle'],-34,hit)
    }else{move(arm,from,fromAngle,wind);move(arm,to,toAngle,hit)}
    // The blade carries on through.
    const through=easeStep(s,0,.09)*(1-easeStep(s,.14,.36))
-   p[arm+'Angle']+=(cut===0?-34:cut===1?30:0)*through
+   p[arm+'Angle']+=(cut===0?-22:cut===1?44:0)*through
    const share=a.kind==='both'?.5:1
    p.dx+=(3*wind-12*hit)*share;p.dy+=(a.kind==='both'?5:2.5)*hit*share;p.step+=6*hit*share
   }
@@ -3293,11 +3293,11 @@ function duelistPose(o,t){
  if(offBalance(o)){
   // Every blow turned aside: he reels back with his arms wide.
   const f=easeStep(t,openingStart,openingStart+.12)*(1-easeStep(t,cycleTime-.22,cycleTime-.03))
-  move('front',[-13,-49],72,f);move('rear',[23,-30],196,f);p.dx+=6*f+f*calm*Math.sin(time*13);p.dy+=3*f
+  move('front',[-14,-58],72,f);move('rear',[22,-38],196,f);p.dx+=6*f+f*calm*Math.sin(time*13);p.dy+=3*f
  }
  if(o.summoning){
   const s=t-o.summoning.at,f=easeStep(s,.05,.3)*(1-easeStep(s,summonTime-.28,summonTime))
-  move('front',[-11,-63],84,f);move('rear',[13,-64],98,f);p.dy-=3*f
+  move('front',[-10,-76],84,f);move('rear',[12,-77],98,f);p.dy-=3*f
  }
  if(o.broken){
   const f=easeStep(t,o.broken.at,o.broken.at+.16),was=o.broken.pose
@@ -3307,7 +3307,7 @@ function duelistPose(o,t){
  return p
 }
 function drawPiece(name,x,y){
- const s=duelistPieces[name];sprite(round(x)+s.x,round(y)+s.y,s.rows,duelistPalette)
+ const s=duelistPieces[name];sprite(round(x)+s.x,round(y)+s.y,s.rows,duelistBuild==='C'&&!name.startsWith('helm')?bronzePieces:duelistPalette)
 }
 function emberDisk(x,y,r,col){
  for(let j=Math.ceil(y-r);j<=y+r;j++){
@@ -3365,8 +3365,8 @@ function drawFire(limbs,life=1,palette=bodyFire,style={}){
   }
  }
 }
-let duelistBuild='D',duelistHelm='G'
-const duelBlade=25
+let duelistBuild='C',duelistHelm='M'
+const duelBlade=32
 function bladeTip(hand,angle,length=duelBlade){
  const a=angle*Math.PI/180;return [hand[0]-length*Math.cos(a),hand[1]-length*Math.sin(a)]
 }
@@ -3393,10 +3393,10 @@ function drawDuelist(o){
  const calm=reduced.matches?0:1,wave=(i,k=1)=>calm*Math.sin(time*9-i*1.3)*k
  const drag=-p.dx*.35+(player.hp?0:0)
  const at=(x,y)=>[X+x,Y+y+p.dy]
- const chest=[0,-39],hip=[3-p.dx*.15,-23+p.dy*.25]
+ const chest=[0,-50],hip=[2-p.dx*.15,-31+p.dy*.2]
  // A bent elbow, hanging below the line from shoulder to hand.
- const elbow=(s,h)=>{const d=Math.hypot(h[0]-s[0],h[1]-s[1]),drop=Math.sqrt(Math.max(0,23*23-d*d))*.34;return [(s[0]+h[0])/2+drop*.35,(s[1]+h[1])/2+drop]}
- const foot=[-7-p.step*1.5-p.dx*.35,-2],heel=[19-p.dx,-2],head=[-3+p.dx*.12,-50]
+ const elbow=(s,h)=>{const d=Math.hypot(h[0]-s[0],h[1]-s[1]),drop=Math.sqrt(Math.max(0,27*27-d*d))*.36;return [(s[0]+h[0])/2+drop*.35,(s[1]+h[1])/2+drop]}
+ const foot=[-7-p.step*1.6-p.dx*.3,-2],heel=[15-p.dx,-2],head=[-2+p.dx*.14,-63]
  const ground=(x,y)=>[X+x,Y+y]
  // A piece on its way up from the grass, or back down to it.
  function piece(name,key,x,y,fixed){
@@ -3409,7 +3409,7 @@ function drawDuelist(o){
  const frontHand=at(...p.front),rearHand=at(...p.rear)
  function sword(hand,angle,restX,length=duelBlade*p.reach){
   // Both blades stand planted in the earth until he takes them up.
-  if(!dead)return drawBlade(o.x+restX+(hand[0]-o.x-restX)*up,floor-19+(hand[1]-floor+19)*up,-90+(angle+90)*up,0,length)
+  if(!dead)return drawBlade(o.x+restX+(hand[0]-o.x-restX)*up,floor-25+(hand[1]-floor+25)*up,-90+(angle+90)*up,0,length)
   const fall=Math.max(0,t-.05),land=Math.sqrt(Math.max(0,floor-3-hand[1])/210),f=Math.min(1,fall/land)
   const flat=angle>90?186:-6
   drawBlade(hand[0]+(restX>0?7:-7)*f,fall<land?hand[1]+210*fall*fall:floor-3,angle+(flat-angle)*f)
@@ -3421,53 +3421,41 @@ function drawDuelist(o){
   const j=(x,y)=>{const [a,b]=at(x,y);return [a,floor+(b-floor)*up-shift]},g=(x,y)=>[X+x,Y+y*up]
   const kneeF=[(hip[0]+foot[0])/2-4,(hip[1]+foot[1])/2+p.dy*.4-1],kneeB=[(hip[0]+heel[0])/2+2,(hip[1]+heel[1])/2+p.dy*.4]
   const mid=(a,b,f,off=0)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;return [a[0]+dx*f-dy/n*off,a[1]+dy*f+dx/n*off]}
-  const arm=(s,h)=>{const e=elbow(s,h);return {at:[j(...s),j(...mid(s,e,.45)),j(...e),j(...mid(e,h,.35)),j(...h)],w:[6.4,5.6,4.2,4.8,3]}}
-  const leg=(h,k,f,toe)=>({at:[h,mid(h,k,.4),k,mid(k,f,.35,-.9),f,[f[0]+toe,f[1]+1.4]],w:[8.4,7.8,5.2,5.8,3.4,2.4]})
-  const S1=[-5,-38],S2=[6,-39],K=(q)=>g(...q),H1=j(1,-21.5+0),H2=j(5,-21.5)
-  const flames=(list)=>list.map(([x,y,...rest])=>({at:[j(x,y),...rest.filter((_,i)=>i%2===0).map((q,i)=>j(q[0]+drag*(i+1)*.8,q[1]+wave(i+x*.3,1+i)))],w:[rest[1],...rest.filter((_,i)=>i%2===0).map(q=>q[2])],dim:true}))
-  const B=duelistBuild,look={hollow:B==='A'||B==='C',heart:j(0,-33)},robe={hollow:look.hollow,lick:2.6,heart:j(0,-33)}
-  // Whatever streams off his back goes down first, in a deeper blue.
-  if(B==='C'||B==='D')drawFire(flames([[4,-39,[15,-33,10],8,[23,-22,9],0,[29,-10,5],0,[35,-3,.8]],[4,-37,[13,-27,9],8,[18,-14,7],0,[20,-3,.8]],[5,-40,[18,-38,7],7,[29,-30,5],0,[39,-26,.8]]]),life,cloakFire,robe)
-  if(B==='Z')drawFire(flames([[5,-25,[13,-17,8],8,[19,-9,6],0,[24,-2,.8]],[4,-24,[8,-14,8],8,[11,-6,5],0,[12,0,.8]],[5,-27,[16,-22,6],7,[25,-17,4],0,[33,-15,.8]]]),life,cloakFire,robe)
-  if(B<'C')drawFire(flames([[5,-37,[13,-32,5],6,[21,-29,3],0,[28,-29,.8]],[5,-27,[12,-22,5],6,[19,-18,3],0,[26,-17,.8]]]),life,cloakFire,robe)
-  // Arena helmets wear the fire as a crest, standing along the crown.
-  const tall=[[-6,-9,5],[-2,-16,9],[7,-18,11],[14,-11,10],[19,-1,8],[26,6,4],[33,9,.8]]
-  const crest={G:tall,H:tall,I:[[-4,-9,4],[0,-17,8],[8,-20,10],[16,-15,8],[24,-10,5],[32,-10,3],[39,-6,.8]],
-   J:[[-1,-13,5],[4,-20,9],[12,-18,10],[18,-9,8],[25,-2,5],[33,1,.8]],K:[[-3,-12,4],[2,-18,7],[10,-17,8],[17,-10,6],[25,-6,4],[33,-6,.8]]}[duelistHelm]
-  if(crest)drawFire([{at:crest.map(([x,y],i)=>j(head[0]+x+drag*Math.max(0,i-2)*.4,head[1]+y+wave(i,i*.3))),w:crest.map(q=>q[2])},{at:[j(head[0],head[1]),j(head[0]+3,head[1]+4)],w:[12,9]}],life,bodyFire,{...look,lick:2.8,heat:.7})
-  else drawFire([
-   ...(duelistHelm==='D'?[{at:[j(head[0]+1,head[1]-1),j(head[0]+6,head[1]-3),j(head[0]+13,head[1]-6)],w:[13,12,7]}]:[]),
-   {at:[j(3,-52),...[1,2,3,4].map(i=>j(4+i*8+drag*i*.5,-55-2*i+(i>2?3:0)+wave(i,.7*i)))],w:[9.5,9,6.6,4,.8]},
-   {at:[j(2,-54),j(9,-60+wave(1)),j(16+drag,-65+wave(2,2))],w:[6,4,.8]}
-  ],life,bodyFire,look)
+  const arm=(s,h)=>{const e=elbow(s,h);return {at:[j(...s),j(...mid(s,e,.45)),j(...e),j(...mid(e,h,.35)),j(...h)],w:[6,5,3.8,4.2,2.8]}}
+  const leg=(h,k,f,toe)=>({at:[h,mid(h,k,.4),k,mid(k,f,.35,-.9),f,[f[0]+toe,f[1]+1.4]],w:[7.6,6.8,4.6,5,3,2.2]})
+  const S1=[-5,-50],S2=[6,-51],K=q=>g(...q),H1=j(hip[0]-2,-30),H2=j(hip[0]+2,-30)
+  const V=duelistBuild,heart=j(0,-44),look={hollow:V==='D',heart}
+  const cloth={A:cloakFire,B:['#0b0c19','#13162b','#1f2543','#303a62','#4b5a8a','#8193c4'],C:['#150a1c','#2a1231','#4a1f44','#6d3052','#96485a','#c98f3a'],D:['#07080f','#0c0f1d','#141a30','#1f2a4a','#2f6d9a','#6fd4f4']}[V]
+  const weave=V==='A'?{lick:2.4,heart}:{lick:V==='D'?1.5:.9,hollow:V==='D',heat:.25}
+  // Long strips that trail from a point on his body and lag behind him.
+  const strips=list=>drawFire(list.map(([w0,...pts])=>({at:pts.map(([x,y],i)=>j(x+drag*i*.9,y+wave(i+x*.2,i*.7))),w:[w0,...pts.slice(1).map(q=>q[2])]})),life,cloth,weave)
+  strips([[7,[5,-51],[14,-45,9],[21,-33,9],[27,-19,6],[34,-9,.8]],[6,[4,-50],[12,-38,9],[17,-24,8],[20,-11,5],[24,-3,.8]]])
+  strips([[6,[4,-33],[10,-24,7],[15,-13,6],[20,-4,.8]],[6,[3,-32],[7,-20,7],[9,-9,5],[12,-2,.8]]])
+  drawFire([
+   {at:[[-1,-11],[4,-14],[11,-12],[18,-6],[26,-2],[35,-5]].map(([x,y],i)=>j(head[0]+x+drag*Math.max(0,i-1)*.5,head[1]+y+wave(i,i*.35))),w:[4,6.4,6.4,4.8,3,.8]},
+   {at:[j(head[0],head[1]),j(head[0]+2,head[1]+5)],w:[9,7]}
+  ],life,bodyFire,{lick:2.2,heart,heat:.6})
   drawFire([arm(S2,p.rear)],life,bodyFire,look)
   drawFire([leg(H2,K(kneeB),K(heel),-3)],life,bodyFire,look)
   drawFire([
-   {at:[j(-1,-44),j(0,-38)],w:[5,6]},
-   {at:[j(-4,-37.5),j(5,-38)],w:[8,8]},
-   {at:[j(.5,-36),j(1.4,-32),j(2.6,-27),j(3,-22)],w:[13.4,11.6,7.4,9]},
+   {at:[j(-1,-57),j(0,-51)],w:[4,5]},
+   {at:[j(-4,-49.5),j(5,-50)],w:[7.4,7.4]},
+   {at:[j(.4,-48),j(1,-43),j(hip[0]-.4,-36),j(hip[0],-31)],w:[12.4,10.4,6.2,8]},
    leg(H1,K(kneeF),K(foot),-4)
   ],life,bodyFire,look)
-  if(B==='Z'){
-   drawFire(flames([[-2,-24,[-5,-15,6],7,[-5,-8,4],0,[-7,-2,.8]],[1,-24,[2,-14,7],8,[3,-6,5],0,[2,0,.8]]]),life,cloakFire,robe)
-   drawFire([{at:[j(-3,-24),j(8,-24.5)],w:[4,4]}],life,bodyFire,look)
+  if(V!=='A'){
+   // A sash at the waist and the strips of a coat hanging from it.
+   strips([[5,[-1,-33],[-3,-23,5.4],[-4,-12,4],[-6,-4,.8]],[5,[3,-33],[4,-22,6],[5,-11,4.4],[6,-3,.8]]])
+   drawFire([{at:[j(-3,-34.5),j(7,-35)],w:[3.6,3.6]}],life,cloth,{lick:.2,heat:1.2})
+   drawFire([{at:[j(-4,-51),j(2,-44),j(7,-36)],w:[3.4,3.2,3]}],life,cloth,{lick:.2,heat:.6})
   }
-  // The heart of the fire shows through his chest.
-  if(life>.5&&look.hollow){const [hx,hy]=j(0,-33);emberDisk(hx,hy,2.8+.5*wave(0),bodyFire[3]);emberDisk(hx,hy,1.6,'#f2ffff')}
-  if(B==='Y'){
-   // The fire still holds the shape of the plates he has lost.
-   const lost=(rows,x,y)=>{const [a,b]=j(x,y);c.save();c.globalAlpha*=.85*life;sprite(round(a),round(b),rows,{A:'#c8f8ff',B:'#6fd4f4',C:'#2f8cc4',D:'#1a4f8c'});c.restore()}
-   lost(['..AAA.AABB..','.ABBBAABBCC.','ABBBBABBCCCD','ABBBBABBCCCD','.ABBBABBCCD.','.ABBBABCCCD.','..ABBABCCD..','..AAAAACCD..','..BBBABBCD..','...BBABCC...'],-5,-41)
-   lost(['AAAABBB.','ABBABCCD','ABBABCCD','.BB.BCD.','.B...C..'],-1,-26)
-   const [kx,ky]=kneeF;lost(['.AAB.','ABBCD','ABBCD','.ABC.','.ABC.','.ABD.','..B..'],kx-X-3,ky-Y-p.dy-2)
-   const e=elbow(S1,p.front),q=[(e[0]+p.front[0])/2,(e[1]+p.front[1])/2];lost(['.AABB.','ABBBCD','.CCCD.'],q[0]-3,q[1]-2)
-  }
+  if(life>.5&&look.hollow){const [hx,hy]=heart;emberDisk(hx,hy,2.6+.5*wave(0),bodyFire[3]);emberDisk(hx,hy,1.5,'#f2ffff')}
   drawFire([arm(S1,p.front)],life,bodyFire,look)
  }
  piece('boot','boot',heel[0],heel[1]+2,true)
- piece('chipA','chipA',9+drag,-29+wave(1,1.2));piece('chipB','chipB',-6,-21+wave(3))
- piece('chipC','chipC',14+drag,-20+wave(2,1.4));piece('chipB','chipD',24+drag*1.5,-33+wave(4,1.6))
- piece('hand','hand2',...p.rear);piece('plate','plate',-2,-39)
+ piece('chipA','chipA',10+drag,-40+wave(1,1.2));piece('chipB','chipB',-9,-27+wave(3))
+ piece('chipC','chipC',16+drag,-26+wave(2,1.4));piece('chipB','chipD',25+drag*1.5,-42+wave(4,1.6))
+ piece('hand','hand2',...p.rear);piece('plate','plate',-4,-51)
  piece('helm'+duelistHelm,'helm',...head)
  sword(frontHand,p.frontAngle,-18);piece('hand','hand',...p.front)
 }
@@ -3479,7 +3467,7 @@ function ghostPose(o,i){
  if(!next)return {x,y,a,grown}
  const s=o.clock-next.at,aim=easeStep(s,-.58,-.26),fly=Math.min(1,Math.max(0,(s+.15)/.15))**1.6
  // Aim, draw back a touch, then go.
- const ready=[o.x-12+(i%2)*9,floor-64+i*5],to=[player.x+13,floor-15]
+ const ready=[o.x-12+(i%2)*9,floor-74+i*5],to=[player.x+13,floor-15]
  const line=Math.atan2(ready[1]-to[1],ready[0]-to[0])*180/Math.PI
  const back=6*easeStep(s,-.3,-.16)*(1-fly)
  x+=(ready[0]+back-x)*aim;y+=(ready[1]-back*.7-y)*aim;a+=(-(180-Math.abs(180-Math.abs(line)))-a)*aim
@@ -3548,7 +3536,8 @@ function drawDuelistGlow(o){
  const life=o.hp?easeStep(o.wake,0,.4):Math.max(0,1-deathAge*2)
  if(life)drawGlow(o.x,floor-32,46,'#2a86c8',life*(.3+.4*Math.max(0,1-o.flare/.6)))
 }
-const duelistPalette={a:'#f0f6ff',b:'#a8b8dc',c:'#0b0d1b',d:'#5a6790',e:'#a2b2cf',f:'#5f6d92',g:'#343d5c',h:'#070912',i:'#1a1f34',j:'#e8ffff',k:'#7fe6f8',l:'#b6c6de',m:'#7f8fb2',n:'#2a3148',o:'#4c597c',p:'#2fb4e8',q:'#14477f',r:'#8f9fc0',s:'#1c2236',t:'#5d6b8f',u:'#c8d6ea',v:'#38425f',w:'#f4ffff',x:'#a5f1ff',y:'#4fc3ec',z:'#2284c0',A:'#0d2247',B:'#ffffff',C:'#fff0b8',D:'#e6bd6a',E:'#80502c',F:'#4a2a20',G:'#bb8440',H:'#f0cf86',I:'#c98a3f',J:'#173634',K:'#5f9a7c',L:'#2f6156'}
+const duelistPalette={a:'#f0f6ff',b:'#a8b8dc',c:'#0b0d1b',d:'#5a6790',e:'#a2b2cf',f:'#5f6d92',g:'#343d5c',h:'#070912',i:'#1a1f34',j:'#e8ffff',k:'#7fe6f8',l:'#b6c6de',m:'#7f8fb2',n:'#2a3148',o:'#4c597c',p:'#2fb4e8',q:'#14477f',r:'#8f9fc0',s:'#1c2236',t:'#5d6b8f',u:'#c8d6ea',v:'#38425f',w:'#f4ffff',x:'#a5f1ff',y:'#4fc3ec',z:'#2284c0',A:'#0d2247',B:'#ffffff',C:'#fff0b8',D:'#e6bd6a',E:'#80502c',F:'#4a2a20',G:'#bb8440',H:'#f0cf86',I:'#c98a3f',J:'#173634',K:'#5f9a7c',L:'#2f6156',M:'#7f8dbb',N:'#47517a',O:'#2c3352',P:'#0f1120',Q:'#1b1f35',R:'#b98a45'}
+const bronzePieces={...duelistPalette,a:'#fff0b8',b:'#e6bd6a',d:'#80502c',e:'#d8a456',f:'#a06c34',g:'#5e3824',i:'#33201c'}
 const duelistPieces={
  helmA:{x:-9,y:-13,rows:[
   '.......cca..........',
@@ -3861,6 +3850,93 @@ const duelistPieces={
   '...cnalnnnnc..........',
   '....ccccccc...........'
  ]},
+ helmL:{x:-7,y:-13,rows:[
+  '.......c..........',
+  '......cacc........',
+  '.....caaaac.......',
+  '....caaaaaac......',
+  '...caaaallllc.....',
+  '..caaaalllmmnc....',
+  '.caaaalllmmooc....',
+  '.caaallllmmolnc...',
+  '.caallallmmollc...',
+  'caaaaaalamoollc...',
+  'caaallhhlloollc...',
+  'hhaahhhhhllollc...',
+  'hkalhjkphhmonlc...',
+  'chalhhhhhmmmnlc...',
+  'caalhmmmoommolc...',
+  'caalhmmoooooolc...',
+  'caalhmoooooooonc..',
+  'calhhmoooooooonc..',
+  'calhhmoooonnnoonc.',
+  '.clhhooonnnnnnnnc.',
+  '.cahhoonnnnnccnnnc',
+  '.cahhonnnncc..ccc.',
+  '.caloonnnc........',
+  '..coonnnc.........',
+  '...cnnnc..........',
+  '....cnc...........',
+  '.....c............'
+ ]},
+ helmM:{x:-7,y:-13,rows:[
+  '.......c..........',
+  '......cCcc........',
+  '.....cCCCCc.......',
+  '....cCCCCCCc......',
+  '...cCCCCDDDDc.....',
+  '..cCCCCDDDGGFc....',
+  '.cCCCCDDDGGEEc....',
+  '.cCCCDDDDGGEDFc...',
+  '.cCCDDCDDGGEDDc...',
+  'cCCCCCCDCGEEDDc...',
+  'cCCCDDhhDDEEDDc...',
+  'hhCChhhhhDDEDDc...',
+  'hkCDhjkphhGEFDc...',
+  'chCDhhhhhGGGFDc...',
+  'cCCDhGGGEEGGEDc...',
+  'cCCDhGGEEEEEEDc...',
+  'cCCDhGEEEEEEEEFc..',
+  'cCDhhGEEEEEEEEFc..',
+  'cCDhhGEEEEFFFEEFc.',
+  '.cDhhEEEFFFFFFFFc.',
+  '.cChhEEFFFFFccFFFc',
+  '.cChhEFFFFcc..ccc.',
+  '.cCDEEFFFc........',
+  '..cEEFFFc.........',
+  '...cFFFc..........',
+  '....cFc...........',
+  '.....c............'
+ ]},
+ helmN:{x:-7,y:-13,rows:[
+  '.......c..........',
+  '......cMcc........',
+  '.....cMMMMc.......',
+  '....cMMMMMMc......',
+  '...cMMMMNNNNc.....',
+  '..cMMMMNNNOOPc....',
+  '.cMMMMNNNOOQQc....',
+  '.cMMMNNNNOOQRPc...',
+  '.cMMNNHNNOOQRRc...',
+  'cHHHHHHRHOQQRRc...',
+  'cHMMNNhhRRQQRRc...',
+  'hhHHhhhhhRRQRRc...',
+  'hkHRhjkphhOQPRc...',
+  'chHRhhhhhOOOPRc...',
+  'cMHRhOOOQQOOQRc...',
+  'cMHRhOOQQQQQQRc...',
+  'cMHRhOQQQQQQQQPc..',
+  'cMNhhOQQQQQQQQPc..',
+  'cMNhhOQQQQPPPQQPc.',
+  '.cNhhQQQPPPPPPPPc.',
+  '.cMhhQQPPPPPccPPPc',
+  '.cMhhQPPPPcc..ccc.',
+  '.cMNQQPPPc........',
+  '..cQQPPPc.........',
+  '...cPPPc..........',
+  '....cPc...........',
+  '.....c............'
+ ]},
  helm:{x:-9,y:-9,rows:[
   '......aaaaabc........',
   '.....abdddddec.......',
@@ -4169,7 +4245,7 @@ function reset(walkIn=false,nextLevel=level){
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
- if(level===5)Object.assign(enemy,{x:100,wake:0,stage:0,taught:0,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===5)Object.assign(enemy,{x:104,wake:0,stage:0,taught:0,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -4307,7 +4383,7 @@ function strike(u){
  if(melting){shakeAge=0;shakeStrength=4}
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  if(roused)note(enemy.stage===2?'ENRAGED':'SPECTRAL BLADES',1.1)
- hitEffects(enemy.x,floor-(level===5?62:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
+ hitEffects(enemy.x,floor-(level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
  const u=player
