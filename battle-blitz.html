@@ -4619,9 +4619,9 @@ function redAttack(){
  const t=slamPhase(enemy)
  return t>=-windup&&t<0
 }
-function label(text,y,color,size=12){
+function label(text,y,color,size=12,x=72){
  c.textAlign='center';c.font=size+'px Jersey';c.lineWidth=2;c.strokeStyle=ink
- c.strokeText(text,72,y);c.fillStyle=color;c.fillText(text,72,y)
+ c.strokeText(text,x,y);c.fillStyle=color;c.fillText(text,x,y)
 }
 // At this point the scene contains only the enemy on transparency.
 const mask=document.createElement('canvas'),mc=mask.getContext('2d')
@@ -4888,7 +4888,8 @@ function draw(){
   }else{
    hint='Guard up  ·  Wait for an opening'
   }
-  if(messageTime>0)label(message,viewHeight*.78-60,message==='PERFECT'||message==='COUNTER +10'?sky:message==='BLOCK'?gold:'#ff8787',10)
+  // The duelist's blade flashes where this text would go, so it moves over the knight.
+  if(messageTime>0)label(message,viewHeight*.78-(level===5?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='BLOCK'?gold:'#ff8787',10,level===5?34:72)
  }
  if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
