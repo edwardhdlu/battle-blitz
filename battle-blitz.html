@@ -4142,7 +4142,7 @@ function stopTune(){
 
 function beginEnding(){playTune(player.hp>0)}
 function endAge(){return deathAge-deathDuration-(enemy.hp?0:victoryPause+(level===5?.5:0))}
-function endFade(){return finished()?easeStep(endAge(),0,player.hp?.6:1.1):0}
+function endFade(){return finished()?easeStep(endAge(),0,player.hp?.4:.7):0}
 // Winning, he heads for the right edge. A tap makes him sprint the rest.
 function advanceVictor(dt){
  const u=player,age=endAge()
@@ -4226,7 +4226,7 @@ function drawDeath(){
  const widthOf=l=>l===' '?6:gravestone[l][0].length
  let x=worldWidth/2-(letters.reduce((n,l)=>n+widthOf(l),0)+track*(letters.length-1))/2
  const since=age-Math.max(...tolls.filter(t=>t<=age),0),swell=reduced.matches?0:Math.exp(-since*2.2)
- const seen=easeStep(age,.1,1.3)
+ const seen=easeStep(age,.05,.85)
  for(const l of letters){
   if(l!==' '){
    const at=round(x*arenaScale)/arenaScale
