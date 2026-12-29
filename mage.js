@@ -102,7 +102,7 @@ function drawCrystals(o){
  const lit=aerialReach(player,o)
  for(let i=0;i<o.crystals;i++){
   const [x,cy]=crystalPoint(o,i)
-  disk(x,cy,lit?7:5,lit?'#d490ff77':'#942bff44')
+  drawGlow(x,cy,lit?14:10,lit?'#d490ff':'#942bff',lit?.95:.6)
   for(let j=-5;j<=5;j++){
    const y=cy+j,w=round((5-Math.abs(j))*.7)
    box(x-w-1,y,2*w+3,1,ink)
@@ -241,7 +241,7 @@ function drawBookGlow(){
  c.save()
  const pulse=reduced.matches?0:Math.sin(time*11)
  c.globalAlpha*=.68+.16*pulse
- for(const r of [10,13,16])disk(x,y,r,color+'55')
+ drawGlow(x,y,24,color,1)
  c.restore()
 }
 function drawMage(o){
@@ -517,6 +517,10 @@ function buildCrypt(){
   slab(x-9,126,19,17,shadow,stone)
   skull(x,129,1)
  }
+ // Cold light at the bottom of the stair.
+ ditherGlow(g,72,84,34,30,'#5fb0b8',.3,(x,y)=>y<108)
+ paintLedge(g,{top:'#3d5060',far:'#2f404f',joint:'#22313f',lip:'#a9bfba',shade:'#080d19'},[[22,'#ff9c52',.55],[122,'#ff9c52',.55]])
+ paintVignette(g)
  return layer
 }
 const crypt=buildCrypt()
@@ -534,6 +538,7 @@ function drawCrypt(t){
   const age=(phase*.085+i*.39)%1
   box(12+i*37%120+4*Math.sin(age*7+i),109-age*114,1,1,'#93d4ca60')
  }
+ for(const x of [22,122])drawGlow(x,90,30,'#ff8a42',.2+(reduced.matches?0:.04*Math.sin(phase*9+x)))
  c.drawImage(crypt,-8,-120)
  c.restore()
 }

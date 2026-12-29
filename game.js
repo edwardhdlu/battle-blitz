@@ -130,7 +130,8 @@ function hud(){
   ui(name==='hp'?'healthValue':'staminaValue').textContent=value+' / '+max
  }
  ui('bossValue').textContent=enemy.hp+' / '+bossMaxHP
- ui('boss').firstElementChild.style.width=enemy.hp/bossMaxHP*100+'%'
+ for(const bar of ui('boss').children)bar.style.width=enemy.hp/bossMaxHP*100+'%'
+ ui('hp').classList.toggle('low',player.hp>0&&player.hp<=30)
  ui('block').disabled=player.stamina<tick&&!finished()
 }
 const blockInputs=new Set()
@@ -142,7 +143,7 @@ function bossSpeed(){return enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3].includes(requestedLevel)?requestedLevel:1
 let level=initialLevel,startX,bossMaxHP
-const entryX=-18
+const entryX=-26
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=level===3?'Skeletal Mage':level===2?'Elven Assassin':'Ogre Brute'
@@ -299,7 +300,7 @@ function incoming(amount,red,comboHit=true){
   if(backstab){freeze=.08;beep(130,32,.18,.26)}
   const source=level===2?-enemy.dir:u.dir
   u.hitFrom=source
-  hitEffects(u.x,u.y-24,-source,loss,u.x+source*3,u.y-10)
+  hitEffects(u.x,u.y-28,-source,loss,u.x+source*3,u.y-10)
  }
  hud()
 }
@@ -335,7 +336,7 @@ function step(dt){
   time+=dt
   if(player.x<startX){
    player.x=Math.min(startX,player.x+39*dt)
-   player.phase=((player.x-entryX)/15.5)%1
+   player.phase=((player.x-entryX)/strideLength)%1
    player.gait=Math.min(1,(startX-player.x)/5)
   }
  }
@@ -519,10 +520,26 @@ function fall(x,y){
  const t=Math.min(1,Math.max(0,(deathAge-.07)/(duration-.07)))
  const bounce=Math.max(0,1-Math.abs(deathAge-duration-.07)/.07)
  const tilt=t*t-.075*Math.sin(Math.PI*t)-bounce*.06
- const lift=6*t*t+6*Math.sin(Math.PI*t)+3*bounce
- c.translate(round(x+dir*11*t),round(y+(floor-y)*t-lift))
+ const lift=9*t*t+6*Math.sin(Math.PI*t)+3*bounce
+ c.translate(round(x+dir*12*t),round(y+(floor-y)*t-lift))
  c.rotate(dir*tilt*Math.PI/2)
  c.translate(-x,-y)
+}
+// Turn the finished sprite as one picture. Rotating it piece by piece leaves
+// hairline seams between the pixels.
+const fallLayer=document.createElement('canvas'),fc=fallLayer.getContext('2d')
+function drawFallingKnight(u){
+ const {e,f}=c.getTransform()
+ knight(u,time,false)
+ if(fallLayer.width!==scene.width||fallLayer.height!==scene.height){
+  fallLayer.width=scene.width;fallLayer.height=scene.height
+ }
+ fc.globalCompositeOperation='copy';fc.drawImage(scene,0,0)
+ c.save();c.resetTransform();c.clearRect(0,0,scene.width,scene.height);c.restore()
+ c.save();c.imageSmoothingEnabled=false
+ fall(u.x,u.y)
+ c.drawImage(fallLayer,-e/arenaScale,-f/arenaScale,worldWidth,viewHeight)
+ c.restore()
 }
 function draw(){
  ui('attack').classList.toggle('aerial',level===3&&state==='play'&&!finished()&&aerialReach(player,enemy)&&player.cool<=0&&!guardingNow(player))
@@ -540,27 +557,6 @@ function draw(){
  const shakeY=slamKick>kick?slamKick*Math.cos(slamAge*78):kick*Math.sin(shakeAge*100)
  c.translate(round(shakeX),round(viewHeight*.78-floor+shakeY))
 
- if(level===3)drawMage(enemy)
- else if(level===2)drawAssassin(enemy)
- else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
- else drawOgre(enemy,impact,hitDir,moveHit)
- if(impactAge<(u.boost?.04:.055)){
-  c.globalCompositeOperation='source-atop'
-  box(0,0,worldWidth,floor,u.boost?sky:ivory)
-  c.globalCompositeOperation='source-over'
- }
- if(red&&!finished())dangerOutline(f)
- c.globalCompositeOperation='destination-over'
- if(level===2){drawShadows(enemy);drawCistern(time)}
- else if(level===3){drawBookGlow();drawCrypt(time)}
- else arena(time)
- c.globalCompositeOperation='source-over'
- box(-8,floor,160,2,level===3?'#819999':level===2?'#59828c':'#747d99')
- if(level===1){
-  if(!finished()||deathAge<.09)drawSlam(slamAge)
-  drawLooseArmor(enemy)
- }else if(level===2)drawKnives(enemy)
- else drawMagic(enemy)
  if(u.hurtAge<.055)spriteFlash=ivory
  if(u.clash>.26&&!u.stunFlash)spriteFlash=sky
  c.save()
@@ -569,22 +565,59 @@ function draw(){
   const heavy=u.hurtPower>=20
   c.translate(-u.hitFrom*round((heavy?6:4)*recoil),-round((heavy?2:1)*recoil))
  }
- if(!u.hp)fall(u.x,u.y)
  if(u.hp&&u.swing>0){
   const move=moves[u.combo],age=move.length-u.swing
   const stepIn=easeStep(age,0,move.start)*(1-easeStep(age,move.start+move.active,move.length))
   c.translate(u.dir*round(6*stepIn),0)
  }
- knight(u,time,u.gait>0);spriteFlash=null
+ if(u.hp)knight(u,time,u.gait>0)
+ else{
+  drawFallingKnight(u)
+  c.restore();c.save();drawDroppedSword(u)
+ }
  c.restore()
+ captureHero(!!spriteFlash);spriteFlash=null
+ if(level===3)drawMage(enemy)
+ else if(level===2)drawAssassin(enemy)
+ else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
+ else drawOgre(enemy,impact,hitDir,moveHit)
+ lightEnemy()
+ if(impactAge<(u.boost?.04:.055)){
+  c.globalCompositeOperation='source-atop'
+  box(0,0,worldWidth,floor,u.boost?sky:ivory)
+  c.globalCompositeOperation='source-over'
+ }
+ if(red&&!finished())dangerOutline(f)
+ c.globalCompositeOperation='destination-over'
+ if(level===2)drawShadows(enemy)
+ const fell=enemy.hp?0:Math.min(1,deathAge/.6)
+ if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
+ else if(level===3)groundShadow(enemy.x,13+5*fell,enemy.lift*(1-fell))
+ else if(fell<1)groundShadow(enemy.x,10*(1-fell),enemy.lift)
+ if(level===2)drawCistern(time)
+ else if(level===3){drawBookGlow();drawCrypt(time)}
+ else arena(time)
+ c.globalCompositeOperation='source-over'
+ if(level===1){
+  if(!finished()||deathAge<.09)drawSlam(slamAge)
+  drawLooseArmor(enemy)
+ }else if(level===2)drawKnives(enemy)
+ else drawMagic(enemy)
+ if(u.hp)groundShadow(u.x,11,floor-u.y)
+ else groundShadow(u.x-15*Math.min(1,deathAge/.43),15)
+ landingDust(u)
+ placeHero()
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
- else if(u.clash>0)parryFlash(u.x+6,u.y-10,1-u.clash/.30)
+ else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
  let hint='Hold to block  ·  Jump on red outline'
  if(state==='ready'){
+  // Quiet band behind the instructions.
+  c.globalAlpha=.72;box(0,viewHeight*.29-16,worldWidth,48,'#090c1b')
+  c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
   label(level===3?mageCrystalCount+' air hits stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
@@ -616,7 +649,7 @@ function draw(){
  }
  if(level!==3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
- display.drawImage(scene,0,0,canvas.width,canvas.height)
+ present()
 }
 reset(true)
 let last=performance.now()

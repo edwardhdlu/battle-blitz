@@ -83,7 +83,7 @@ function advanceAssassin(dt){
   offset+=leapDistance*leap
   a.lift=volleyHeight(t)
  }else{
-  for(const beat of comboTimes)offset-=12*(easeStep(t,beat-.11,beat)-easeStep(t,beat+.02,beat+.14))
+  for(const beat of comboTimes)offset-=7*(easeStep(t,beat-.11,beat)-easeStep(t,beat+.02,beat+.14))
  }
  a.x=player.x+a.origin*offset
  a.dir=behind&&t>=ambushStrike+dashOut[1]&&t<openingStart?a.origin:-a.origin
@@ -410,6 +410,16 @@ function buildCistern(){
   rect(x-7,121,15,20,'#0b1321')
   for(let i=-5;i<=5;i+=5)rect(x+i,121,2,19,'#293849')
  }
+ for(const x of [21,72,123]){
+  // Lantern light broken up on the still water.
+  for(let i=0;i<9;i++)rect(x-6+(i*5)%7,98+i,x===72?7:9-i%3*2,1,x===72?'#2f5f78':'#2c8583')
+ }
+ paintLedge(g,{top:'#3e5566',far:'#304554',joint:'#263947',lip:'#8db4b8',shade:'#0a1320'},[[21,'#4df0cf',.45],[123,'#4df0cf',.45]])
+ for(let i=0;i<26;i++){
+  const x=(i*i*11)%158-7
+  rect(x,ledgeLip,2+i%3,1,'#4e8a76');rect(x+1,ledgeLip+1,1,1+i%5,'#2d5b55')
+ }
+ paintVignette(g)
  return layer
 }
 const cistern=buildCistern()
@@ -427,6 +437,8 @@ function drawCistern(t){
    box(x+12*Math.sin(j*5+age*3),66-age*32,1,1,'#68dac780')
   }
  }
+ const pulse=.24+.05*Math.sin(phase*2.2)
+ for(const x of [21,123])drawGlow(x,57,32,'#3ff0cd',pulse)
  c.drawImage(cistern,-8,-100)
  c.restore()
 }

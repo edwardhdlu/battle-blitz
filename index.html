@@ -5,26 +5,27 @@
 <title>Battle Blitz</title>
 <style>
 @font-face{font-family:Jersey;src:url(jersey.ttf)}
-*{box-sizing:border-box}body{margin:0;background:#090c16;color:#fff4cf;font-family:Jersey,monospace;display:grid;place-items:center;height:100dvh;user-select:none;-webkit-user-select:none}
-main{width:min(100vw,56dvh,520px);height:min(100dvh,209vw,1000px);background:#141628;padding:0 0 max(2dvh,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:min(5vw,2.8dvh,26px);container-type:inline-size;touch-action:none}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 70% 80% at 50% 42%,#1b1d33,#070913 75%);color:#fff4cf;font-family:Jersey,monospace;display:grid;place-items:center;height:100dvh;user-select:none;-webkit-user-select:none}
+main{box-shadow:0 0 0 2px #24263e,0 0 70px #04050c;width:min(100vw,56dvh,520px);height:min(100dvh,209vw,1000px);background:#141628;padding:0 0 max(2dvh,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:min(5vw,2.8dvh,26px);container-type:inline-size;touch-action:none}
 .row,nav{display:flex;align-items:center;justify-content:space-between}
 section,nav{margin:0 4cqw}
 #stage{color:#afaac9;font-size:4.5cqw;margin-left:2cqw}
 .row{font-size:5.4cqw;line-height:1.2}
-.track{height:3.2cqw;background:#353851;box-shadow:0 0 0 2px #080b15;margin:.8cqw 0;display:flex;gap:1cqw}
-.track i{flex:1;background:#39384f}
+.track{--p:max(2px,.5cqw);position:relative;height:3.6cqw;background:#23253b;box-shadow:0 0 0 var(--p) #080b15,0 calc(-2*var(--p)) 0 0 #5c5f80,0 calc(2*var(--p)) 0 0 #3a3c58,calc(-2*var(--p)) 0 0 0 #4b4e6e,calc(2*var(--p)) 0 0 0 #4b4e6e;margin:1.4cqw calc(2*var(--p));display:flex;gap:1cqw}
+.track i{flex:1;background:#2c2d46}
 #arena{position:relative;flex:1;min-height:0}
 #bossHud{position:absolute;inset:max(4cqw,env(safe-area-inset-top)) 0 auto;text-shadow:0 2px 1px #080915,0 0 4px #080915}
-#boss{display:block;background:transparent}#boss i{display:block;height:100%;background:#de445a;border-top:.8cqw solid #ff9383;transition:width .09s}
-#hp{gap:.5cqw}#hp .on::before{content:"";display:block;width:var(--fill);height:100%;box-sizing:border-box;background:#4eb6bd;border-top:.8cqw solid #94fff1}
-#stamina .on::before{content:"";display:block;width:var(--fill);height:100%;box-sizing:border-box;background:#f19737;border-top:.8cqw solid #ffe289}
+#boss{background:#23151f}#boss i,#boss b{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9383 24%,#e0445a 24% 74%,#a62b4b 74%);transition:width .09s}#boss i{z-index:1}#boss b{background:#ffe2a0;transition:width .45s .28s ease-out}
+#hp{gap:.5cqw}#hp .on::before{content:"";display:block;width:var(--fill);height:100%;background:linear-gradient(#a6fff0 24%,#4eb6bd 24% 74%,#2f7f94 74%)}
+#hp.low .on::before{background:linear-gradient(#ffb3a0 24%,#e8565c 24% 74%,#a02f4a 74%)}
+#stamina .on::before{content:"";display:block;width:var(--fill);height:100%;background:linear-gradient(#ffe89a 24%,#f19737 24% 74%,#b3602c 74%)}
 #stats{display:grid;grid-template-columns:1fr 1fr;gap:6cqw}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;border-bottom:2px solid #353951}
 #hint{flex:0 0 1.1em;min-height:1.1em;text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}
 nav{gap:2.5cqw}
-button{font:5.7cqw Jersey;flex:1;display:grid;place-items:center;gap:1.2cqw;padding:2.5cqw 0;cursor:pointer;color:#fff7de;background:var(--bg);border:2px solid var(--rim);border-radius:1.7cqw;box-shadow:0 1.3cqw #080915,inset 0 -1cqw #0003;touch-action:none;-webkit-tap-highlight-color:transparent}
+button{--p:max(2px,.55cqw);font:5.7cqw Jersey;flex:1;display:grid;place-items:center;gap:1.2cqw;padding:2.5cqw 0;margin:var(--p);cursor:pointer;color:#fff7de;background:var(--bg);border:0;box-shadow:0 calc(-1*var(--p)) 0 var(--rim),0 var(--p) 0 var(--rim),calc(-1*var(--p)) 0 0 var(--rim),var(--p) 0 0 var(--rim),0 calc(4*var(--p)) 0 #080915,inset 0 var(--p) 0 #ffffff26,inset 0 calc(-2*var(--p)) 0 #0004;text-shadow:0 .5cqw #0006;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:active,button.down{transform:translateY(1cqw);filter:brightness(1.4)}
-#attack.aerial{--bg:#67379b;--rim:#efbbff;box-shadow:0 0 15px #b969ff;filter:brightness(1.45)}
+#attack.aerial{--bg:#67379b;--rim:#efbbff;filter:brightness(1.4) drop-shadow(0 0 8px #b969ff)}
 button.cooling{filter:brightness(.65)}button:disabled{filter:grayscale(1);opacity:.52}
 svg{height:9cqw;width:10cqw;fill:var(--rim);shape-rendering:crispEdges}
 kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
@@ -33,7 +34,7 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 </style>
 <main>
 <div id="arena">
-<section id="bossHud"><div class="row"><span><span id="bossName">OGRE BRUTE</span><span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i></div></section>
+<section id="bossHud"><div class="row"><span><span id="bossName">OGRE BRUTE</span><span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i><b></b></div></section>
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
@@ -44,5 +45,5 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
 </nav>
 </main>
-<script src="art.js?v=runes115"></script><script src="assassin.js?v=runes115"></script><script src="mage.js?v=runes115"></script><script src="game.js?v=runes115"></script>
+<script src="light.js?v=light2"></script><script src="art.js?v=light2"></script><script src="assassin.js?v=light2"></script><script src="mage.js?v=light2"></script><script src="game.js?v=light2"></script>
 </html>
