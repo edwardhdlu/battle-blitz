@@ -32,7 +32,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, djinn.js, gorgon.js, wear.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, djinn.js, gorgon.js, hermit.js, wear.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 
@@ -95,3 +95,13 @@ Beat the Storm Djinn or open http://localhost:8010/?level=8. She has 700 HP and 
 - Tail: jump the red outline to avoid 20 damage, then cut the tail while it lies there.
 
 She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up, she turns violet and every stone snake breaks free. She then repeats bites, two tail sweeps, gaze. The bites come faster and she looks twice, a short glance and then the full stare. Parry the second to stagger her. Beaten, she turns to stone and crumbles.
+
+## Level 9 · Hermit Troll
+
+Beat the Gorgon or open http://localhost:8010/?level=9. He has 600 HP and hides under a bronze bell for the first half of the fight.
+
+- Rhythm: he tolls the bell from inside, and a rune on it lights up for each toll, spaced by the time between them. When the runes turn blue, attack the bell in the same rhythm. The first strike can come any time within 2.6 seconds, and the whole phrase may run up to about a quarter fast or 40% slow, as long as its shape is right. Get it right and the bell cracks for 60 damage. Get it wrong and he tolls the same one again later.
+- The three rhythms are three even tolls, long-short-short, and short-short-long-short.
+- Swipe: between rhythms he lifts the bell and claws at the knight for 10 damage. From the second swipe on he follows up, with either a low swipe to jump for 20 or another claw. His arm then lies in reach for 1.1 seconds, or 1.5 if everything was parried. These hits cannot take him to half health.
+
+The third rhythm shatters the bell and takes him to half health. He grabs a shard for a sword and the crown for a shield, ENRAGED flashes up, and he attacks in the same three rhythms, in order, with a low red cut to jump after each. Blows do 10 damage and the last of each rhythm 20. Parry a whole rhythm to stagger him for over two seconds. Otherwise the blade sticks for 0.8 seconds. Any other time the shield turns every hit. Below a quarter of his health the shield breaks up. Beaten, he goes over backwards and the crown of the bell lands on his head.
