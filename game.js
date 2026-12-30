@@ -3,6 +3,7 @@ const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){
+ if(level===8)return startGorgon(enemy)
  if(level===7)return startDjinn(enemy)
  if(level===6)return scheduleWolves(enemy)
  if(level===5)return scheduleDuelist(enemy)
@@ -105,6 +106,7 @@ function ringSteel(release=false){
 function updateEffects(dt){
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
+ if(level===8)updateGorgon(enemy,dt)
  if(level===7)updateDjinn(enemy,dt)
  if(level===6)updateWolves(enemy,dt)
  if(level===5)updateDuelistEffects(enemy,dt)
@@ -154,8 +156,8 @@ function guardingNow(u){
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
-const initialLevel=[2,3,4,5,6,7].includes(requestedLevel)?requestedLevel:1
-const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn']
+const initialLevel=[2,3,4,5,6,7,8].includes(requestedLevel)?requestedLevel:1
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon']
 // Set to true to show the parry tip and the line of lore under READY?
 const introLines=false
 const bossLore=[
@@ -165,7 +167,8 @@ const bossLore=[
  'He guards a king nobody remembers',
  'Even death could not end his last duel',
  'They have never hunted alone',
- 'He broke his chains and kept the storm'
+ 'He broke his chains and kept the storm',
+ 'Every statue here once carried a sword'
 ]
 const lastLevel=bossNames.length
 let level=initialLevel,startX,bossMaxHP
@@ -173,14 +176,14 @@ const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
- startX=level===7?djinnKnight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
- bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP][level-1]
+ startX=level===8?gorgonKnight:level===7?djinnKnight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP,gorgonHP][level-1]
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  leaving=false;stopTune()
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[]
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];gorgonRuin=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
@@ -188,6 +191,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===8)Object.assign(enemy,{x:gorgonX,turn:0,act:null,raged:false,stone:[0,0,0,0],setAge:[9,9,9,9],trail:0,jolt:9,hitAt:[0,0]})
  if(level===7)Object.assign(enemy,{x:djinnX,fistX:0,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,surge:9,sky:[],nextBolt:1.2,hitAt:[0,0]})
  if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
@@ -286,7 +290,9 @@ function hitEffects(x,y,dir,value,contactX,contactY){
 function strike(u){
  u.hit=true
  if(warded(enemy))return turnAside(enemy)
- if(level===7){
+ if(level===8){
+  if(!gorgonContact(u,enemy)){u.hit=false;return}
+ }else if(level===7){
   if(!djinnContact(u,enemy)){u.hit=false;return}
  }else if(level===6){
   // Keep looking for the rest of the cut, in case it leaps onto the blade.
@@ -313,8 +319,8 @@ function strike(u){
  if(level===4&&!enemy.hp)dropBoulder(enemy)
  const melting=level===4&&enemy.hp&&enemy.hp<=meltHP&&!enemy.molten
  if(melting)meltGolem(enemy)
- const roused=level===5?enemy.hp&&rouseDuelist(enemy):level===6?bereave(enemy):level===7&&enemy.hp&&rouseDjinn(enemy)
- if(level===7)enemy.jolt=0
+ const roused=level===5?enemy.hp&&rouseDuelist(enemy):level===6?bereave(enemy):enemy.hp&&(level===8?rouseGorgon(enemy):level===7&&rouseDjinn(enemy))
+ if(level>=7)enemy.jolt=0
  const stage=armorStage(enemy.hp)
  if(level===1&&stage>previousStage&&stage>=2){
   const side=stage===2?-1:1
@@ -336,9 +342,9 @@ function strike(u){
  if(melting){shakeAge=0;shakeStrength=4}
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  if(level===5)hurtDuelist(enemy,power)
- // The djinn's comes a moment later, with the lightning.
- if(roused&&level!==7)note('ENRAGED',1.1)
- hitEffects(level===7?enemy.hitAt[0]:enemy.x,floor-(level===7?enemy.hitAt[1]:level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level>=6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
+ // The djinn's comes a moment later, with the lightning, and the Gorgon's with her scream.
+ if(roused&&level<7)note('ENRAGED',1.1)
+ hitEffects(level>=7?enemy.hitAt[0]:enemy.x,floor-(level>=7?enemy.hitAt[1]:level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level>=6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
  const u=player
@@ -476,7 +482,8 @@ function step(dt){
    u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
- if(level===7)advanceDjinn(enemy,dt)
+ if(level===8)advanceGorgon(enemy,dt)
+ else if(level===7)advanceDjinn(enemy,dt)
  else if(level===6)advanceWolves(enemy,dt)
  else if(level===5)advanceDuelist(enemy,dt)
  else if(level===4)advanceGolem(enemy,dt)
@@ -487,6 +494,7 @@ function step(dt){
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
 }
 function redAttack(){
+ if(level===8)return gorgonDanger(enemy)
  if(level===7)return djinnDanger(enemy)
  if(level===6)return wolvesDanger(enemy)
  if(level===5)return duelistDanger(enemy)
@@ -660,6 +668,7 @@ function draw(){
  const shakeY=slamKick>kick?slamKick*Math.cos(slamAge*78):kick*Math.sin(shakeAge*100)
  c.translate(round(shakeX),round(viewHeight*.78-floor+shakeY))
 
+ if(u.stoned>0)spriteFlash='#a9b2a8'
  if(u.hurtAge<.055)spriteFlash=ivory
  if(u.clash>.26&&!u.stunFlash)spriteFlash=sky
  c.save()
@@ -680,7 +689,8 @@ function draw(){
  }
  c.restore()
  captureHero(!!spriteFlash);spriteFlash=null
- if(level===7)drawDjinn(enemy)
+ if(level===8)drawGorgon(enemy)
+ else if(level===7)drawDjinn(enemy)
  else if(level===6)drawWolves(enemy,f)
  else if(level===5)drawDuelist(enemy)
  else if(level===4)drawGolem(enemy)
@@ -698,7 +708,8 @@ function draw(){
  c.globalCompositeOperation='destination-over'
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
- if(level===7){const p=djinnPose(enemy);if(enemy.hp||deathAge<.8)groundShadow(enemy.x+p.dx,24*djinnSize*(enemy.hp?1:1-deathAge/.8),Math.max(0,-p.dy))}
+ if(level===8){if(enemy.hp||deathAge<crumbleStart+.3)groundShadow(enemy.x+4,34)}
+ else if(level===7){const p=djinnPose(enemy);if(enemy.hp||deathAge<.8)groundShadow(enemy.x+p.dx,24*djinnSize*(enemy.hp?1:1-deathAge/.8),Math.max(0,-p.dy))}
  else if(level===6)drawWolfShadows(enemy)
  else if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
  else if(level===5){const w=20*(1-easeStep(deathAge,ashStart+.1,ashStart+.6));if(enemy.hp||w>1)groundShadow(enemy.x,enemy.hp?20:w)}
@@ -708,6 +719,7 @@ function draw(){
  // Her shadow spreads into a pool, then drains away after her.
  else if(deathAge<1)groundShadow(enemy.x,(10+8*Math.sin(Math.PI*Math.min(1,deathAge/.8)))*(1-easeStep(deathAge,.55,1)))
  if(level===2)drawCistern(time)
+ else if(level===8)drawTemple(time,enemy)
  else if(level===7)drawSummit(time,enemy)
  else if(level===6)drawPinewood(time)
  else if(level===5){drawDuelistGlow(enemy);drawSwordfield(time)}
@@ -718,7 +730,8 @@ function draw(){
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
- }else if(level===7){rainfall(time,true);drawDjinnFront(enemy)}
+ }else if(level===8)drawGorgonFront(enemy)
+ else if(level===7){rainfall(time,true);drawDjinnFront(enemy)}
  else if(level===6){snowfall(time,true);drawWolvesFront(enemy)}
  else if(level===5){drawDuelistFront(enemy);drawWard(enemy,['#f4ffff','#7fe6f8','#2284c0'])}
  else if(level===4){
@@ -764,7 +777,7 @@ function draw(){
   hint='Tap any button to resume'
  }else{
   // The duelist's blade flashes where this text would go, so it moves over the knight.
-  if(messageTime>0)label(message,viewHeight*.78-(level===5||level===7?42:60),['PERFECT','COUNTER +10','SPLIT OPEN'].includes(message)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(message)?gold:'#ff8787',10,level===5||level===7?34:72)
+  if(messageTime>0)label(message,viewHeight*.78-(level===5||level>=7?42:60),['PERFECT','HOLD','COUNTER +10','SPLIT OPEN'].includes(message)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(message)?gold:'#ff8787',10,level===5||level>=7?34:72)
  }
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}

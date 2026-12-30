@@ -30,7 +30,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, djinn.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, djinn.js, gorgon.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 
@@ -83,3 +83,13 @@ Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and h
 - Sparks: jump two red sparks that skim along the ground for 20 damage each.
 
 He always repeats rally, slam, rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him, ENRAGED flashes up and he turns storm-dark with electric blue light. Lightning then splits the sky every second or two. With reduced motion the flashes are off. From then on he always throws two balls at once, on one steady beat of six parries. He repeats two balls, two slams, two balls, sparks.
+
+## Level 8 · Gorgon
+
+Beat the Storm Djinn or open http://localhost:8010/?level=8. She has 700 HP and stays out of reach until she leaves something lying in front of the knight.
+
+- Bites: the four snakes on her brow strike in turn on an even beat for 10 damage each. Their eyes flash 0.2 seconds before each bite. The last one lies on the flags for a moment and can be cut, for longer if every bite was parried.
+- Gaze: her eyes light up, a thin line finds the knight, and the hall darkens. Keep the shield up until it ends. Any time spent in the open costs 5 damage about six times a second. A perfect parry as it lands catches the gaze. Hold on until the end and it goes back at her for 30 damage: she is staggered for about two seconds, and one snake turns to stone and stops biting. The last snake is never petrified.
+- Tail: jump the red outline to avoid 20 damage, then cut the tail while it lies there.
+
+She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up, she turns violet and every stone snake breaks free. She then repeats bites, two tail sweeps, gaze. The bites come faster, and her longer gaze has one bite in the middle of it, which costs stamina to block. Beaten, she turns to stone and crumbles.

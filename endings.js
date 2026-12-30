@@ -53,7 +53,7 @@ function stopTune(){
 }
 
 function beginEnding(){playTune(player.hp>0)}
-function endAge(){return deathAge-deathDuration-(enemy.hp?0:victoryPause+(level===5||level===7?.5:0))}
+function endAge(){return deathAge-deathDuration-(enemy.hp?0:victoryPause+(level===8?.75:level===5||level===7?.5:0))}
 function endFade(){return finished()?easeStep(endAge(),0,player.hp?.4:.7):0}
 // Winning, he heads for the right edge. A tap makes him sprint the rest.
 function advanceVictor(dt){
