@@ -173,7 +173,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
- if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],met:false,struck:9}))})
+ if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'

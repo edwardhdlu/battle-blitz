@@ -3,28 +3,31 @@
 // jumped. Every so often they rush past each other and trade places.
 const wolfHome=[2,128],wolfHP=300,wolfReset=.22
 const wolfMoves={
- snap:{damage:10,lead:.5,wind:.4,dash:.12,arc:3},
+ snap:{damage:10,lead:.62,wind:.52,dash:.12,arc:3},
  maul:{damage:20,lead:.9,wind:.8,dash:.2,arc:11},
- heel:{damage:20,red:true,lead:.75,wind:.6,dash:.17},
+ heel:{damage:20,red:true,lead:.85,wind:.7,dash:.17},
  cross:{damage:20,red:true,lead:.8,wind:.66,dash:.24},
  pass:{damage:20,red:true,lead:.8,wind:.66,dash:.24}
 }
-// Each step is a move and the wait since the one before.
+// Each step is a move and the wait since the one before. The rules never change:
+// the pale wolf snaps in an even run, the dark one leaps, and anything from behind
+// comes first, with time to land before the bites. Each wolf shows its plain
+// phrase, then the one that opens with a jump, and then they trade places.
+const snapGap=.46,landGap=.82,leapGap=1.02
 const wolfPhrases=[
- {snaps:[['snap',0],['snap',.36]],trip:[['heel',0],['snap',.62]],worry:[['snap',0],['snap',.36],['heel',.8]]},
- {maul:[['maul',0]],herd:[['heel',0],['maul',.86]],drive:[['maul',0],['heel',.86]]}
+ {snaps:[['snap',0],['snap',snapGap]],trip:[['heel',0],['snap',landGap],['snap',snapGap]]},
+ {maul:[['maul',0]],herd:[['heel',0],['maul',leapGap]]}
 ]
-// Once they are hurt they hunt together, the one behind breaking up the rhythm
-// of the one in front.
+// Once they are badly hurt, the same phrases with one more bite.
 const boldPhrases=[
- {frenzy:[['snap',0],['snap',.36],['snap',.36]],pincer:[['snap',0],['heel',.72],['snap',.62]],hound:[['heel',0],['snap',.62],['snap',.36]]},
- {vice:[['heel',0],['maul',.86],['heel',.86]],rend:[['maul',0],['snap',.62]],hammer:[['maul',0],['heel',.84],['maul',.9]]}
+ {snaps:[['snap',0],['snap',snapGap],['snap',snapGap]],trip:[['heel',0],['snap',landGap],['snap',snapGap],['snap',snapGap]]},
+ {maul:[['maul',0],['maul',leapGap]],herd:[['heel',0],['maul',leapGap],['maul',leapGap]]}
 ]
 const loneWolf={
- flurry:[['snap',0],['snap',.34],['snap',.34],['maul',.92]],
- circle:[['pass',0],['pass',.95],['snap',.72]],
- harry:[['maul',0],['snap',.6],['snap',.34]],
- hunt:[['pass',0],['pass',.95],['maul',.95]]
+ flurry:[['snap',0],['snap',snapGap],['maul',leapGap]],
+ circle:[['pass',0],['pass',1],['snap',landGap],['snap',snapGap]],
+ harry:[['maul',0],['snap',landGap],['snap',snapGap]],
+ hunt:[['pass',0],['pass',1],['maul',leapGap]]
 }
 const howlTime=1.35,entrance=.85
 function otherSide(o,w){return o.wolves[1-w.coat]}
@@ -36,17 +39,16 @@ function scheduleWolves(o){
  o.howling=null;o.felled=null;o.owed=false;o.parries=0
  let moves
  if(alone){
-  if(!alone.side){o.phrase='return';moves=[['pass',0],['snap',.72]]}
+  if(!alone.side){o.phrase='return';moves=[['pass',0],['snap',landGap],['snap',snapGap]]}
   else{
    if(!o.deck.length)o.deck=shuffled(Object.keys(loneWolf),o.phrase)
    o.phrase=o.deck.shift();moves=loneWolf[o.phrase]
   }
  }else if(o.turns>=2){o.turns=0;o.phrase='cross';moves=[['cross',0]]}
  else{
-  const w=rightWolf(o),bold=o.hp<=bossMaxHP*.7,set=(bold?boldPhrases:wolfPhrases)[w.coat]
-  if(bold&&!w.bold){w.bold=true;w.deck=[]}
-  if(!w.deck.length)w.deck=w.met?shuffled(Object.keys(set),o.phrase):Object.keys(set)
-  w.met=true;o.turns++
+  const w=rightWolf(o),bold=o.hp<=bossMaxHP*.5,set=(bold?boldPhrases:wolfPhrases)[w.coat]
+  if(!w.deck.length)w.deck=Object.keys(set)
+  o.turns++
   o.phrase=w.deck.shift();moves=set[o.phrase]
  }
  let at=lead+wolfMoves[moves[0][0]].lead-.12
@@ -57,7 +59,7 @@ function scheduleWolves(o){
  })
  slamBeats=[];slamTime=Infinity
  comboTimes=o.attacks.filter(a=>a.bite).map(a=>a.at)
- openingStart=at+.1;openingLength=o.phrase==='cross'?.12:.66
+ openingStart=at+.1;openingLength=o.phrase==='cross'?.12:.8
  cycleTime=openingStart+openingLength+wolfReset
 }
 function shuffled(list,last){
