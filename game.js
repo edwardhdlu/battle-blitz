@@ -152,14 +152,14 @@ function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3,4,5,6].includes(requestedLevel)?requestedLevel:1
 const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves']
-// Shown before each fight. These nudge rather than instruct.
-const bossHints=[
- 'A shield won’t stop what glows red',
- 'She won’t always strike from the front',
- 'His magic flows from the crystals',
- 'Even stone has its cracks',
- 'Every dance has a rhythm',
- 'Never forget the wolf behind you'
+// A line of lore, shown before each fight.
+const bossLore=[
+ 'He ate the gatekeeper, then took his job',
+ 'Her last target never turned around',
+ 'He died centuries ago and kept studying',
+ 'He guards a king nobody remembers',
+ 'Even death could not end his last duel',
+ 'They have never hunted alone'
 ]
 const lastLevel=bossNames.length
 let level=initialLevel,startX,bossMaxHP
@@ -728,7 +728,7 @@ function draw(){
   c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
   label('READY?',viewHeight*.29,ivory,15)
   label('Block at the perfect time to parry',viewHeight*.29+15,sky,9)
-  label(bossHints[level-1],viewHeight*.29+26,'#ff9291',9)
+  label(bossLore[level-1],viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
