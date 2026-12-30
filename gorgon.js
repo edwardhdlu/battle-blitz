@@ -375,12 +375,20 @@ function breakGorgon(o,layer){
  const w=layer.width,h=layer.height,g=layer.getContext('2d'),blank=()=>{const el=document.createElement('canvas');el.width=w;el.height=h;return el}
  const [hx,hy]=leanPoint([-2,-70],gorgonLean.hide),cx=66+hx,cy=128+hy,size=22
  const head=document.createElement('canvas');head.width=head.height=size
- const k=head.getContext('2d'),d=g.getImageData(0,0,w,h)
+ const k=head.getContext('2d'),face=gorgonArt[2].idle0,from=face.img.getContext('2d').getImageData(0,0,face.img.width,face.img.height)
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const X=round(cx-size/2+x),Y=round(cy-size/2+y),q=(Y*w+X)*4,r=Math.hypot((x-size/2)*1.12,y-size/2)+1.3*(speckle(x/2.4,y/2.4,6)-.5)
-  if(r>9.6||!d.data[q+3])continue
-  k.fillStyle=r>8.6?ink:`rgb(${[0,1,2].map(n=>d.data[q]<30?d.data[q+n]:Math.min(225,round(d.data[q+n]*1.3+8)))})`;k.fillRect(x,y,1,1);g.clearRect(X,Y,1,1)
+  const r=Math.hypot((x-size/2)*1.06,y-size/2)+1.2*(speckle(x/2.4,y/2.4,6)-.5)
+  if(r<9.4)g.clearRect(round(cx-size/2+x),round(cy-size/2+y),1,1)
+  // Her face, clear of the hand that covered it, broken off below the jaw.
+  const X=x-size/2-2-face.x,Y=y-size/2-70-face.y,q=(Y*from.width+X)*4
+  if(X<0||Y<0||X>=from.width||!from.data[q+3]||y>size-5+2*Math.sin(x*1.7))continue
+  k.fillStyle=`rgb(${[0,1,2].map(n=>from.data[q]<30?from.data[q+n]:Math.min(228,round(from.data[q+n]*1.2+8)))})`;k.fillRect(x,y,1,1)
  }
+ // Hollow eyes, and a dark edge all round.
+ k.fillStyle=ink;k.fillRect(4,10,3,2);k.fillRect(9,10,3,2)
+ const cut=k.getImageData(0,0,size,size).data,solid=(x,y)=>x>=0&&y>=0&&x<size&&y<size&&cut[(y*size+x)*4+3]>0
+ let foot=0
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!solid(x,y)&&(solid(x+1,y)||solid(x-1,y)||solid(x,y+1)||solid(x,y-1))){k.fillStyle=ink;k.fillRect(x,y,1,1);foot=y+1}
  const parts=shardsOf({base:layer,glow:blank(),w:w-2,h:h-2}).map((stone,i,all)=>{
   let upright=null
   if(stone.base.height>stone.base.width*1.25&&stone.base.height<26){
@@ -395,7 +403,7 @@ function breakGorgon(o,layer){
  })
  const piled=pileRubble(parts)
  const skull={stone:{base:head,w:size-2,h:size-2},x:hx,y:hy,vx:2*(-38-hx),delay:.3,rest:0}
- skull.rest=-size/2+2
+ skull.rest=size/2-foot+1
  return [...piled,skull]
 }
 // Whatever brings the knight down here, it is her look that ends him. He goes to
