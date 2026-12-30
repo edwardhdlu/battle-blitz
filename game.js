@@ -737,7 +737,6 @@ function draw(){
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
- showLane()
  present()
 }
 reset(true)

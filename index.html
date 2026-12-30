@@ -22,7 +22,7 @@ section,nav{margin:0 4cqw}
 #stamina .on::before{content:"";display:block;width:var(--fill);height:100%;background:linear-gradient(#ffe89a 24%,#f19737 24% 74%,#b3602c 74%)}
 #stats{display:grid;grid-template-columns:1fr 1fr;gap:6cqw}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;border-bottom:2px solid #353951}
-#call{flex:0 0 7cqw;display:grid;align-items:center}#hint{text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}#timing{height:7cqw;border:0;box-shadow:0 0 0 max(2px,.5cqw) #080b15}
+#hint{flex:0 0 1.1em;min-height:1.1em;text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}
 nav{gap:2.5cqw}
 button{--p:max(2px,.55cqw);font:5.7cqw Jersey;flex:1;display:grid;place-items:center;gap:1.2cqw;padding:2.5cqw 0;margin:var(--p);cursor:pointer;color:#fff7de;background:var(--bg);border:0;box-shadow:0 calc(-1*var(--p)) 0 var(--rim),0 var(--p) 0 var(--rim),calc(-1*var(--p)) 0 0 var(--rim),var(--p) 0 0 var(--rim),0 calc(4*var(--p)) 0 #080915,inset 0 var(--p) 0 #ffffff26,inset 0 calc(-2*var(--p)) 0 #0004;text-shadow:0 .5cqw #0006;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:active,button.down{transform:translateY(1cqw);filter:brightness(1.4)}
@@ -39,12 +39,12 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
-<section id="call"><p id="hint" aria-live="polite">Tap Attack to begin</p><canvas id="timing" width="576" height="44" aria-hidden="true" hidden></canvas></section>
+<p id="hint" aria-live="polite">Tap Attack to begin</p>
 <nav>
 <button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span>ATTACK <kbd>J</kbd></span></button>
 <button id="block" data-key="k"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><span>BLOCK <kbd>K</kbd></span></button>
 <button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
 </nav>
 </main>
-<script src="light.js?v=timing1"></script><script src="art.js?v=timing1"></script><script src="assassin.js?v=timing1"></script><script src="mage.js?v=timing1"></script><script src="golem.js?v=timing1"></script><script src="duelist.js?v=timing1"></script><script src="wolves.js?v=timing1"></script><script src="endings.js?v=timing1"></script><script src="timing.js?v=timing1"></script><script src="game.js?v=timing1"></script>
+<script src="light.js?v=wolf8"></script><script src="art.js?v=wolf8"></script><script src="assassin.js?v=wolf8"></script><script src="mage.js?v=wolf8"></script><script src="golem.js?v=wolf8"></script><script src="duelist.js?v=wolf8"></script><script src="wolves.js?v=wolf8"></script><script src="endings.js?v=wolf8"></script><script src="game.js?v=wolf8"></script>
 </html>

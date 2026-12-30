@@ -22,7 +22,7 @@ section,nav{margin:0 4cqw}
 #stamina .on::before{content:"";display:block;width:var(--fill);height:100%;background:linear-gradient(#ffe89a 24%,#f19737 24% 74%,#b3602c 74%)}
 #stats{display:grid;grid-template-columns:1fr 1fr;gap:6cqw}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;border-bottom:2px solid #353951}
-#call{flex:0 0 7cqw;display:grid;align-items:center}#hint{text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}#timing{height:7cqw;border:0;box-shadow:0 0 0 max(2px,.5cqw) #080b15}
+#hint{flex:0 0 1.1em;min-height:1.1em;text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}
 nav{gap:2.5cqw}
 button{--p:max(2px,.55cqw);font:5.7cqw Jersey;flex:1;display:grid;place-items:center;gap:1.2cqw;padding:2.5cqw 0;margin:var(--p);cursor:pointer;color:#fff7de;background:var(--bg);border:0;box-shadow:0 calc(-1*var(--p)) 0 var(--rim),0 var(--p) 0 var(--rim),calc(-1*var(--p)) 0 0 var(--rim),var(--p) 0 0 var(--rim),0 calc(4*var(--p)) 0 #080915,inset 0 var(--p) 0 #ffffff26,inset 0 calc(-2*var(--p)) 0 #0004;text-shadow:0 .5cqw #0006;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:active,button.down{transform:translateY(1cqw);filter:brightness(1.4)}
@@ -39,7 +39,7 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
-<section id="call"><p id="hint" aria-live="polite">Tap Attack to begin</p><canvas id="timing" width="576" height="44" aria-hidden="true" hidden></canvas></section>
+<p id="hint" aria-live="polite">Tap Attack to begin</p>
 <nav>
 <button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span>ATTACK <kbd>J</kbd></span></button>
 <button id="block" data-key="k"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><span>BLOCK <kbd>K</kbd></span></button>
@@ -4666,51 +4666,6 @@ function drawEnding(){
   drawDeath()
  }
 }
-</script><script>// The timing bar. Each coming blow slides left and has to be answered while its
-// marker is inside the box: a shield to parry, an arrow to jump. Gold is the gap
-// to strike in.
-const lane=document.getElementById('timing'),laneContext=lane.getContext('2d')
-const laneWidth=144,laneHeight=11,laneBox=12,laneSpeed=88
-// A jump needs a head start to be clear of the ground when the blow lands.
-const jumpLead=.13
-function coming(o){
- const speed=bossSpeed(),until=at=>(at-o.clock)/speed
- if(level>=3)return o.attacks.map(a=>[until(a.at),!!(a.red||a.height>0)])
- const jump=level===2&&o.attack==='ambush'
- return [...comboTimes.map(at=>[until(at),jump]),...slamBeats.map(at=>[until(at),true])]
-}
-function drawLane(){
- const g=laneContext,rect=(x,y,w,h,colour)=>{g.fillStyle=colour;g.fillRect(x,y,w,h)},at=s=>laneBox+s*laneSpeed
- const snap=v=>Math.round(v*4)/4,boxWidth=perfectWindow*laneSpeed
- g.setTransform(4,0,0,4,0,0);g.clearRect(0,0,laneWidth,laneHeight)
- rect(0,0,laneWidth,laneHeight,'#23253b');rect(0,laneHeight-3,laneWidth,3,'#1c1e32')
- for(let x=laneBox+boxWidth+8;x<laneWidth;x+=12)rect(snap(x),5,2,1,'#3a3c58')
- const speed=bossSpeed(),from=(openingStart-enemy.clock)/speed,to=from+openingLength/speed
- if(Number.isFinite(from)&&openingLength>.2&&to>0){
-  const a=Math.max(0,at(from)),b=Math.min(laneWidth,at(to))
-  if(b>a){g.globalAlpha=.8;rect(snap(a),3,snap(b-a),5,'#b3602c');rect(snap(a),3,snap(b-a),2,'#f19737');g.globalAlpha=1}
- }
- const marks=coming(enemy).map(([s,jump])=>[jump?s-jumpLead:s,jump]).filter(([s])=>s>-.12&&at(s)<laneWidth+5)
- const live=marks.find(([s])=>s>=0&&s<=perfectWindow)
- const rim=live?(live[1]?'#ff8d9a':'#bff8ff'):'#8d90b4'
- if(live){g.globalAlpha=.45;rect(laneBox,1,boxWidth,laneHeight-2,live[1]?'#e0445a':'#4eb6bd');g.globalAlpha=1}
- else rect(laneBox,1,boxWidth,laneHeight-2,'#34365a')
- for(const [x,y,w,h] of [[laneBox-1,0,boxWidth+2,1],[laneBox-1,laneHeight-1,boxWidth+2,1],[laneBox-1,0,1,laneHeight],[laneBox+boxWidth,0,1,laneHeight]])rect(snap(x),y,snap(w),h,rim)
- for(const [s,jump] of marks.reverse()){
-  const x=snap(at(s))
-  g.globalAlpha=s<0?1+s/.12:Math.min(1,(laneWidth+5-at(s))/10)
-  const shape=jump?[1,3,5,7,7,3,3]:[7,7,7,7,5,3,1]
-  shape.forEach((w,j)=>{rect(x-w/2-1,2+j,w+2,1,'#0b0d1b')});rect(x-shape[0]/2,1,shape[0],1,'#0b0d1b');rect(x-shape[6]/2,9,shape[6],1,'#0b0d1b')
-  shape.forEach((w,j)=>rect(x-w/2,2+j,w,1,jump?(j<2?'#ffb0a8':j<5?'#ff5a6a':'#c02f4a'):(j<2?'#d8fcff':j<5?'#6fe0f2':'#3a9ab8')))
- }
- g.globalAlpha=1
-}
-// It takes the place of the text while the fight is on.
-function showLane(){
- const on=state==='play'&&!finished()
- if(lane.hidden===on){lane.hidden=!on;ui('hint').hidden=on}
- if(on)drawLane()
-}
 </script><script>const playerMaxHP=100,tick=10,maxStamina=30,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
@@ -5450,7 +5405,6 @@ function draw(){
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
- showLane()
  present()
 }
 reset(true)
