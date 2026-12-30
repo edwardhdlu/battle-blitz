@@ -105,7 +105,7 @@ Beat the Gorgon or open http://localhost:8010/?level=9. He has 600 HP and hides 
 - Rhythm: he tolls the bell from inside, then tips the rim up and peeks out to listen. Strike the bell in the same rhythm. Nothing on screen explains this. A strike only rings while he is listening, and each one in time makes the bell glow brighter. The first strike can come any time within 3.2 seconds, and the whole phrase may run up to about a quarter fast or 40% slow, as long as its shape is right. Get it right and the bell cracks for 100 damage.
 - Get it wrong, or wait too long, and it thuds and he chuckles. Then he heaves the bell up and drops it: jump the red outline to avoid 20 damage. He tolls the same rhythm again straight after.
 - The three rhythms are three even tolls, long-short-short, and short-short-long-short.
-- Swipes: each of the first two cracks makes him lift the bell and sweep his arm along the ground, fast. They can only be jumped, for 10 damage each, and turn red 0.42 seconds ahead. After the first crack there are two, 0.8 seconds apart. After the second there are three: two 0.3 seconds apart that go under one jump, then a last one.
+- Swipes: each of the first two cracks makes him lift the bell and sweep his arm along the ground, fast. They can only be jumped, for 10 damage each, and turn red 0.65 seconds ahead. After the first crack there are two, about a second apart. After the second there are three: two 0.22 seconds apart that go under one jump, then a last one.
 
 Nothing but the rhythms can hurt him while he has the bell. The gold half of his health bar is what is left of it, in three pieces, one for each rhythm.
 
