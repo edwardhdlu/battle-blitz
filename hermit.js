@@ -157,6 +157,8 @@ function hermitClank(o){
  sparks(o.x-34,floor-24);noise(3400,900,.09,.24)
  if(o.raged){note('GUARDED',.26);tollBell(440,.05,.3)}else{o.bellHit=.2;tollBell(330,.05,.4)}
 }
+// How much of his health is still bronze: whatever the rhythms have yet to break.
+function bellLeft(o){return o.act?.kind==='break'&&o.act.t<breakAt?crackLoss:crackLoss*Math.max(0,hermitRhythms.length-(o.cracks||0))}
 // He only leaves the arm out for so long. What it costs him, he starts his rage without.
 function woundHermit(o,power){
  const a=o.act

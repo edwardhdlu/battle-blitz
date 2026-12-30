@@ -147,7 +147,10 @@ function hud(){
   ui(name==='hp'?'healthValue':'staminaValue').textContent=value+' / '+max
  }
  ui('bossValue').textContent=enemy.hp+' / '+bossMaxHP
- for(const bar of ui('boss').children)bar.style.width=enemy.hp/bossMaxHP*100+'%'
+ for(const bar of ui('boss').querySelectorAll('i,b'))bar.style.width=enemy.hp/bossMaxHP*100+'%'
+ // The hermit's bell is the gold end of his bar.
+ const bell=level===9?bellLeft(enemy):0,bellBar=ui('bellBar')
+ bellBar.hidden=!bell;bellBar.style.width=bell/bossMaxHP*100+'%';bellBar.style.left=(enemy.hp-bell)/bossMaxHP*100+'%'
  if(level===6)packHud()
  ui('hp').classList.toggle('low',player.hp>0&&player.hp<=30)
  // Only looks switched off, so that a tap can still say why it won't work.
