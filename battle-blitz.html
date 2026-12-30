@@ -5205,6 +5205,11 @@ function updateGorgon(o,dt){
  if(!o.hp&&deathAge>=crumbleStart&&deathAge-dt<crumbleStart){
   noise(500,60,.7,.55);beep(90,28,.5,.3);shakeAge=0;shakeStrength=4.5
  }
+ if(!o.hp){
+  const t=deathAge-crumbleStart,at=when=>t>=when&&t-dt<when
+  if(at(maskLand)){beep(620,410,.07,.12);noise(2400,900,.05,.2)}
+  if(at(maskFlat)){beep(480,250,.1,.16);noise(1800,500,.09,.28)}
+ }
 }
 
 // The pose she is in, and which frame of it: she is never quite still.
@@ -5383,7 +5388,15 @@ const gorgonParts={
  slump2:[-52,-81,'18.2X/17.X2nX/17.X2nkX/17.Xn2mX/18.XmlkX/10.5X3.Xn2lX/9.X5nX2.Xnl2kX/8.X7nX2.Xm2kX/7.X4n4mk2X2nlkX/7.X3n3mk2l2X2nlkX/6.X2n4m3l2kXn2lkX/6.X2n3ml5kfnl2k3X/7.X2m2l2kl2kXnm3fX2GX/7.Xnklkl4kfnf6GFX/.3X4.X7k3f6G2FxX/X3n2X3.X5k2f4G5FzyX/.Xl3n7X3f4Gl4F2zyxf/2.Xlm9nf6GF3zXzyxXk/3.Xk2l6mf3GlG3F3zX2yxX2.m/4.X3k4lf3G6FXy2X2yxX2.k/5.X6kf2Gl2F5zy2xl2xX/6.6X4GF6zy2xl2xfX2.m/11.X2G3F2zXG3y4xl2fX.k2.m/11.XG3F2z2yx3y2x5fX4.k/11.XGF4zX2xGxy2xfg2fX4.6X/12.XyzXzXy3xG3x4fX3.Xn2m2jiX/13.Xx4yl2xf3x5f3X2nmkji2fX/14.X5xlfg10f3nlkfjh2fX/15.f5xl8fhgf2n2lkfi3fX/16.3X2x5ft2fh2g2fml2k2fq3fX/17.m.3X3ft2f3g3f2l2kf3q2fX/18.k3.2XtXgX6fl2kf3qpofX/19.m5.X2n5f2l2kf2q2po2fX/20.k3.X4n3flu2kf2q2p3ofX/25.Xl2fl6kfq2p4ofX/21.mk.Xjf2jf4k2f2qp4o2fX/24.Xf2ji5f3q2p4ofgfX/24.X2jihgf3q4p4of2gfX/24.Xj2ih3f3p6of4gX/23.X2jihg2f2p8of3g2f2X/23.Xj2ig3f9of3g3fXn3X/23.Xjihg2fX6o3f3g6f3n2X/23.Xjig2fX.2X2o2f5g6f5nmX/23.Xjig2fX3.3X2f3g6fn5mn3X/22.X2jhgfX7.X9fn4m4lfe4X/22.Xjih2fX8.X7fn3m5l2kf4e2X/22.Xjih2fX9.2X4fn3m2l6kf6eX/22.XjigfX11.X3f4m2l6kf3d5eX/21.X2jhgfX11.X2n4m2l6kf9deX/21.X5fX11.Xn3m3l5k2f6c4dcdX/21.X4nfX11.Xn2m2l6kfbr12caX/20.X4nmkX11.Xn3l6kf2r4cr7c2bX/20.X2nm2lkX11.Xml7kf4a2cr8c2baX/20.Xn2ml2kX11.X2f5k2X6a9c2b2aX/20.Xnm2l2kX11.Xfj2f2kX2.4X2a9c2b2aX/20.Xnm2lkX11.Xjfjfi2fX6.3X8c2b2aX/19.X2nml2kX11.Xifj2fXfn8.Xe2c2r3c2b2aX/20.Xm2l2kX11.XiXjfX.X9.Xecr5c2b2aX/20.X3f2kX12.n.XfX11.X2e6c2b2aX/20.X3jfX16.n12.X2ed5c2b2aX/19.X2j2ifX28.X3ed5c2b2aX/19.X2fh2fX28.X3ed5c2b2aX/19.Xj2fjiX28.X2e3r3c3b2aX/18.Xj2f2jiX28.X2e2d4c3b2aX/18.Xjfjf2hfX26.X3e2d3c4b2aX/17.XjifjhfgfX26.X2e2d3c4b3aX/18.XfXjgfXfX26.Xe3d3c4b3aX/18.n2Xj2f2Xn27.Xd4c4b4aX/21.XfX30.Xe3c4b4aX/22.X31.Xe5b6aX/23.n31.Xb9aX/56.X8aX/57.3X3a2X/60.3X'],
  slump2f:[-52,-81,'18.2X/17.X2nX/17.X2nkX/17.Xn2mX/18.XmlkX/10.5X3.Xn2lX/9.X5nX2.Xnl2kX/8.X7nX2.Xm2kX/7.X4n4mk2X2nlkX/7.X3n3mk2l2X2nlkX/6.X2n4m3l2kXn2lkX/6.X2n3ml5kXnl2k3X/7.X2m2l2kl2kXnm4X2GX/7.Xnklkl4kXnX6GFX/.3X4.X7k3X6G2FxX/X3n2X3.X5k2X4G5FzyX/.Xl3n10X4Gl4F2zyxX/2.Xlm9nX6GF3zXzyxXk/3.Xk2l6mX3GlG3F3zX2yxX2.m/4.X3k4lX3G6FXy2X2yxX2.k/5.X6kX2Gl2F5zy2xl2xX/6.6X4GF6zy2xl2x2X2.m/11.X2G3F2zXG3y4xlXfX.k2.m/11.XG3F2z2yx3y2x3X2fX4.k/11.XGF4zX2xGxy2xXg2fX/12.XyzXzXy3xG3xX3fX6.m/13.Xx4yl2xX3xX3fX6.k/14.X5xlXg3X4fX/15.X5xl7fX/16.3X2xX4ftfX/17.m.3X3ftfX/18.k3.2XtXg/19.m/20.k//21.mk'],
  slump3:[-53,-79,'17.2X/16.X2nX/17.X2nX/17.XnmkX/17.XnmlX/11.3X4.Xm2lX/9.2X3n2X2.Xnl2kX/8.X7nX2.Xl2kX/7.X4n3mnk2X2n2kX/7.X3n3mklk2X2nlkX/6.X2n4m3lk2Xn2lkX/6.X2n3ml5kfnl2k4X/6.Xn2m2l2kl2kXnm3f3GFX/7.Xlkl6kfnf6GFX/.2X5.X3kl3k3f6G2FxX/X2n2X4.X5k2f4G5FzyX/Xnm2n2X3.3X3f4GlF2z2FXzxf/.X2l3n3X4nf6GF5zyxXk.m/2.X2kl2m4nmf3GFl3Fz2yXz2yX3.k/3.2X2k6lf3G5Fz2X3y2xX/5.X5klf2GlGF5zy2xl3xX2.m/6.6Xf3G2F5zy3xl2xfX2.k/11.X2G4FzXGyzy2x2flxfX4.m/11.X2GFzF2zyxG2y2xfg3fX4.Xk3X/11.XGzF3z2X2xGy2xfg3fX3.XnX2ji2X/12.Xyxz2X2y2xG3xfg3fX2.X2nmkjifjX/13.X2x3yl2x2f2x6f2X3nlfji3fX/14.2X4xlxfgfx5fiX3n2lk5fX/16.f4xl9f2gfnml2kf2q2fX/16.k3X2x4ft3f2g3f2l2kf2qo2fX/18.m.3X2f2t2f2g4fl2kf2q2p2fX/18.k4.3XgX6f2l2kfq2p2ofX/20.m5.X2n4ful2kf2qp4oX/20.k4.X3nl2f5kfq2p4ofX/26.X3f6kf2qp4o2fX/22.mk.Xf3jf2k3f2q2p3of2gX/25.X2j2ih2f3q3p4of2gfX/25.Xj2ih3fq3p5of4gX/25.Xjihg2f3p7of3g2f4X/24.X2jig3fp8of3g4f3n2X/24.Xj2ig2fX7o2f2g7f4nX/24.XjihgfX.X3o3f3g7fn3m2n3X/24.Xjig2fX2.4X2f2g7f4m3lkfe4X/23.X2jig2fX6.X9f4m4lkf5e2X/23.XjihgfX8.X6fn3m3l5kf6eX/23.Xjih2fX9.X4fn3m2l6kf3d5eX/23.Xjig2fX9.X3fn3m2l6kf8d2eX/22.X2jhgfX10.Xfn4m2l6kf6c4dcdX/22.X5fX11.Xn3m2l5k2fr10cdcaX/22.X3n2fX11.Xnm3l5kfbr4cr7c2bX/21.X4nmX11.Xfn2l6kfar2a2cr9cbaX/21.X2nm2lkX10.Xfml6kX6a10c2baX/21.Xn2ml2kX10.Xj2f5kX.3X3a9c3baX/21.Xnm2l2kX10.Xfj4f2X5.4X8c3baX/20.X2nm2lkX10.Xjfji4fX8.Xe2c2r3c3b2aX/20.X2nml2kX10.Xifjgf2Xn9.Xecr5c2b3aX/20.Xn3l2kX11.nXj2fX11.X2e6c2b3aX/20.Xn2f3kX13.XnX12.X2ed5c2b3aX/21.X2jfkX15.X12.X3ed5c2b2aX/20.X2j2iX29.X3ed5c2b2aX/20.X2fh2fX28.X2e3r3c3b2aX/20.Xj2fjfX28.X2e2d4c3b2aX/19.Xj2f2jfX27.X3e2d3c4b2aX/19.Xj2fjihX27.X2e2d3c4b3aX/18.Xjifjf2gfX26.Xe3d3c4b3aX/18.XifXjfX2fX27.Xd4c4b4aX/19.n2Xjf2Xn28.Xe3c4b4aX/21.XifX30.Xe5b6aX/22.2X32.Xb9aX/23.n33.X8aX/58.3X3a2X/61.3X'],
- slump3f:[-53,-79,'17.2X/16.X2nX/17.X2nX/17.XnmkX/17.XnmlX/11.3X4.Xm2lX/9.2X3n2X2.Xnl2kX/8.X7nX2.Xl2kX/7.X4n3mnk2X2n2kX/7.X3n3mklk2X2nlkX/6.X2n4m3lk2Xn2lkX/6.X2n3ml5kXnl2k4X/6.Xn2m2l2kl2kXnm3X3GFX/7.Xlkl6kXnX6GFX/.2X5.X3kl3k3X6G2FxX/X2n2X4.X5k2X4G5FzyX/Xnm2n2X3.6X4GlF2z2FXzxX/.X2l3n3X4nX6GF5zyxXk.m/2.X2kl2m4nmX3GFl3Fz2yXz2yX3.k/3.2X2k6lX3G5Fz2X3y2xX/5.X5klX2GlGF5zy2xl3xX2.m/6.7X3G2F5zy3xl2x2X2.k/11.X2G4FzXGyzy2x2Xlx2X4.m/11.X2GFzF2zyxG2y2xXg2XfX5.k/11.XGzF3z2X2xGy2xXg3fX/12.Xyxz2X2y2xG3xXg3fX5.mk/13.X2x3yl2x2X2xX4fX/14.2X4xlxXgXxX3fX/16.X4xlX2fX4fX/16.k3X2xX3ft2fX/18.m.3X2f2tfX/18.k4.3XgX/20.m/20.k//22.mk']
+ slump3f:[-53,-79,'17.2X/16.X2nX/17.X2nX/17.XnmkX/17.XnmlX/11.3X4.Xm2lX/9.2X3n2X2.Xnl2kX/8.X7nX2.Xl2kX/7.X4n3mnk2X2n2kX/7.X3n3mklk2X2nlkX/6.X2n4m3lk2Xn2lkX/6.X2n3ml5kXnl2k4X/6.Xn2m2l2kl2kXnm3X3GFX/7.Xlkl6kXnX6GFX/.2X5.X3kl3k3X6G2FxX/X2n2X4.X5k2X4G5FzyX/Xnm2n2X3.6X4GlF2z2FXzxX/.X2l3n3X4nX6GF5zyxXk.m/2.X2kl2m4nmX3GFl3Fz2yXz2yX3.k/3.2X2k6lX3G5Fz2X3y2xX/5.X5klX2GlGF5zy2xl3xX2.m/6.7X3G2F5zy3xl2x2X2.k/11.X2G4FzXGyzy2x2Xlx2X4.m/11.X2GFzF2zyxG2y2xXg2XfX5.k/11.XGzF3z2X2xGy2xXg3fX/12.Xyxz2X2y2xG3xXg3fX5.mk/13.X2x3yl2x2X2xX4fX/14.2X4xlxXgXxX3fX/16.X4xlX2fX4fX/16.k3X2xX3ft2fX/18.m.3X2f2tfX/18.k4.3XgX/20.m/20.k//22.mk'],
+ dieb:[-14,-79,'18.2X/17.X2j5X/15.2X8jX/14.Xjn2f5jifX/13.X2j2fjf5ihX/12.2Xj3fifni3hgfX/11.Xf2j4fXih4gfX/7.3X.Xj4f2jfhXhgXgfX/6.X3nX2jhfjfh3fh2X2gfX/5.X3nmkXhf2ji3fn3g3fX/4.X3n2lk2X2fhg2fh3g4fX/3.X3n2l2kX.X5f3g4fX/3.X2nml3kX.Xji2fng6fX/2.X2nm2l2kX3.Xh2g7fX/2.Xnm2l2kX4.X3t6fX/.Xfn2l3kX5.Xg6fX/.Xfnl3kX4.4X5fX/X2jf2k2f5X3nfji2gf2X/Xj2i2f2h4j2f2nfjhg3fn3X/Xjghg4hj4ifmfjg4fnmnmX/.X4f4gi2h2f2m5f2ml2kX/2.2X6f2g3f3l3f4lkfiX/4.3X8f4ku6kfgfX/7.2X7f10k3fX/9.2X2f3q2f4k8fX/10.X2q2p3q4f4qp2fjX/10.X2q7p3q3pof3iX/10.Xq12p3of3ijX/11.X3o5p6of5hfX/11.Xf13oXf5hX/11.Xj2f11o2Xf3hghX/11.Xj2i2f5o3fX2.Xf4gfX/11.Xji3h7fX4.X3gfgX/11.Xji2h4g4fX5.Xg4fX/11.Xj2h5g3fX6.X5fX/11.Xjgfg7fX5.X3n2fX/10.Xn10fX5.X3nmkX/8.2X3n9fX4.X3n2lkX/7.X8n6fnX3.X2n2l2kX/7.X3nmn10mkX.X2nml3kX/7.Xn12m3l2X3n2l2kX/7.Xnm13l2kXnm2l2kX/8.X4lk7l4kX3f3kX/8.Xn9k2l3k2X3jfkX/9.X14kX2j2ifX/10.3X3f7k7fX/12.X2ed5f2kfj2f2jfX/13.Xed3r2c2fjfjfjifX/13.Xed6cfifjfjhfX/14.Xd6cfifj2fgfX/14.Xe2c3rcn2fj2fXfX/15.Xd7cfi2f2Xn/15.Xe8cfn2aX/16.Xd8cb2aX/16.Xe8cb2aX/16.Xed3r4cb2aX/16.X2e7c2baX/16.X2ed6c2baX/16.X2ed6c2baX/16.X2ed6c2b2aX/16.X2e3r3c3b2aX/16.X2ed5c3b2aX/15.X3ed4c4b2aX/15.X2e2d3c4b3aX/15.Xe3d2c5b3aX/16.Xd4c4b4aX/16.Xe3c4b4aX/16.Xe5b6aX/17.Xb9aX/18.X8aX/19.3X3a2X/22.3X'],
+ dief:[-1,-79,'5.2X/4.X2j5X/3.X8jX/2.X8jifX/.X5j5ihX/X2j4g2i3hgfX/X2jXjiXih4gfX/X2j2XighXhgXgfX/Xj3ihg2h2X2gfX/Xj2i2hgh3g3fX/Xji4h3g4fX/Xji3h3g4fX/Xjih3g6fX/.Xh2g7fX/.X3t6fX/2.Xg5f2X/3.6X'],
+ diem:[-4,-94,'2.2X/.XnmX6.4X/.XnkX5.X4nX/.XnkX4.X6nX/.XnkX3.X4n4mX6.X/.X2nX2.X4n2m3lkX4.XmX/.X2nkX.Xnk4m3lkX3.XnmX/.X2nmX.Xnmk2m2l3kX2.X2nkX/.X2n2m2Xnml7kX2.Xn2kX/.X2n2mnXn3lkl3kX2.X2nkX/2.X3mlnXl7k3X2n2kX/2.Xnm3lnX6k2X3nlkX/3.Xk11X3nml2kX/3.2X7G3Xn2m2l2kX/2.X12G2Xl3kX/.X6Gl8GXk2X/.X5G4Fl2FlFGF2X/.X3G9F3z2FGX/.X2GX3F10zyzxX/.XG3F2zX7z3y2xX/.XG2F3XzG3zX4y2xX/.XGFy2z2yG4y2XxX2xX/.XGzyl2yGyx4yxX2xX/.XGyxl2yGy2x2yl4xX/.kX3xX5xyxl3xXk/2.XFXlXG4xX4xX/.m.X3.X2x3XGlxX/k6.XFX3.XxX4.k/8.X5.X/m17.m/k17.k//19.m/18.k//17.m/17.k'],
+ diea:[-14,-77,'15.2X/14.Xjn2X/13.X2jfXjX/12.2Xj3fifn/11.Xf2j4fX/7.3X.Xj4f2jX/6.X3nX2jhfjfh2fX/5.X3nmkXhf2ji2fXn/4.X3n2lk2X2fhgfX/3.X3n2l2kX.3X2fX/3.X2nml3kX4.2Xn/2.X2nm2l2kX/2.Xnm2l2kX/.Xfn2l3kX/.Xfnl3kX/X2jf2k2f4X/Xj2i2f2h4j2X/Xjghg4hj4iX/.X4f4gi2hfX/2.2X6f2g2fX/4.3X7fX/7.2X4fX/9.4X'],
+ bare:[-10,-78,'5.7X/4.X7jX/3.X8jiX/2.X6j4ifX/.X5j3i3hgX/.Xj4g2i5gfX/X2jXjiXihXhgXgfX/.X2j2Xig2h2X2gfX/.Xj3ihg2h2g3fX/.Xj2i2h5g3fX/.Xji3h4g3fX/.Xji2h3g5fX/.Xjih3g6fX/2.X3g7fX/3.X3t4f2X/4.Xg4fX/5.5X'],
+ fall0m:[-15,-93,'11.3X/.X7.2X3n2X7.X/XnX5.X7nX5.XmX/XnkX3.X5n2mnkX3.XnmX/XnlX3.X4n2m3lX3.XnkX/X2nkX2.Xn5m3lkX2.XnkX/X2nkX.X2nk2m3l3kX.X2nkX/X2nmX2.Xnm8kX.XnmkX/.Xn2m3Xn3lkl3kX.X2nlkX/.Xn2m2n2X8k2X2nl2kX/.Xnm2l2n2X6kX3nl2kX/2.X4lm2n2Xk3X2nml2kX/3.X2kl11Xl2kX/4.XkX11G3X/4.2X14G2X/3.X5Gl2Gl2Gl6FX/3.X5G8F4zxX/3.XG2FG3Fz3F5zyxX/3.XGFz3F8z3yxX/3.XGFXzFzX4zXz2yX2xX/3.XGFz3XzG2y2z3X3xX/3.XGFz2yzyGyx3y4xXm/4.XF2ylxyGy2x2yl3xXk/4.XGyxlxyGy4xl2xX/4.mX3x2X4xX3xX3.m/4.kXFxl.XG2xX.XlxX3.k/6.2X2.XFxX3.2X/4.m6.2X9.m/4.k17.k//4.m18.m/4.k18.k//22.m/22.k'],
+ fall1m:[-14,-94,'12.2X/11.XnmX/10.XnmkX/10.XnkX/9.XnmkX/8.X2nkX3.6X/8.XnmkX2.X6nX/7.X2nmkX.X7nkX/7.X3nk2X2nkn4mlX/8.X2nm2X3n3m3lkX/8.Xn2mkXnm2km4lkX/5.6X2mXn2ml6kX/4.X6GXmXnm3l5kX/3.X8G2Xn2l6kX4.2X/2.X7Gl3GX7kX3.2XnmX/2.X2GXG6F2G2X4kX2.2X2nmkX/.X4GX6FlFG5Xn2X2nm2kX/.X2G2FXF8zFXl4m2n2k2X/X2G2FlF2X6zlzxXk4l2kX/XGzyl3z2G4zyzyzX6kX/XFxl3zGz9yx6X/.4XyG5yX2y4xX/4.XG2x4y2X6xX/3.X2F2x4y2x2X3xX/4.5X2x2l4x2X/8.XG6xX/8.XFl3x2X/9.5X'],
+ fall2m:[-17,-17,'23.8X/19.4X8nX/4.10X3.2X5n8kX/.3X10GX.X3n3k9X/X10GXG2F2Xnl2k2X3n2X/XF3G3F2l2FXFzxXn2k2X4n2mX/.2X3F5zXz2yxXnk2X3n3lkX/X3G3z4Gz2y2xX2m2Xnm2l3kX/.XzF7yXy3xXm2l2X2l4kX/2.X2y3x2l2xX2x2Xk2lm2X3k2X/3.X7xX2xX.Xm3kln9X/4.10X3.2X3k4l4n2mX/19.4X8kX/23.8X']
 }
 const gorgonTones={a:'#123230',b:'#1f5a48',c:'#39885a',d:'#79bd6a',e:'#c8e88c',f:'#3a4a4c',g:'#6d8a7c',h:'#a3c0a0',i:'#d3e4bc',j:'#f6fbdc',k:'#6a4420',l:'#b07a30',m:'#f0bc58',n:'#ffeaa8',o:'#5a2030',p:'#96343e',q:'#d0584a',r:'#d8cf8a',s:'#a89a58',t:'#7a2a3c',u:'#ff5a6a',v:'#fff8b0',w:'#ffd23c',x:'#54443a',y:'#94826a',z:'#cdbb96',F:'#eee2c2',G:'#fffbea',H:'#3a1606',X:'#0b0d1b'}
 // How far each frame leans, in degrees, and how high the breath lifts her head.
@@ -5404,7 +5417,7 @@ const gorgonLooks=[gorgonTones,
 const gorgonArt=gorgonLooks.map(tones=>Object.fromEntries(Object.entries(gorgonParts).map(([k,v])=>[k,paintPart(v,tones)])))
 // The eye on the brow of her mask. It is only open while she looks.
 function gorgonEye(o){const p=gorgonPose(o),[x,y]=leanPoint([-3,-87],p.lean);return [o.x+p.dx+x+.5,floor+p.dy-p.lift+y+.5]}
-function drawGorgonBody(o,look){
+function drawGorgonBody(o,look,unmasked){
  const p=gorgonPose(o),worn=wearStage(o.hp),tones=look===2?stoneTones:o.raged?rageTones:snakeTones
  const part=(name,dx,dy)=>{const a=gorgonPart(look,worn,name);c.drawImage(a.img,round(o.x+dx+a.x),round(floor+dy+a.y))}
  const tail=tailPath(o),snake=i=>{
@@ -5416,11 +5429,15 @@ function drawGorgonBody(o,look){
  if(!tail.front)thick(flow(curve(tail.path),1.3),9,tones,.8)
  for(const i of [7,3,4,2])if(i<4+o.grown)snake(i)
  const beat=reduced.matches||!o.hp?0:time*(o.raged?1.35:1)
- part('base'+Math.floor(beat*3)%4,0,0);part(p.kind+p.frame,p.dx,p.dy)
+ part('base'+Math.floor(beat*3)%4,0,0);part(look===2?'dieb':p.kind+p.frame,p.dx,p.dy)
  if(tail.front)thick(flow(curve(tail.path,14),.8),8,tones,.6)
  for(const i of [5,1,6,0])if(i<4+o.grown)snake(i)
  // Her face comes in front of everything that grows out of it.
- part(p.kind+p.frame+'f',p.dx,p.dy)
+ if(look!==2){part(p.kind+p.frame+'f',p.dx,p.dy);return}
+ // The curse takes her, but not the mask she wears.
+ part('dief',p.dx,p.dy)
+ if(!unmasked){const a=gorgonPart(o.raged?1:0,worn,'diem');c.drawImage(a.img,round(o.x+p.dx+a.x),round(floor+p.dy+a.y))}
+ part('diea',p.dx,p.dy)
 }
 // Beaten, her own curse takes her from the coils up. Then she breaks apart.
 const crumbleStart=1.15
@@ -5442,7 +5459,7 @@ function drawGorgon(o){
   c.restore();return
  }
  if(!gorgonRuin){
-  drawGorgonBody(o,2)
+  drawGorgonBody(o,2,true)
   const {e,f}=c.getTransform(),w=130,h=132,layer=document.createElement('canvas');layer.width=w;layer.height=h
   const g=layer.getContext('2d');g.imageSmoothingEnabled=false
   g.drawImage(scene,-e/arenaScale-(o.x-66),-f/arenaScale-top,scene.width/arenaScale,scene.height/arenaScale)
@@ -5458,6 +5475,7 @@ function drawGorgon(o){
   const img=part.upright&&age<land*.55?part.upright:part.stone.base
   c.drawImage(img,round(o.x+x-img.width/2),round(floor+y-img.height/2))
  }
+ drawFallenMask(o,t)
  // Dust rolls out along the flags.
  const f=(t-.12)/.85
  if(f>0&&f<1&&!reduced.matches){
@@ -5467,13 +5485,23 @@ function drawGorgon(o){
  }
  c.restore()
 }
+// The mask slips off as she goes, lands on its chin in front of her, and tips over flat.
+const maskDrop=.06,maskLand=.62,maskFlat=.92
+function drawFallenMask(o,t){
+ const a=gorgonPart(o.raged?1:0,t<maskFlat?3:0,t<maskDrop+.14?'diem':t<maskLand?'fall0m':t<maskFlat?'fall1m':'fall2m'),w=a.img.width,h=a.img.height
+ const p=Math.min(1,Math.max(0,(t-maskDrop)/(maskLand-maskDrop))),from=-61
+ let y=from*(1-p*p),x=-2-40*p
+ if(t>maskLand&&t<maskFlat){const b=(t-maskLand)/(maskFlat-maskLand);y=-16*b*(1-b)}
+ if(t>maskFlat&&t<maskFlat+.07)y=-1
+ c.drawImage(a.img,round(o.x+x-w/2),round(floor+3+(t<maskFlat?0:2)+y-h))
+}
 // Jagged pieces that come down on each other and settle into a heap. Her head comes
 // away whole and ends up in front, still staring.
 function breakGorgon(o,layer){
  const w=layer.width,h=layer.height,g=layer.getContext('2d'),blank=()=>{const el=document.createElement('canvas');el.width=w;el.height=h;return el}
  const [hx,hy]=leanPoint([-2,-75],gorgonLean.hide),cx=66+hx,cy=128+hy,size=34
  const head=document.createElement('canvas');head.width=head.height=size
- const k=head.getContext('2d'),face=gorgonArt[2].idle0f.img
+ const k=head.getContext('2d'),face=gorgonArt[2].bare.img
  for(let y=-12;y<12;y++)for(let x=-9;x<9;x++)if(Math.hypot(x*1.2,y)<11.5)g.clearRect(round(cx+x),round(cy+y),1,1)
  k.drawImage(face,round((size-face.width)/2),size-2-face.height)
  const cut=k.getImageData(0,0,size,size).data,solid=(x,y)=>x>=0&&y>=0&&x<size&&y<size&&cut[(y*size+x)*4+3]>0
@@ -5492,7 +5520,7 @@ function breakGorgon(o,layer){
   return {stone,upright,x,y,vx:2*(x*.62+spread*30+3-x),delay:.02+.22*Math.min(1,-y/90)+.05*Math.abs(spread)}
  })
  const piled=pileRubble(parts)
- const skull={stone:{base:head,w:size-2,h:size-2},x:hx,y:hy,vx:2*(-38-hx),delay:.3,rest:0}
+ const skull={stone:{base:head,w:size-2,h:size-2},x:hx,y:hy,vx:2*(-16-hx),delay:.3,rest:0}
  skull.rest=size/2-foot+1
  return [...piled,skull]
 }
@@ -5804,7 +5832,7 @@ function gorgonPart(look,stage,name){
    if(d>0)row[i]=d<.025?'A':'ABCDE'[stoneRow[ch]]
   }))
   // The mask splits from the brow down, and in the end a corner of it is gone.
-  if(name.endsWith('f')){
+  if(/[fm]$/.test(name)&&!/^fall[12]/.test(name)){
    const all=clumps(grid,'xyzFG').sort((a,b)=>b.length-a.length)[0]||[],left=Math.min(...all.map(p=>p[0])),top=Math.min(...all.map(p=>p[1]))
    const put=(x,y,ch)=>{if('xyzFGklmno'.includes(grid[top+y]?.[left+x]||'?'))grid[top+y][left+x]=ch}
    for(const [x,y,s] of [[12,1,1],[12,2,1],[13,3,1],[12,4,1],[13,5,1],[13,6,2],[12,7,2],[13,8,2],[12,9,2],[14,3,2],[15,2,2],[3,3,3],[4,4,3],[3,8,3],[3,9,3],[2,10,3]])if(s<=stage)put(x,y,'X')

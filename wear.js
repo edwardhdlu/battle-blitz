@@ -76,7 +76,7 @@ function gorgonPart(look,stage,name){
    if(d>0)row[i]=d<.025?'A':'ABCDE'[stoneRow[ch]]
   }))
   // The mask splits from the brow down, and in the end a corner of it is gone.
-  if(name.endsWith('f')){
+  if(/[fm]$/.test(name)&&!/^fall[12]/.test(name)){
    const all=clumps(grid,'xyzFG').sort((a,b)=>b.length-a.length)[0]||[],left=Math.min(...all.map(p=>p[0])),top=Math.min(...all.map(p=>p[1]))
    const put=(x,y,ch)=>{if('xyzFGklmno'.includes(grid[top+y]?.[left+x]||'?'))grid[top+y][left+x]=ch}
    for(const [x,y,s] of [[12,1,1],[12,2,1],[13,3,1],[12,4,1],[13,5,1],[13,6,2],[12,7,2],[13,8,2],[12,9,2],[14,3,2],[15,2,2],[3,3,3],[4,4,3],[3,8,3],[3,9,3],[2,10,3]])if(s<=stage)put(x,y,'X')
