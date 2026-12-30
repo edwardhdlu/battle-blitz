@@ -5033,9 +5033,9 @@ function drawSummit(t,o){
  c.drawImage(summit,-8,-120)
  c.restore()
 }
-</script><script>// The Gorgon. Her gaze has to be met with a raised shield, and kept off for as
-// long as it lasts. Catch it with a perfect parry, hold on, and it goes back at
-// her: one of the snakes that bite turns to stone. Offsets are from her coils.
+</script><script>// The Gorgon. A perfect parry throws her gaze straight back, and one of the snakes
+// that bite turns to stone. Miss the moment and the shield has to stay up for as
+// long as the gaze lasts. Offsets are from her coils.
 const gorgonX=98,gorgonKnight=28,gorgonHP=700
 const gorgonTurns=[['bites','gaze','bites','sweep'],['bites','sweep','gaze']]
 const biteWind=.95,gazeWind=1.15,sweepWind=.9,sweepGap=.85,shriekTime=1.5
@@ -5047,7 +5047,6 @@ const hair=[
  [[2,-70],[10,-80],[18,-80],[24,-87]],[[3,-68],[14,-72],[22,-67],[30,-71]],[[3,-64],[13,-62],[17,-53],[26,-52]]
 ]
 function biteBeat(o){return o.raged?.46:.56}
-function gazeTime(o){return o.raged?1.6:1.15}
 function biters(o){return [0,1,2,3].filter(i=>!o.stone[i])}
 function startGorgon(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
@@ -5061,7 +5060,11 @@ function nextGorgonAct(o){
   o.act.bites=jaws.map((snake,i)=>({snake,at:biteWind+i*biteBeat(o)}))
   o.act.clean=true
  }else if(kind==='sweep')o.act.sweeps=o.raged?[sweepWind,sweepWind+sweepGap]:[sweepWind]
- else if(kind==='gaze')Object.assign(o.act,{end:gazeWind+gazeTime(o),caught:false,burn:0,bites:o.raged?[{snake:biters(o)[0],at:gazeWind+.8}]:[]})
+ else if(kind==='gaze'){
+  // Enraged she looks twice: a glance, then the full stare.
+  const looks=o.raged?[[gazeWind,.45],[gazeWind+1.05,1.15]]:[[gazeWind,1.15]]
+  o.act.looks=looks.map(([at,long])=>({at,end:at+long,cut:false}));o.act.end=looks[looks.length-1][0]+1.15;o.act.burn=0
+ }
 }
 // How long he has to cut whatever she has left lying in front of him.
 function gorgonOpening(o){
@@ -5071,7 +5074,7 @@ function gorgonOpening(o){
  if(a.kind==='stunned')return [stunFall-.05,stunRise]
  return [9,9]
 }
-function gazing(o){const a=o.act;return a?.kind==='gaze'&&a.t>=gazeWind&&a.t<a.end}
+function gazing(o){const a=o.act;return a?.kind==='gaze'&&a.looks.some(l=>!l.cut&&a.t>=l.at&&a.t<l.end)}
 function advanceGorgon(o,dt){
  const a=o.act,prev=a.t,u=player
  o.clock+=dt;a.t+=dt
@@ -5099,27 +5102,26 @@ function advanceGorgon(o,dt){
   if(a.t>shut+.34)nextGorgonAct(o)
  }else if(a.kind==='gaze'){
   if(crossed(.12))beep(190,760,gazeWind-.15,.1,'triangle')
-  if(crossed(gazeWind-.2))beep(1180,1760,.12,.1)
-  if(crossed(gazeWind)){
-   beep(520,392,a.end-gazeWind,.09,'sawtooth');noise(3000,1500,a.end-gazeWind,.12)
-   if(guardingNow(u)&&u.sharp&&u.guard>=guardWindow-perfectWindow){
-    a.caught=true;u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.3;u.stunFlash=false
-    note('HOLD',a.end-gazeWind);ringSteel();freeze=.05;shakeAge=0;shakeStrength=2.4;hud()
-   }
-   u.guardAge=Infinity
+  for(const look of a.looks){
+   if(crossed(look.at-.21))beep(1180,1760,.1,.1)
+   if(!crossed(look.at))continue
+   beep(520,392,look.end-look.at,.09,'sawtooth');noise(3000,1500,look.end-look.at,.12)
+   if(!guardingNow(u)||!u.sharp||u.guard<guardWindow-perfectWindow)continue
+   // Parried like anything else: her own look comes back at her.
+   look.cut=true;u.guard=0;u.guardAge=Infinity;blockInputs.clear()
+   u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.3;u.stunFlash=false
+   note('PERFECT',.45);sparks(u.x+2,u.y-9);ringSteel();freeze=.058;shakeAge=0;shakeStrength=2.6;hud()
+   if(look===a.looks[a.looks.length-1])return reflectGaze(o)
   }
   if(gazing(o)){
    if(guardingNow(u)){a.burn=0;if(Math.random()<dt*50)gorgonBit(u.x+13,floor-15+Math.random()*8,20+Math.random()*50,-50+Math.random()*80,Math.random()<.5?'#fff8b0':'#ffd23c')}
    else{
     // Every moment in the open turns a little more of him to stone.
     a.burn+=dt
-    if(a.burn>=.12){if(a.caught){a.caught=false;messageTime=0}a.burn-=.17;stonePlayer(o,5)}
+    if(a.burn>=.12){a.burn-=.17;stonePlayer(o,5)}
    }
   }
-  if(a.t>=a.end){
-   if(a.caught)return reflectGaze(o)
-   if(a.t>a.end+.45)nextGorgonAct(o)
-  }
+  if(a.t>a.end+.45)nextGorgonAct(o)
  }else if(a.kind==='stunned'){
   if(crossed(.14)){
    const k=a.snake
@@ -5153,8 +5155,8 @@ function stonePlayer(o,loss){
 }
 function reflectGaze(o){
  const jaws=biters(o)
- o.act={kind:'stunned',t:0,snake:jaws.length>1?jaws[0]:null};messageTime=0
- ringSteel(true);beep(500,1900,.2,.14)
+ o.act={kind:'stunned',t:0,snake:jaws.length>1?jaws[0]:null}
+ beep(500,1900,.2,.14)
 }
 function rouseGorgon(o){
  if(o.raged||o.act.kind==='shriek'||o.hp>bossMaxHP/2)return false
@@ -5220,14 +5222,15 @@ function hairPath(o,i){
  if(b&&o.hp){
   const s=a.t-b.at,last=a.kind==='bites'&&b===a.bites[a.bites.length-1],hold=last?gorgonOpening(o)[1]-b.at:.1
   // Rear back, strike, and either slip home or lie where it fell.
-  const back=easeStep(s,-.5,-.24)*(1-easeStep(s,-.1,-.02)),out=s<0?easeStep(s,-.1,0)**2:1-easeStep(s,hold,hold+.24)
+  const back=s<0?easeStep(s,-.44,-.24):0,out=s<0?easeStep(s,-.1,0)**2:1-easeStep(s,hold,hold+.24)
   const [root]=path,limp=last&&s>.06?easeStep(s,.06,.2)*(1-easeStep(s,hold-.12,hold)):0,hit=[player.x+17,floor-15+limp*11+(limp&&still?Math.sin(s*30)*.6:0)]
   const sag=1-limp*.55,aim=[root,[root[0]+(hit[0]-root[0])*.42,root[1]+(hit[1]-root[1])*.2-7*sag],[root[0]+(hit[0]-root[0])*.8,root[1]+(hit[1]-root[1])*(.62+.33*limp)-3*sag],hit]
   for(let k=1;k<4;k++){
-   path[k][0]+=back*k*2.6;path[k][1]-=back*k*2
+   const poise=[root,[o.x-22,floor-92],[o.x-36,floor-83],[o.x-45,floor-70]][k]
+   path[k][0]+=(poise[0]-path[k][0])*back*(1-out);path[k][1]+=(poise[1]-path[k][1])*back*(1-out)
    path[k][0]+=(aim[k][0]-path[k][0])*out;path[k][1]+=(aim[k][1]-path[k][1])*out
   }
-  path.strike=Math.max(back,out);path.glint=s>-.21&&s<-.02
+  path.strike=Math.max(back,out)
  }
  return path
 }
@@ -5253,7 +5256,7 @@ function thick(P,w,tones,taper){
  P.forEach(([x,y],i)=>blot(x-r[i]*.34,y-r[i]*.42,r[i]*.46,tones[3]))
  P.forEach(([x,y],i)=>{if(i%4<2)box(x-r[i]*.5,y-r[i]*.75,1,1,tones[4]);else if(i%4===2)box(x+r[i]*.2,y-r[i]*.1,1,2,tones[1])})
 }
-function drawSnake(path,tones,open,glint,stone){
+function drawSnake(path,tones,open,stone){
  const reach=Math.hypot(path[3][0]-path[0][0],path[3][1]-path[0][1]),P=curve(path,Math.max(8,Math.ceil(reach/3))),n=P.length;thick(P,path.strike>.5?5.8:5,tones,.36)
  const [X,Y]=P[n-1],[px,py]=P[n-4],a=Math.atan2(Y-py,X-px),co=Math.cos(a),si=Math.sin(a),up=co>=0?-1:1
  const at=(x,y)=>[X+x*co-y*si,Y+x*si+y*co]
@@ -5267,7 +5270,6 @@ function drawSnake(path,tones,open,glint,stone){
   wedge(5.4,0,3.1,1,ink,.4);wedge(5.4,0,3.1,0,tones[1],.4);wedge(5,up*.8,2.4,0,tones[2],.4);wedge(3,up*1.5,1.1,0,tones[4])
  }
  const [ex,ey]=at(2.6,up*(open?2.4:.6));box(ex,ey,2,2,stone?tones[0]:ink);if(!stone)box(ex,ey,1,2,'#ffe45c')
- if(glint){for(const [i,j] of [[0,0],[1,0],[-1,0],[2,0],[-2,0],[0,1],[0,-1],[0,2],[0,-2]])box(ex+i,ey+j,1,1,i&&j?sky:'#ffffff')}
 }
 function tailPath(o){
  const x=o.x,f=floor,a=o.act,still=reduced.matches||!o.hp?0:1,wag=still*Math.sin(time*1.6)*2
@@ -5305,7 +5307,7 @@ function drawGorgonBody(o,look){
  const part=(name,dx,dy)=>{const a=art[name];c.drawImage(a.img,round(o.x+dx+a.x),round(floor+dy+a.y))}
  const tail=tailPath(o),snake=i=>{
   const path=hairPath(o,i),set=look===2||(i<4&&o.stone[i])
-  drawSnake(path,set?stoneTones:tones,!set&&path.strike>.3,path.glint,set)
+  drawSnake(path,set?stoneTones:tones,!set&&path.strike>.3,set)
  }
  c.imageSmoothingEnabled=false
  if(!tail.front)thick(curve(tail.path),9,tones,.8)
@@ -5365,30 +5367,38 @@ function gazeLight(from,to,wide,color,alpha,beyond=0){
  }
  c.globalAlpha=1
 }
+// The white flash that marks every blow in the game that can be blocked.
+function gorgonGlint(x,y,until,size){
+ const f=1-Math.abs(until-.17)/.11
+ if(f<=0)return
+ const big=round(size*f),q=round(big*.42);x=round(x);y=round(y)
+ box(x-big,y,2*big+1,1,'#ffffff');box(x,y-big,1,2*big+1,'#ffffff');box(x-round(big*.5),y-1,2*round(big*.5)+1,3,'#ffffff');box(x-1,y-round(big*.5),3,2*round(big*.5)+1,'#ffffff')
+ for(let k=1;k<=q;k++)for(const [i,j] of [[1,1],[1,-1],[-1,1],[-1,-1]])box(x+i*k,y+j*k,1,1,'#7fe6f8')
+}
 function drawGorgonFront(o){
  for(const s of gorgonBits)box(s.x,s.y,s.life>.35?2:1,s.life>.35?2:1,s.color)
  const a=o.act,u=player
  if(!a||!o.hp)return
  const eyes=gorgonEyes(o),mid=[(eyes[0][0]+eyes[1][0])/2,eyes[0][1]],shield=[u.x+12,u.y-13]
+ if(a.kind==='bites')for(const b of a.bites){const [x,y]=hairPath(o,b.snake)[3];gorgonGlint(x-3,y,b.at-a.t,17)}
  if(a.kind==='gaze'&&a.t<a.end){
-  const wind=easeStep(a.t,.1,gazeWind),on=a.t>=gazeWind,flick=reduced.matches?0:Math.sin(a.t*70)
+  const on=gazing(o),next=a.looks.find(l=>a.t<l.at),wind=easeStep(a.t,.1,gazeWind)*(a.looks[a.looks.length-1].cut?0:1),flick=reduced.matches?0:Math.sin(a.t*70)
   for(const e of eyes){drawGlow(e[0],e[1],round(6+9*wind+(on?3+flick:0)),'#ffc83c',.3+.35*wind);blot(e[0],e[1],1+wind*1.2,'#fff8b0');blot(e[0],e[1],.8,'#ffffff')}
   // A thin line shows where she is about to look.
-  if(!on&&a.t>.45)gazeLight(mid,shield,.6,'#ffd23c',.25+.3*wind)
-  if(!on&&a.t>gazeWind-.2){for(let k=-6;k<=6;k++){box(mid[0]+k*1.5,mid[1],1,1,'#ffffff');box(mid[0],mid[1]+k*.8,1,1,'#ffffff')}}
+  if(!on&&next&&next.at-a.t<.7)gazeLight(mid,shield,.6,'#ffd23c',.25+.3*wind)
   if(on){
-   const held=guardingNow(u),open=easeStep(a.t,gazeWind,gazeWind+.07),to=[mid[0]+(shield[0]-mid[0])*open,mid[1]+(shield[1]-mid[1])*open]
+   const look=a.looks.find(l=>a.t<l.end),held=guardingNow(u),open=easeStep(a.t,look.at,look.at+.07),to=[mid[0]+(shield[0]-mid[0])*open,mid[1]+(shield[1]-mid[1])*open]
    gazeLight(mid,to,held?12:15,'#ffc83c',.5,held?0:open===1?34:0);gazeLight(mid,to,(held?5:7)+flick,'#fff8b0',.85,held?0:open===1?30:0)
    if(held&&open===1){
-    const grow=a.caught?easeStep(a.t,gazeWind,a.end):.2
-    drawGlow(shield[0]+2,shield[1],round(10+16*grow),'#ffd76a',.6+.35*grow)
-    for(let i=0;i<7;i++){const q=-1.25+i*.42,l=5+5*Math.abs(Math.sin(a.t*31+i*2))+grow*6;line(shield[0]+2+Math.cos(q)*4,shield[1]+Math.sin(q)*7,shield[0]+2+Math.cos(q)*l*.6-(i%2?4:0),shield[1]+Math.sin(q)*(7+l),i%2?'#ffd76a':'#ffffff')}
-    if(a.caught)blot(shield[0]+2,shield[1],1.5+3*grow,'#ffffff')
+    drawGlow(shield[0]+2,shield[1],13,'#ffd76a',.65)
+    for(let i=0;i<7;i++){const q=-1.25+i*.42,l=6+5*Math.abs(Math.sin(a.t*31+i*2));line(shield[0]+2+Math.cos(q)*4,shield[1]+Math.sin(q)*7,shield[0]+2+Math.cos(q)*l*.6-(i%2?4:0),shield[1]+Math.sin(q)*(7+l),i%2?'#ffd76a':'#ffffff')}
    }
   }
+  if(next)gorgonGlint(...mid,next.at-a.t,22)
  }else if(a.kind==='stunned'&&a.t<.36){
   const f=easeStep(a.t,0,.12),fade=1-easeStep(a.t,.18,.36),k=a.snake,head=k===null?mid:hairPath(o,k)[3],to=[shield[0]+(head[0]-shield[0])*f,shield[1]+(head[1]-shield[1])*f]
   gazeLight(shield,to,6*fade,'#ffd23c',.7*fade);gazeLight(shield,to,3*fade,'#ffffff',fade);drawGlow(shield[0],shield[1],20,'#ffd76a',fade)
+  if(a.t<.12){gazeLight(mid,shield,10,'#ffc83c',.5);gazeLight(mid,shield,4,'#fff8b0',.8)}
   if(f===1)drawGlow(to[0],to[1],22,'#fff8b0',fade)
  }
 }
@@ -6401,7 +6411,7 @@ function draw(){
   hint='Tap any button to resume'
  }else{
   // The duelist's blade flashes where this text would go, so it moves over the knight.
-  if(messageTime>0)label(message,viewHeight*.78-(level===5||level>=7?42:60),['PERFECT','HOLD','COUNTER +10','SPLIT OPEN'].includes(message)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(message)?gold:'#ff8787',10,level===5||level>=7?34:72)
+  if(messageTime>0)label(message,viewHeight*.78-(level===5||level>=7?42:60),['PERFECT','COUNTER +10','SPLIT OPEN'].includes(message)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(message)?gold:'#ff8787',10,level===5||level>=7?34:72)
  }
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}

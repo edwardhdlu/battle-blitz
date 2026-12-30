@@ -88,8 +88,8 @@ He always repeats rally, slam, rally, sparks. Lightning jumps between his horns 
 
 Beat the Storm Djinn or open http://localhost:8010/?level=8. She has 700 HP and stays out of reach until she leaves something lying in front of the knight.
 
-- Bites: the four snakes on her brow strike in turn on an even beat for 10 damage each. Their eyes flash 0.2 seconds before each bite. The last one lies on the flags for a moment and can be cut, for longer if every bite was parried.
-- Gaze: her eyes light up, a thin line finds the knight, and the hall darkens. Keep the shield up until it ends. Any time spent in the open costs 5 damage about six times a second. A perfect parry as it lands catches the gaze. Hold on until the end and it goes back at her for 30 damage: she is staggered for about two seconds, and one snake turns to stone and stops biting. The last snake is never petrified.
+- Bites: the four snakes on her brow strike in turn on an even beat for 10 damage each. Each rears back to the same place and flashes 0.2 seconds before it bites. The last one lies on the flags for a moment and can be cut, for longer if every bite was parried.
+- Gaze: her eyes light up, a thin line finds the knight and the hall darkens. Her eyes flash 0.2 seconds before it lands. A perfect parry throws it straight back for 30 damage: she is staggered for about two seconds, and one snake turns to stone and stops biting. The last snake is never petrified. Without a parry, keep the shield up until it ends. Any time spent in the open costs 5 damage about six times a second.
 - Tail: jump the red outline to avoid 20 damage, then cut the tail while it lies there.
 
-She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up, she turns violet and every stone snake breaks free. She then repeats bites, two tail sweeps, gaze. The bites come faster, and her longer gaze has one bite in the middle of it, which costs stamina to block. Beaten, she turns to stone and crumbles.
+She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up, she turns violet and every stone snake breaks free. She then repeats bites, two tail sweeps, gaze. The bites come faster and she looks twice, a short glance and then the full stare. Parry the second to stagger her. Beaten, she turns to stone and crumbles.
