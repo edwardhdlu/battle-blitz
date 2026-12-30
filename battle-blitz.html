@@ -4581,7 +4581,7 @@ function advanceDjinn(o,dt){
   if(a.t>a.length+fallRise)return nextDjinnAct(o)
  }else if(a.kind==='enrage'){
   if(crossed(.4)){
-   o.raged=true;o.flash=0;o.bolt=0;o.surge=0;shakeAge=0;shakeStrength=5
+   o.raged=true;o.flash=0;o.bolt=0;o.surge=0;shakeAge=0;shakeStrength=5;announceRage()
    for(const x of [22,58,96])skyBolt(o,x)
    noise(2600,60,.8,.55);beep(130,30,.7,.35,'sawtooth');beep(1800,200,.3,.1)
   }
@@ -4699,7 +4699,7 @@ function djinnPose(o){
  if(!a){p.front='limp';p.dy-=djinnLift;return p}
  // How far he has come down, and across to the knight, for this act.
  let low=0,near=0,close=0
- const since=o.clock-o.swing,beside=player.x+26+34*djinnSize-o.x
+ const since=o.clock-o.swing,beside=djinnKnight+26+34*djinnSize-o.x
  if(a.kind==='rally'){
   p.front='limp'
   let next=9
@@ -4718,7 +4718,7 @@ function djinnPose(o){
    // He strains to pull it free.
    if(s>.3&&s<fistStuck)p.dx+=calm*Math.sin(s*46)*.7
   }
-  near=low=easeStep(a.t,.08,.5)*(1-easeStep(a.t,last,last+.4));close=player.x+27+52*djinnSize-o.x
+  near=low=easeStep(a.t,.08,.5)*(1-easeStep(a.t,last,last+.4));close=djinnKnight+27+52*djinnSize-o.x
  }else if(a.kind==='skims'){
   const i=Math.min(a.count-1,Math.max(0,Math.floor((a.t-skimWind)/skimGap+.6))),s=a.t-skimWind-i*skimGap,last=skimWind+(a.count-1)*skimGap
   p.front='low';p.dx+=s<0?5*easeStep(s,-.4,-.15):-7*(1-easeStep(s,0,.25));p.dy+=s<0?4:7*(1-easeStep(s,0,.25))
@@ -4836,12 +4836,16 @@ function drawDjinn(o){
  if(!o.hp)clearDithered((deathAge-.16)/.8*16)
 }
 function drawFallingCuffs(o){
- if(o.hp)return
- const t=deathAge-.32,p=djinnPose(o),down=p.whole?.[0]==='s',k=djinnSize
- if(t<0)return
- for(const [x,h,v] of [[(down?-34:-27)*k+p.dx,down?14:37*k-p.dy,-9],[(down?33:29)*k+p.dx,down?14:40*k-p.dy,8]]){
+ const t=deathAge-.32
+ if(o.hp||t<0)return
+ // They drop from wherever his wrists were, and stay where they land.
+ if(!o.cuffs){
+  const p=djinnPose(o),down=p.whole?.[0]==='s',k=djinnSize,x=o.x+p.dx
+  o.cuffs=[[x+(down?-34:-27)*k,down?14:37*k-p.dy,-9],[x+(down?33:29)*k,down?14:40*k-p.dy,8]]
+ }
+ for(const [x,h,v] of o.cuffs){
   const g=330,land=Math.sqrt(2*h/g),s=t-land,y=s<0?h-g*t*t/2:s<.22?9*Math.sin(Math.PI*s/.22):s<.34?2.5*Math.sin(Math.PI*(s-.22)/.12):0
-  const X=round(o.x+x+v*Math.min(t,land+.34)),Y=round(floor-y)
+  const X=round(x+v*Math.min(t,land+.34)),Y=round(floor-y)
   box(X-5,Y-8,10,8,ink);box(X-4,Y-7,8,6,'#b07a30');box(X-4,Y-7,8,2,'#ffeaa8');box(X-3,Y-5,5,1,'#f0bc58');box(X-4,Y-2,8,1,'#6a4420');box(X+1,Y-6,2,4,'#3a2413')
  }
 }
@@ -4915,16 +4919,6 @@ function drawDjinnFront(o){
   zigzag(X+16,-90,X,Y-96*djinnSize,9,Math.floor(o.bolt*22),'#ffffff','#38c8ff');zigzag(X-10,-90,X,Y-96*djinnSize,11,4+Math.floor(o.bolt*22),'#c8f4ff','#1f7cf0');drawGlow(round(X),round(Y-60*djinnSize),round(48*djinnSize),'#38c8ff',.7);c.globalAlpha=1
  }
  drawFallingCuffs(o)
- if(o.hp&&a?.kind==='enrage'&&a.t>.4){
-  // The word arrives with the lightning.
-  const t=a.t-.4,shake=reduced.matches?0:Math.max(0,1-t/.35)*3,size=t<.09?34-90*t:26,x=62+shake*Math.sin(t*95),y=62+shake*Math.cos(t*120)
-  c.globalAlpha=Math.min(1,(rageTime-a.t)/.22)
-  drawGlow(x,round(y-7),44,'#1f7cf0',.8)
-  if(!reduced.matches)for(const [ax,ay,bx,by,q] of [[x-46,y+3,x+48,y+5,1],[x-44,y-19,x+44,y-17,2]])zigzag(ax,ay,bx,by,3.4,jitter+q,'#c8f4ff','#1f7cf0')
-  c.font=size+'px Jersey';c.textAlign='center';c.lineJoin='round'
-  c.lineWidth=6;c.strokeStyle='#060a1a';c.strokeText('ENRAGED',x,y);c.lineWidth=2.4;c.strokeStyle='#1f7cf0';c.strokeText('ENRAGED',x,y)
-  c.fillStyle=t<.12||(jitter%7===0)?'#ffffff':'#bff4ff';c.fillText('ENRAGED',x,y);c.globalAlpha=1
- }
  for(const s of stormBits){if(s.soft==='streak'){box(s.x,s.y,s.life>.6?4:s.life>.3?3:1,1,s.color);continue}const l=s.soft?(s.life>.5?3:s.life>.25?2:1):s.life>.14?2:1;box(s.x,s.y,l,l,s.color)}
  if(o.hp&&a?.kind==='fallen'&&a.t>fallLand+.1&&a.t<a.length)for(let i=0;i<4;i++){
   const t=(reduced.matches?0:time*4.6)+i*Math.PI/2,sx=round(X-12+14*Math.cos(t)),sy=round(Y-50+4*Math.sin(t)),n=Math.sin(t)>0?2:1
@@ -4933,54 +4927,79 @@ function drawDjinnFront(o){
  c.restore()
 }
 
-// A temple on the summit, open to the storm.
+// The ruins of a temple on a mountaintop. Its front has fallen away, leaving a
+// view over snowy peaks and a sea of cloud.
 function buildSummit(){
  const layer=document.createElement('canvas');layer.width=160;layer.height=290
  const g=layer.getContext('2d'),rand=seeded(7117);g.translate(8,120)
  function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(round(x),round(y),w,h)}
- const sky=['#080a18','#0c1022','#11172e','#19213f','#232e54','#303e68','#42527e']
+ const sky=['#0a0e20','#101730','#182242','#223158','#304572','#45608f','#6482ae']
  for(let y=-120;y<104;y++)for(let x=-8;x<152;x++){
-  const v=Math.max(0,Math.min(sky.length-1.01,((y+90)/186)*(sky.length-1))),n=Math.floor(v)+(v%1>(bayer[(y&3)*4+(x&3)]+.5)/16?1:0)
+  const v=Math.max(0,Math.min(sky.length-1.01,((y+74)/164)*(sky.length-1))),n=Math.floor(v)+(v%1>(bayer[(y&3)*4+(x&3)]+.5)/16?1:0)
   rect(x,y,1,1,sky[n])
  }
- // Banks of cloud, each lit along its upper edge.
- function bank(y,n,r,body,edge,shade){
+ // Storm cloud overhead, lit from below.
+ function bank(y,n,r,body,edge,under){
   const heads=Array.from({length:n},(_,i)=>[-14+i*188/n+rand()*9,y+rand()*9-4,r*(.6+rand()*.5)])
-  for(let py=round(y-r*1.6);py<y+r*1.3;py++)for(let px=-8;px<152;px++){
-   let d=9,up=9
-   for(const [hx,hy,hr] of heads){d=Math.min(d,Math.hypot((px-hx)/1.7,py-hy)/hr);up=Math.min(up,Math.hypot((px-hx)/1.7,py-1-hy)/hr)}
-   if(d<1)rect(px,py,1,1,up>=1?edge:ditherLevel(px,py,(py-y+r)/(r*2),3)>.5?shade:body)
+  for(let py=round(y-r*1.6);py<y+r*1.4;py++)for(let px=-8;px<152;px++){
+   let d=9,down=9,up=9
+   for(const [hx,hy,hr] of heads){const q=(px-hx)/1.7;d=Math.min(d,Math.hypot(q,py-hy)/hr);down=Math.min(down,Math.hypot(q,py+1-hy)/hr);up=Math.min(up,Math.hypot(q,py-1-hy)/hr)}
+   if(d<1)rect(px,py,1,1,(edge.top?up:down)>=1?edge.col:ditherLevel(px,py,(py-y+r)/(r*2),3)>.5?under:body)
   }
  }
- bank(-92,9,17,'#10162c','#2a365c','#0b0f20');bank(-66,8,16,'#161e3a','#36456f','#10162c');bank(-38,9,13,'#1c2648','#415280','#161e3a')
- ditherGlow(g,34,-14,52,40,'#6f9cf0',.34)
- let bx=30,by=-46
- for(const [nx,ny] of [[25,-34],[32,-24],[26,-8],[31,2],[27,16],[30,28]]){for(let k=0;k<=12;k++){const x=bx+(nx-bx)*k/12,y=by+(ny-by)*k/12;rect(x,y,2,1,'#6f9cf0');rect(x,y,1,1,'#eaf6ff')}if(ny===-8)for(let k=0;k<14;k++)rect(nx+k*.7,ny+k+Math.sin(k)*1.5,1,1,'#a8c8ff');bx=nx;by=ny}
- bank(-12,8,11,'#26325a','#4f6294','#1c2648')
- // Peaks below the summit, standing out of a sea of cloud.
- function peaks(base,amp,k,phase,body,lit,edge){for(let x=-8;x<152;x++){const saw=(q,m)=>{const v=(((q*m+phase)%2)+2)%2;return v<1?v:2-v},y=round(base-amp*(.72*saw(x,k)+.28*saw(x,k*2.7))-2.4*saw(x,k*9));rect(x,y,1,120-y,body);if((((x*k+phase)%2)+2)%2>1)for(let j=0;j<12;j++)if(ditherLevel(x,y+j,.7-j/14,2)>.5)rect(x,y+j,1,1,lit);rect(x,y,1,1,edge)}}
- peaks(76,46,.026,.35,'#202a4c','#2e3b66','#56699c');peaks(92,32,.037,1.2,'#182040','#232e54','#42527e')
- bank(92,10,9,'#34426e','#6f83b4','#28345a')
- // What is left of the colonnade.
- function column(x,h,w,broken,stone,lit,dark){
-  rect(x,107-h,w,h,stone);rect(x,107-h,1,h,lit);rect(x+1,107-h,1,h,'#5f6d94')
-  for(let k=3;k<w-1;k+=3)rect(x+k,107-h,1,h,dark)
-  rect(x+w-2,107-h,2,h,dark);for(let y=107-h+14;y<100;y+=17)rect(x,y,w,1,dark)
-  rect(x-2,103,w+4,4,stone);rect(x-2,103,w+4,1,lit)
-  if(broken)for(let k=0;k<w;k++)rect(x+k,107-h-(k*7)%5,1,(k*7)%5+1,k<2?lit:stone)
-  else{rect(x-2,107-h-4,w+4,4,stone);rect(x-2,107-h-4,w+4,1,lit);rect(x-3,107-h-7,w+6,3,stone);rect(x-3,107-h-7,w+6,1,lit)}
+ bank(-88,9,18,'#0e1429',{col:'#2a365c'},'#141c38');bank(-60,8,16,'#131b36',{col:'#3a4a78'},'#1b2648');bank(-34,8,11,'#1b2648',{col:'#54699c'},'#263560')
+ // Snowy peaks. Light falls on their left faces.
+ function peak(ax,ay,slope,snow,rock,lit,cap,shade,edge){
+  for(let x=-8;x<152;x++){
+   const d=Math.abs(x-ax),jag=2.2*Math.sin(x*.55+ax)+1.4*Math.sin(x*1.3+ay),y=round(ay+d*slope+(d>2?jag:0))
+   if(y>104)continue
+   const left=x<ax+1.5*Math.sin(y*.3),line=round(ay+snow+3.4*Math.sin(x*.8+ax)+2.4*Math.sin(x*1.9))
+   for(let j=y;j<106;j++){
+    const leftHere=x<ax+(j-ay)*.13+2*Math.sin(j*.33),white=j<line||(j<line+9&&((x*3+j*5)%11<2))
+    rect(x,j,1,1,white?(leftHere?cap:shade):leftHere?lit:rock)
+   }
+   rect(x,y,1,1,left?edge:shade)
+  }
  }
- column(51,40,8,true,'#323c5e','#6474a0','#242c48');column(76,27,8,true,'#323c5e','#6474a0','#242c48')
- column(1,112,11,false,'#3f4a70','#8493bd','#2a3352');column(134,128,12,false,'#3f4a70','#8493bd','#2a3352')
- // One beam still spans the left pair, the rest has come down.
- rect(-8,-16,34,7,'#3f4a70');rect(-8,-16,34,1,'#8493bd');rect(-8,-10,34,1,'#2a3352');for(let i=0;i<6;i++)rect(26+i,-16+(i*5)%4,1,7-(i*5)%4-i%3,'#3f4a70')
- for(const [x,y,w,h] of [[92,100,13,7],[104,102,9,5],[40,102,9,5],[118,103,7,4]]){rect(x,y,w,h,'#323c5e');rect(x,y,w,1,'#6474a0');rect(x+w-2,y+1,2,h-1,'#242c48')}
- rect(-8,117,160,60,'#141a30')
- for(let i=0;i<60;i++){const x=(i*43)%160-8,y=122+(i*17)%46,w=6+(i*5)%9;rect(x,y,w,3+i%3,'#212a48');rect(x,y,w,1,'#36426a')}
- paintLedge(g,{top:'#4a5578',far:'#38426a',joint:'#38426a',lip:'#a8b8dc',shade:'#0c1022'},[[36,'#8fb8f0',.42]])
+ peak(122,58,.8,11,'#2c3b63','#3a4c7a','#8fa6cc','#6079a8','#a6badb')
+ peak(12,44,.86,15,'#2c3b63','#3a4c7a','#a9bfe0','#6079a8','#c3d5ee')
+ peak(58,16,1.0,27,'#27355a','#384b7a','#d3e2f4','#7189b8','#f0f7ff')
+ peak(92,64,.95,9,'#223054','#30416c','#9db3d8','#5a72a2','#b7cae6')
+ // A sea of cloud laps at the summit.
+ bank(88,9,9,'#5d76a6',{top:true,col:'#c6d8f0'},'#48608f');bank(98,11,8,'#7088b6',{top:true,col:'#dce9f8'},'#50699a')
+ // Two worn steps run the whole width, and carry what still stands.
+ function slab(y,h,face,top,seam,shift){rect(-8,y,160,h,face);rect(-8,y,160,1,top);for(let x=shift-8;x<152;x+=23)rect(x,y+1,1,h-1,seam)}
+ slab(97,5,'#46527a','#a3b3d6','#2c3658',9);slab(102,6,'#38436a','#8193bd','#232c4b',20)
+ function column(x,h,w,broken){
+  const base=97,tone=['#b4c3e2','#8797c0','#65749f','#4c5a85','#36426a','#28325a']
+  for(let i=0;i<w;i++){const f=i/(w-1);rect(x+i,base-h,1,h,tone[Math.min(5,Math.floor(f*5.4))]);if(i%3===2)rect(x+i,base-h,1,h,tone[Math.min(5,Math.floor(f*5.4)+1)])}
+  for(let y=base-h+17;y<base-4;y+=19)rect(x,y,w,1,'#2c3658')
+  rect(x-1,base-5,w+2,2,'#8797c0');rect(x-2,base-3,w+4,3,'#5a6893');rect(x-2,base-3,w+4,1,'#b4c3e2')
+  if(broken)for(let i=0;i<w;i++){const n=(i*7)%5+(i>w/2?3:0);for(let k=0;k<n;k++){g.clearRect(x+i,base-h+k,1,1)}}
+  else{rect(x-1,base-h-3,w+2,3,'#8797c0');rect(x-3,base-h-6,w+6,3,'#65749f');rect(x-3,base-h-6,w+6,1,'#c6d4ee')}
+ }
+ // Broken stumps are painted on a layer of their own so the view shows past them.
+ function stump(x,h,w){
+  const saved=document.createElement('canvas');saved.width=layer.width;saved.height=layer.height
+  saved.getContext('2d').drawImage(layer,0,0);column(x,h,w,true)
+  g.save();g.globalCompositeOperation='destination-over';g.resetTransform();g.drawImage(saved,0,0);g.restore()
+ }
+ stump(50,30,9);stump(76,15,9)
+ // The left corner still holds its beam and a piece of the gable.
+ rect(-8,-32,55,10,'#4c5a85');rect(-8,-32,55,1,'#b4c3e2');rect(-8,-23,55,1,'#28325a');for(let x=-4;x<44;x+=8){rect(x,-30,3,6,'#36426a');rect(x,-30,1,6,'#65749f')}
+ for(let i=0;i<7;i++)rect(47+i,-32+(i*5)%6,1,10-(i*5)%6-(i%3)*2,'#4c5a85')
+ rect(-8,-36,52,4,'#5a6893');rect(-8,-36,52,1,'#c6d4ee')
+ for(let y=-62;y<-36;y++){const w=round((y+62)*1.9)+4;rect(-8,y,Math.min(w,48),1,'#3f4c76');rect(Math.min(w,48)-9,y,3,1,'#8797c0');rect(Math.min(w,48)-6,y,1,1,'#c6d4ee')}
+ column(2,120,11);column(29,120,11);column(137,150,12)
+ // One drum of a fallen column on its side.
+ rect(98,87,17,10,'#5a6893');for(let i=0;i<4;i++)rect(98,88+i*2.6,17,1,i<1?'#a3b3d6':'#44517c');rect(98,87,17,1,'#c6d4ee')
+ for(let y=-5;y<5;y++){const w=round(Math.sqrt(25-y*y)*.62);rect(97-w,92+y,2*w+1,1,'#8797c0')}rect(96,90,3,4,'#5a6893')
+ rect(-8,117,160,60,'#161d36')
+ for(let i=0;i<60;i++){const x=(i*43)%160-8,y=122+(i*17)%46,w=6+(i*5)%9;rect(x,y,w,3+i%3,'#242e50');rect(x,y,w,1,'#3c4a76')}
+ paintLedge(g,{top:'#56638c',far:'#424e78',joint:'#3a456c',lip:'#b4c3e2',shade:'#0e1428'},[[40,'#a8c4f0',.42]])
  // Rain standing on the flags.
- for(const [x,y,w] of [[8,111,16],[44,113,20],[84,110,14],[116,113,18]]){rect(x,y,w,1,'#7f93c4');rect(x+2,y+1,w-4,1,'#5f70a0')}
- for(let i=0;i<22;i++){const x=(i*37)%158-7;rect(x,ledgeLip+1,1,1+(i*3)%5,'#6f83b4')}
+ for(const [x,y,w] of [[8,111,16],[44,113,20],[84,110,14],[116,113,18]]){rect(x,y,w,1,'#8fa3d0');rect(x+2,y+1,w-4,1,'#6c7dac')}
+ for(let i=0;i<22;i++){const x=(i*37)%158-7;rect(x,ledgeLip+1,1,1+(i*3)%5,'#7f93c4')}
  paintVignette(g)
  return layer
 }
@@ -5010,6 +5029,27 @@ function drawSummit(t,o){
  // The sky blackens behind his rage.
  if(o.raged){c.globalAlpha=.42;box(-9,-160,worldWidth+18,340,'#03061a');c.globalAlpha=1}
  c.drawImage(summit,-8,-120)
+ c.restore()
+}
+</script><script>// Every boss that loses its temper gets the same banner, in its own colours:
+// edge, letters, glow.
+const rageColours={1:['#c8202e','#ffd9b0','#e0402a'],3:['#7a2fe0','#ecd4ff','#8a3ff0'],4:['#e0561a','#ffe9a8','#ff7a2a'],5:['#1f8fc8','#d8fbff','#2f9fe0'],6:['#d02038','#ffe0dc','#ff2f45'],7:['#1f7cf0','#bff4ff','#1f7cf0']}
+const rageBannerTime=1.3
+let rageBannerAge=9
+function announceRage(){rageBannerAge=0}
+function drawRageBanner(){
+ const t=rageBannerAge
+ if(t>=rageBannerTime||finished()||!rageColours[level])return
+ const [edge,letters,glow]=rageColours[level],still=reduced.matches,tick=still?0:Math.floor(time*18)
+ // Clear of the tall ones' faces, and beside the djinn rather than over him.
+ const [cx,cy]=level===7?[62,62]:[72,22]
+ const shake=still?0:Math.max(0,1-t/.35)*3,size=t<.09&&!still?34-90*t:26,x=cx+shake*Math.sin(t*95),y=cy+shake*Math.cos(t*120)
+ c.save();c.globalAlpha=Math.min(1,(rageBannerTime-t)/.22)
+ drawGlow(x,round(y-7),44,glow,.8)
+ if(!still)for(const [ax,ay,bx,by,q] of [[x-46,y+3,x+48,y+5,1],[x-44,y-19,x+44,y-17,2]])zigzag(ax,ay,bx,by,3.4,tick+q,letters,edge)
+ c.font=size+'px Jersey';c.textAlign='center';c.lineJoin='round'
+ c.lineWidth=6;c.strokeStyle='#060a1a';c.strokeText('ENRAGED',x,y);c.lineWidth=2.4;c.strokeStyle=edge;c.strokeText('ENRAGED',x,y)
+ c.fillStyle=t<.12||(!still&&tick%7===0)?'#ffffff':letters;c.fillText('ENRAGED',x,y)
  c.restore()
 }
 </script><script>// What happens once a fight is decided: the screen fades in with its tune, the
@@ -5282,6 +5322,7 @@ function ringSteel(release=false){
  beep(release?152:245,52,.105,.22,'triangle')
 }
 function updateEffects(dt){
+ rageBannerAge+=dt
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
  if(level===7)updateDjinn(enemy,dt)
@@ -5356,7 +5397,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('stage').textContent='LEVEL '+level
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- leaving=false;stopTune()
+ leaving=false;stopTune();rageBannerAge=9
  deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[]
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
@@ -5508,10 +5549,10 @@ function strike(u){
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
- if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
+ if((melting||raging||(level===3&&!rageAge))&&enemy.hp)announceRage()
  if(level===5)hurtDuelist(enemy,power)
- // The djinn's rage has a banner of its own.
- if(roused&&level!==7)note('ENRAGED',1.1)
+ // The djinn's comes a moment later, with the lightning.
+ if(roused&&level!==7)announceRage()
  hitEffects(level===7?enemy.hitAt[0]:enemy.x,floor-(level===7?enemy.hitAt[1]:level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level>=6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
@@ -5912,7 +5953,7 @@ function draw(){
  else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
- damageText()
+ damageText();drawRageBanner()
  c.restore()
  let hint=''
  if(state==='ready'&&player.rushing)hint=''
