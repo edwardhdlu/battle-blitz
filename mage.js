@@ -104,6 +104,7 @@ function crystalPoint(o,i){
 }
 // Broken by an aerial slash or by a perfect parry in mid-air.
 function breakCrystal(o){
+ player.stamina=Math.min(maxStamina,player.stamina+tick)
  const [x,y]=crystalPoint(o,o.crystals-1)
  o.crystals--
  o.shatter={x,y,start:time}

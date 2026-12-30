@@ -48,6 +48,7 @@ function tollBell(hz,volume,decay=1.3){
   osc.connect(amp);amp.connect(audio.destination);osc.start(now);osc.stop(now+decay*d)
  }
 }
+function bellListening(o){return !o.raged&&(o.act?.kind==='echo'||o.act?.kind==='toll'&&o.act.t>o.act.beats[o.act.beats.length-1]+.1)}
 // Every swing at the bell counts, from the moment the button goes down.
 function echoSwing(o){
  let a=o.act
