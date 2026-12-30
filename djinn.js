@@ -38,22 +38,31 @@ function nextDjinnAct(o){
 function djinnSpot(o,[x,y]){const p=djinnPose(o),k=djinnSize;return [o.x+p.dx+x*k,floor+p.dy+y*k]}
 function orbAt(o,b){
  const f=Math.min(1,b.t/b.T),[hx,hy]=[player.x+13,floor-(b.high?highHand:13)]
+ if(b.under){
+  const [x,y]=b.from,s=b.t-b.charge,land=floor-6
+  if(s<sparkDrop)return [x,y+(land-y)*Math.max(0,s/sparkDrop)**2]
+  return [x+(player.x-x)*(s-sparkDrop)/(b.T-b.charge-sparkDrop),land+Math.sin(b.t*40)]
+ }
  if(b.kind==='skim')return [b.from[0]+(player.x-b.from[0])*b.t/b.T,floor-6+Math.sin(b.t*40)]
  if(b.state==='wide')return [hx-b.t*150,hy+b.t*20]
  const [x,y]=b.state==='in'?[hx,hy]:b.to
  return [b.from[0]+(x-b.from[0])*f,b.from[1]+(y-b.from[1])*f-(b.lob?b.high?24:34:b.state==='out'?6:b.high?8:0)*Math.sin(Math.PI*f)]
+}
+// Before a high ball he gathers a red spark under him while the last one is still on its
+// way back. It drops, runs the whole length of the hall, and gets there with the ball.
+const sparkDrop=.15
+function gatherSpark(o,b){
+ const [T,high]=o.act.shots[Math.min(b.n,o.act.shots.length-1)]
+ if(!high||b.n>b.returns)return
+ const all=b.T+T
+ o.orbs.push({kind:'skim',under:true,state:'in',t:0,T:all,charge:o.act.twin?.24:.34,n:0,from:djinnSpot(o,[-8,-2])})
+ beep(120,480,.32,.11)
 }
 function throwOrb(o,b){
  o.swing=o.clock;o.flash=0
  noise(700,3600,.2,.22);beep(180+b.n*40,520+b.n*90,.16,.11,'sawtooth')
  const [T,high]=o.act.shots[Math.min(b.n,o.act.shots.length-1)]
  b.state='in';b.t=0;b.T=T;b.high=!!high
- if(!b.high)return
- // The spark leaves with the ball and gets there with it.
- const x=o.x-50*djinnSize
- noise(3000,700,.2,.3);beep(210,420,.3,.1)
- o.orbs.push({kind:'skim',under:true,state:'in',t:0,T,n:0,from:[x,floor-6]})
- for(let k=0;k<8;k++)stormBit(x,floor-4,(k-4)*16,-20-Math.random()*50,k%2?'#ff5a6a':'#ffffff')
 }
 function advanceDjinn(o,dt){
  const was=o.clock,a=o.act,prev=a.t
@@ -106,6 +115,10 @@ function advanceDjinn(o,dt){
   const before=b.t;b.t+=dt
   if(b.state==='wide'){if(b.t>.5)o.orbs.splice(o.orbs.indexOf(b),1);continue}
   if(b.state==='in'&&b.kind==='ball'&&before<b.T-.2&&b.t>=b.T-.2)beep(740*1.09**b.n,980*1.09**b.n,.09,.085)
+  if(b.under&&before<b.charge+sparkDrop&&b.t>=b.charge+sparkDrop){
+   noise(3000,700,.2,.3);shakeAge=0;shakeStrength=1.4
+   for(let k=0;k<10;k++)stormBit(b.from[0]+(k-5)*2,floor-3,(k-5)*15,-20-Math.random()*50,k%2?'#ff5a6a':'#ffffff')
+  }
   if(b.t<b.T)continue
   if(b.kind==='skim'){
    if(before<b.T){noise(1600,300,.1,.2);if(player.y>floor-(b.under?hopOver:13))incoming(20,true)}
@@ -129,10 +142,11 @@ function meetKnight(o,b){
  }
  b.from=orbAt(o,b);b.state='out';b.t=0;b.lob=b.high=false
  b.to=[djinnX+handMeet[0]*djinnSize,floor-djinnLift+handMeet[1]*djinnSize]
- if(u.clash<=0){b.T=o.act.twin?2*twinBeat-twinIn:.5;return}
+ if(u.clash<=0){b.T=o.act.twin?2*twinBeat-twinIn:.5;gatherSpark(o,b);return}
  b.n++
  b.T=o.act.twin?2*twinBeat-twinIn:rallyBack(b.n-1)
  beep(420*1.12**b.n,900*1.12**b.n,.16,.1,'triangle')
+ gatherSpark(o,b)
 }
 function meetDjinn(o,b){
  b.from=orbAt(o,b)
@@ -174,6 +188,7 @@ function djinnContact(u,o){
 }
 function djinnDanger(o){
  const a=o.act;if(!a)return false
+ if(o.orbs.some(b=>b.under&&b.t<b.charge+sparkDrop))return true
  if(a.kind==='quake')for(let i=0;i<a.slams;i++){const s=a.t-quakeWind-i*quakeGap;if(s>-.66&&s<0)return true}
  if(a.kind==='skims')for(let i=0;i<a.count;i++){const s=a.t-skimWind-i*skimGap;if(s>-.42&&s<.04)return true}
  return false
@@ -402,12 +417,15 @@ function drawDjinnFront(o){
  }
  for(const b of o.orbs){
   if(finished())break
-  const [x,y]=orbAt(o,b),red=b.kind==='skim',r=red?5:5.5+.45*Math.min(5,b.n)
+  const [x,y]=orbAt(o,b),red=b.kind==='skim',r=red?(b.under?1+4*Math.min(1,b.t/b.charge):5):5.5+.45*Math.min(5,b.n)
   if(!reduced.matches)for(let k=5;k>0;k--){
    if(b.t<k*.016)continue
    const [tx,ty]=orbAt(o,{...b,t:b.t-k*.016});c.globalAlpha=.42-k*.07;disk(round(tx),round(ty),Math.max(1,round(r*(1-k*.13))),red?'#ff5a6a':orbHeat[Math.min(5,b.n)][1])
   }
   c.globalAlpha=1;drawOrb(x,y,r,b.n,red)
+  // It draws itself together out of his storm, and strikes down like lightning.
+  if(b.under&&b.t<b.charge&&!reduced.matches)for(let i=0;i<6;i++){const t=i*1.05+b.t*6,d=17*(1-(b.t*3+i*.17)%1);box(x+Math.cos(t)*d,y+Math.sin(t)*d,1,1,i%2?'#ff8a96':'#ffffff')}
+  else if(b.under&&b.t<b.charge+sparkDrop+.05)zigzag(b.from[0],b.from[1],x,y,3,jitter,'#ffffff','#ff5a6a')
   if(b.state==='in'&&!red){
    const f=1-Math.abs(b.t-(b.T-.17))/.11
    if(f>0){

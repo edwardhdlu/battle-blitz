@@ -82,7 +82,7 @@ The sword only reaches a wolf that has come in to bite. Parry every bite in a ph
 Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and hovers out of reach. While he is up in the air, parry. When he comes down, jump.
 
 - Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it. His throws always go medium, fast, slower, and then the last one floats back slowly. Return that and he is beaten: the ball hits him for 10 damage plus 10 for each perfect parry, and he falls within reach for about a second, long enough for one full combo. A plain block pops the ball back but does not count toward the rally.
-- High rally: every second rally has high balls in it, always the second and the last. A red spark runs along the ground right under each one and arrives with it, so jump the spark and parry the ball in mid-air. Stay down and the spark deals 20 damage while the ball sails overhead and ends the rally.
+- High rally: every second rally has high balls in it, always the second and the last. While the ball before it is still on its way back, a red spark gathers under him and his outline turns red. It strikes down, runs along the ground and arrives together with the high ball, so jump the spark and parry the ball in mid-air. Stay down and the spark deals 20 damage while the ball sails overhead and ends the rally.
 - Slam: jump the red outline to avoid 20 damage. His fist then sticks in the stones for about a second and can be cut.
 - Sparks: jump the red sparks that skim along the ground for 20 damage each. There are two the first time, then three, and so on in turn.
 
