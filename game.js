@@ -41,7 +41,7 @@ function openingAt(t){
  return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
-const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3,beatCue=.46
+const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
 let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
@@ -154,6 +154,17 @@ function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3,4,5,6,7].includes(requestedLevel)?requestedLevel:1
 const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn']
+// Set to true to show the parry tip and the line of lore under READY?
+const introLines=false
+const bossLore=[
+ 'He ate the gatekeeper, then took his job',
+ 'Her last target never turned around',
+ 'He died centuries ago and kept studying',
+ 'He guards a king nobody remembers',
+ 'Even death could not end his last duel',
+ 'They have never hunted alone',
+ 'He broke his chains and kept the storm'
+]
 const lastLevel=bossNames.length
 let level=initialLevel,startX,bossMaxHP
 const entryX=-26,walkSpeed=58,sprintSpeed=270
@@ -176,7 +187,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  if(level===7)Object.assign(enemy,{x:djinnHome,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,hitAt:[0,0]})
- if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],met:false,struck:9}))})
+ if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -634,8 +645,6 @@ function draw(){
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
  ui('block').classList.toggle('cooling',player.guardCool>0&&!finished())
  const u=player,t=enemy.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
- const opening=openingAt(t)
- const beat=comboTimes.findIndex(b=>t>=b-beatCue&&t<b)
  c.clearRect(0,0,worldWidth,viewHeight)
  c.save()
  // Use the stronger impulse so a missed dodge cannot double the shake.
@@ -725,15 +734,18 @@ function draw(){
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
- let hint='Hold to block  ·  Jump on red outline'
+ let hint=''
  if(state==='ready'&&player.rushing)hint=''
  else if(state==='ready'){
-  // Quiet band behind the instructions.
-  c.globalAlpha=.72;box(0,viewHeight*.29-16,worldWidth,48,'#090c1b')
-  c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
-  label('READY?',viewHeight*.29,ivory,15)
-  label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===7?'Parry his lightning back at him':level===6?'Parry the front wolf, jump the one behind':level===5?'Parry the rhythm, slash between beats':level===4?'Parry, then break him open':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  // Quiet band behind the text, closed up around READY? when it stands alone.
+  const top=viewHeight*.29-(introLines?17:9),tall=introLines?49:34,middle=top+tall/2
+  c.globalAlpha=.72;box(0,top,worldWidth,tall,'#090c1b')
+  c.globalAlpha=1;for(const y of [top,top+tall])box(0,y,worldWidth,1,'#6a5a56')
+  if(introLines){
+   label('READY?',viewHeight*.29,ivory,15)
+   label('Block at the perfect time to parry',viewHeight*.29+15,sky,9)
+   label(bossLore[level-1],viewHeight*.29+26,'#ff9291',9)
+  }else label('READY?',middle+5,ivory,18)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
@@ -745,29 +757,9 @@ function draw(){
   label('PAUSED',viewHeight*.5,ivory,17)
   hint='Tap any button to resume'
  }else{
-  if(level===7)hint=djinnHint(enemy)
-  else if(level===6)hint=wolvesHint(enemy)
-  else if(level===5)hint=duelistHint(enemy)
-  else if(level===4)hint=golemHint(enemy)
-  else if(level===3)hint=mageHint(enemy)
-  else if(level===2)hint=assassinHint()
-  else if(red){
-   hint=enemy.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
-  }else if(enemy.doubleSlam&&t>=slamTime&&slamIndex(enemy)===0){
-   hint='One more slam coming'
-  }else if(beat>=0){
-   hint='Block just before impact to parry'
-  }else if(opening){
-   hint=u.charges?`Sword ×${u.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
-  }else if(t>comboTimes[1]&&t<comboTimes[2]){
-   hint='Block the overhead smash'
-  }else{
-   hint='Guard up  ·  Wait for an opening'
-  }
   // The duelist's blade flashes where this text would go, so it moves over the knight.
   if(messageTime>0)label(message,viewHeight*.78-(level===5||level===7?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5||level===7?34:72)
  }
- if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint

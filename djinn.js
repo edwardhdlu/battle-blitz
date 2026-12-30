@@ -160,14 +160,6 @@ function updateDjinn(o,dt){
  if(!o.hp&&deathAge>.12&&deathAge<1.1&&Math.random()<dt*70)stormBit(o.x-34+Math.random()*60,floor-20-Math.random()*66,-10+Math.random()*24,-26-Math.random()*26,Math.random()<.5?'#56699c':'#ccdcf4',true)
  if(o.raged&&o.hp&&!reduced.matches&&Math.random()<dt*9){const x=o.x-24+Math.random()*46;stormBit(x,floor-34-Math.random()*40,(Math.random()-.5)*60,-20,Math.random()<.5?'#ffffff':'#b48cff')}
 }
-function djinnHint(o){
- const a=o.act;if(!a)return ''
- if(a.kind==='enrage')return 'Enraged  ·  The rallies get faster'
- if(a.kind==='fallen')return player.charges?`Staggered  ·  Sword ×${player.charges}`:'Staggered  ·  Strike now'
- if(a.kind==='quake')return djinnFist(o)?'His fist is stuck  ·  Strike it':'Jump the slam'
- if(a.kind==='skims')return 'Jump the red spark'
- return a.twin?'Two at once  ·  Parry each in turn':o.orbs.some(b=>b.state==='out')?'Perfect parries wear him down':'Parry it back at him'
-}
 
 function djinnPose(o){
  const calm=reduced.matches?0:1,a=o.act,p={dx:1.5*calm*Math.sin(time*1.1),dy:2*calm*Math.sin(time*2.2),drop:0,front:'hold',rear:'rest',head:'calm'}

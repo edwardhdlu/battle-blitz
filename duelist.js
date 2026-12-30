@@ -215,15 +215,6 @@ function updateDuelistEffects(o,dt){
  for(const s of ghostShards){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=190*dt;s.life-=dt}
  ghostShards=ghostShards.filter(s=>s.life>0)
 }
-function duelistHint(o){
- if(o.summoning)return 'Enraged  ·  Nothing can hurt him yet'
- if(offBalance(o))return 'Staggered  ·  Strike now'
- if(openingAt(o.clock))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike now'
- const next=o.attacks.find(a=>o.clock<a.at)
- if(next?.red)return 'Jump the low sweep'
- return {march:'Even beats  ·  Parry, slash, parry, slash',gallop:[['front',.85],['rear',.32],['front',.64],['rear',.32],['front',.64],['rear',.32]],
-  echo:'His blades repeat the pair',cascade:'Faster and faster, then a pause'}[o.attack]||'Follow the beat'
-}
 
 // Joints are offsets from his feet. He always faces left. Blade angles are in
 // degrees: 0 points at the knight and 90 straight up.

@@ -68,11 +68,11 @@ His armour cracks and then breaks off as he weakens: the far pauldron at 75%, th
 
 Beat the Spectral Duelist or open http://localhost:8010/?level=6. A pale wolf and a dark wolf hold either side of the knight, who always faces right. Each has 300 HP and its own half of the health bar. The bar dims for whichever is behind him.
 
-- The wolf in front bites. Its eye flashes 0.2 seconds before the blow. The pale wolf snaps quickly for 10 damage a time and the dark one makes a single great leap for 20.
+- The wolf in front bites. Its eye flashes 0.2 seconds before the blow. The pale wolf always snaps twice in an even rhythm for 10 damage a time, and the dark one makes a single great leap for 20.
 - The wolf behind goes for his heels, outlined in red. Jump to avoid 20 damage. It cannot be blocked or cut.
-- After every two phrases they charge past each other and trade places. One jump clears both.
+- Each wolf bites, then the one behind goes for his heels before it bites again. Then they charge past each other and trade places. One jump clears both.
 
-The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase, and jump the heel snap if one follows, to stagger the wolf in front for 1.25 to 1.85 seconds. At 420 HP between them they start to combine their attacks. When one falls the other howls and is enraged. It learns its partner's bites and charges back and forth past the knight.
+The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase to stagger the wolf in front for 1.25 to 1.85 seconds. At 300 HP between them each phrase gains one more bite. When one falls the other howls and is enraged. It charges past once and snaps twice, then repeats four phrases in order: a great leap, two charges and a leap, two snaps, two charges and two snaps.
 
 ## Level 7 · Storm Djinn
 

@@ -1269,12 +1269,6 @@ function advanceAssassin(dt){
   if(crossed(beat)&&player.y>floor-16)incoming(behind?40:10,behind)
  }
 }
-function assassinHint(){
- if(openingAt(enemy.clock))return player.charges?'Sword ×'+player.charges+'  ·  +10 damage per hit':'Guard down  ·  Strike now'
- if(enemy.attack==='ambush'&&enemy.clock>=ambushStrike)return 'Wait for her return'
- if(enemy.attack==='ambush')return enemy.clock<ambushStrike+dashOut[1]?'She’s moving behind you':'Jump the backstab'
- return enemy.attack==='volley'?'Knife volley  ·  Block or parry':'Twin daggers  ·  Block or parry'
-}
 
 const elfColors={X:ink,V:'#34224f',P:'#644197',L:'#a573dd',H:'#d7b7ff',
  T:'#39c8b3',A:'#adffdf',S:'#ad646f',F:'#ffc294',B:'#5b6997',W:ivory,Y:gold}
@@ -1871,19 +1865,6 @@ function mageContact(u,o){
  if(!aerialReach(u,o))return false
  breakCrystal(o)
  return true
-}
-function mageHint(o){
- const s=currentAttack(o)
- if(!o.crystals&&openingAt(o.clock))return 'Staggered  ·  Attack now'
- if(!s)return o.crystals?'Break the crystals to bring him down':'He is falling  ·  Get ready'
- const strike=o.attacks.find(a=>!a.height&&a.at>o.clock),gap=strike?strike.at-o.clock:9
- if(s===strike||(strike&&gap<.3))return player.floor?'Scythe strike  ·  Block on the glint':(o.crystals?'Parry in mid-air to break a crystal':'Block the scythe in mid-air')
- if(strike&&strike.at-s.at<.45)return 'Jump, then block the scythe in the air'
- if(!o.crystals)return 'Crystals broken  ·  Dodge this spell'
- if(aerialReach(player,o))return 'Air strike  ·  Break a crystal'
- if(s.kind==='spikes'&&castingSpells(o).some(n=>n.kind==='wave'))return 'Spikes and wave  ·  One jump clears both'
- if(s.kind==='collapse')return 'Grave Collapse  ·  Jump on red'
- return s.name+'  ·  Jump and slash'
 }
 function drawCrystals(o){
  const lit=aerialReach(player,o)
@@ -2527,17 +2508,6 @@ function meltGolem(o){
  o.deck=[]
  for(let i=0;i<20;i++)golemChips.push(chip(o.x-30+i*3,floor-60+i%5*8,emberRamp[3+i%4]))
  noise(180,1500,.6,.26)
-}
-function golemHint(o){
- if(o.roar)return 'Enraged  ·  Nothing can hurt him yet'
- if(openingAt(o.clock)){
-  if(!golemArmoured(o))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Split open  ·  Strike now'
-  return player.charges?`Sword ×${player.charges}  ·  Break the crack wider`:'Too hard  ·  Parry to charge your sword'
- }
- const next=o.attacks.find(a=>o.clock<a.at)
- if(!next)return 'Guard up  ·  Wait for an opening'
- if(next.red)return 'Jump the stomp'
- return next.kind==='boulder'?'Boulder  ·  Parry to charge your sword':'Stone fists  ·  Parry to charge your sword'
 }
 
 // Field stones, each painted once: flat facets inside an outline and,
@@ -3367,15 +3337,6 @@ function updateDuelistEffects(o,dt){
  for(const s of ghostShards){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=190*dt;s.life-=dt}
  ghostShards=ghostShards.filter(s=>s.life>0)
 }
-function duelistHint(o){
- if(o.summoning)return 'Enraged  ·  Nothing can hurt him yet'
- if(offBalance(o))return 'Staggered  ·  Strike now'
- if(openingAt(o.clock))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike now'
- const next=o.attacks.find(a=>o.clock<a.at)
- if(next?.red)return 'Jump the low sweep'
- return {march:'Even beats  ·  Parry, slash, parry, slash',gallop:[['front',.85],['rear',.32],['front',.64],['rear',.32],['front',.64],['rear',.32]],
-  echo:'His blades repeat the pair',cascade:'Faster and faster, then a pause'}[o.attack]||'Follow the beat'
-}
 
 // Joints are offsets from his feet. He always faces left. Blade angles are in
 // degrees: 0 points at the knight and 90 straight up.
@@ -4092,28 +4053,33 @@ function drawSwordfield(t){
 // jumped. Every so often they rush past each other and trade places.
 const wolfHome=[2,128],wolfHP=300,wolfReset=.22
 const wolfMoves={
- snap:{damage:10,lead:.5,wind:.4,dash:.12,arc:3},
+ snap:{damage:10,lead:.62,wind:.52,dash:.12,arc:3},
  maul:{damage:20,lead:.9,wind:.8,dash:.2,arc:11},
- heel:{damage:20,red:true,lead:.75,wind:.6,dash:.17},
+ heel:{damage:20,red:true,lead:.85,wind:.7,dash:.17},
  cross:{damage:20,red:true,lead:.8,wind:.66,dash:.24},
  pass:{damage:20,red:true,lead:.8,wind:.66,dash:.24}
 }
-// Each step is a move and the wait since the one before.
+// Each step is a move and the wait since the one before. The rules never change:
+// the pale wolf snaps in an even run, the dark one leaps, and anything from behind
+// comes first, with time to land before the bites. Each wolf shows its plain
+// phrase, then the one that opens with a jump, and then they trade places.
+const snapGap=.46,landGap=.82,leapGap=1.02
 const wolfPhrases=[
- {snaps:[['snap',0],['snap',.36]],trip:[['heel',0],['snap',.62]],worry:[['snap',0],['snap',.36],['heel',.8]]},
- {maul:[['maul',0]],herd:[['heel',0],['maul',.86]],drive:[['maul',0],['heel',.86]]}
+ {snaps:[['snap',0],['snap',snapGap]],trip:[['heel',0],['snap',landGap],['snap',snapGap]]},
+ {maul:[['maul',0]],herd:[['heel',0],['maul',leapGap]]}
 ]
-// Once they are hurt they hunt together, the one behind breaking up the rhythm
-// of the one in front.
+// Once they are badly hurt, the same phrases with one more bite.
 const boldPhrases=[
- {frenzy:[['snap',0],['snap',.36],['snap',.36]],pincer:[['snap',0],['heel',.72],['snap',.62]],hound:[['heel',0],['snap',.62],['snap',.36]]},
- {vice:[['heel',0],['maul',.86],['heel',.86]],rend:[['maul',0],['snap',.62]],hammer:[['maul',0],['heel',.84],['maul',.9]]}
+ {snaps:[['snap',0],['snap',snapGap],['snap',snapGap]],trip:[['heel',0],['snap',landGap],['snap',snapGap],['snap',snapGap]]},
+ {maul:[['maul',0],['maul',leapGap]],herd:[['heel',0],['maul',leapGap],['maul',leapGap]]}
 ]
+// The last wolf keeps to the routine the pair taught, in the same order. With no
+// partner behind him, it charges past and back again instead.
 const loneWolf={
- flurry:[['snap',0],['snap',.34],['snap',.34],['maul',.92]],
- circle:[['pass',0],['pass',.95],['snap',.72]],
- harry:[['maul',0],['snap',.6],['snap',.34]],
- hunt:[['pass',0],['pass',.95],['maul',.95]]
+ maul:[['maul',0]],
+ hunt:[['pass',0],['pass',1],['maul',leapGap]],
+ snaps:[['snap',0],['snap',snapGap]],
+ circle:[['pass',0],['pass',1],['snap',landGap],['snap',snapGap]]
 }
 const howlTime=1.35,entrance=.85
 function otherSide(o,w){return o.wolves[1-w.coat]}
@@ -4125,17 +4091,16 @@ function scheduleWolves(o){
  o.howling=null;o.felled=null;o.owed=false;o.parries=0
  let moves
  if(alone){
-  if(!alone.side){o.phrase='return';moves=[['pass',0],['snap',.72]]}
+  if(!alone.side){o.phrase='return';moves=[['pass',0],['snap',landGap],['snap',snapGap]]}
   else{
-   if(!o.deck.length)o.deck=shuffled(Object.keys(loneWolf),o.phrase)
+   if(!o.deck.length)o.deck=Object.keys(loneWolf)
    o.phrase=o.deck.shift();moves=loneWolf[o.phrase]
   }
  }else if(o.turns>=2){o.turns=0;o.phrase='cross';moves=[['cross',0]]}
  else{
-  const w=rightWolf(o),bold=o.hp<=bossMaxHP*.7,set=(bold?boldPhrases:wolfPhrases)[w.coat]
-  if(bold&&!w.bold){w.bold=true;w.deck=[]}
-  if(!w.deck.length)w.deck=w.met?shuffled(Object.keys(set),o.phrase):Object.keys(set)
-  w.met=true;o.turns++
+  const w=rightWolf(o),bold=o.hp<=bossMaxHP*.5,set=(bold?boldPhrases:wolfPhrases)[w.coat]
+  if(!w.deck.length)w.deck=Object.keys(set)
+  o.turns++
   o.phrase=w.deck.shift();moves=set[o.phrase]
  }
  let at=lead+wolfMoves[moves[0][0]].lead-.12
@@ -4146,7 +4111,7 @@ function scheduleWolves(o){
  })
  slamBeats=[];slamTime=Infinity
  comboTimes=o.attacks.filter(a=>a.bite).map(a=>a.at)
- openingStart=at+.1;openingLength=o.phrase==='cross'?.12:.66
+ openingStart=at+.1;openingLength=o.phrase==='cross'?.12:.8
  cycleTime=openingStart+openingLength+wolfReset
 }
 function shuffled(list,last){
@@ -4245,15 +4210,6 @@ function updateWolves(o,dt){
  }
  for(const s of snowPuffs){s.x+=s.vx*dt;s.y+=s.vy*dt;if(!s.light)s.vy+=230*dt;s.life-=dt}
  snowPuffs=snowPuffs.filter(s=>s.life>0&&s.y<floor+2)
-}
-function wolvesHint(o){
- if(o.howling)return 'The last wolf is enraged'
- if(o.felled)return 'Staggered  ·  Strike now'
- const next=o.attacks.find(a=>o.clock<a.at)
- if(next?.kind==='cross')return 'They are trading places  ·  Jump'
- if(next?.red)return next.kind==='pass'?'Jump as it charges past':'Behind you  ·  Jump'
- if(!next)return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike while it is close'
- return next.kind==='maul'?'Parry the big leap':'Parry the snap of its jaws'
 }
 function packHud(){
  enemy.wolves.forEach((w,i)=>{
@@ -4706,14 +4662,6 @@ function updateDjinn(o,dt){
  stormBits=stormBits.filter(s=>s.life>0)
  if(!o.hp&&deathAge>.12&&deathAge<1.1&&Math.random()<dt*70)stormBit(o.x-34+Math.random()*60,floor-20-Math.random()*66,-10+Math.random()*24,-26-Math.random()*26,Math.random()<.5?'#56699c':'#ccdcf4',true)
  if(o.raged&&o.hp&&!reduced.matches&&Math.random()<dt*9){const x=o.x-24+Math.random()*46;stormBit(x,floor-34-Math.random()*40,(Math.random()-.5)*60,-20,Math.random()<.5?'#ffffff':'#b48cff')}
-}
-function djinnHint(o){
- const a=o.act;if(!a)return ''
- if(a.kind==='enrage')return 'Enraged  ·  The rallies get faster'
- if(a.kind==='fallen')return player.charges?`Staggered  ·  Sword ×${player.charges}`:'Staggered  ·  Strike now'
- if(a.kind==='quake')return djinnFist(o)?'His fist is stuck  ·  Strike it':'Jump the slam'
- if(a.kind==='skims')return 'Jump the red spark'
- return a.twin?'Two at once  ·  Parry each in turn':o.orbs.some(b=>b.state==='out')?'Perfect parries wear him down':'Parry it back at him'
 }
 
 function djinnPose(o){
@@ -5181,7 +5129,7 @@ function openingAt(t){
  return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
-const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3,beatCue=.46
+const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
 let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
@@ -5294,6 +5242,17 @@ function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3,4,5,6,7].includes(requestedLevel)?requestedLevel:1
 const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn']
+// Set to true to show the parry tip and the line of lore under READY?
+const introLines=false
+const bossLore=[
+ 'He ate the gatekeeper, then took his job',
+ 'Her last target never turned around',
+ 'He died centuries ago and kept studying',
+ 'He guards a king nobody remembers',
+ 'Even death could not end his last duel',
+ 'They have never hunted alone',
+ 'He broke his chains and kept the storm'
+]
 const lastLevel=bossNames.length
 let level=initialLevel,startX,bossMaxHP
 const entryX=-26,walkSpeed=58,sprintSpeed=270
@@ -5316,7 +5275,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  if(level===7)Object.assign(enemy,{x:djinnHome,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,hitAt:[0,0]})
- if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],met:false,struck:9}))})
+ if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -5774,8 +5733,6 @@ function draw(){
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
  ui('block').classList.toggle('cooling',player.guardCool>0&&!finished())
  const u=player,t=enemy.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
- const opening=openingAt(t)
- const beat=comboTimes.findIndex(b=>t>=b-beatCue&&t<b)
  c.clearRect(0,0,worldWidth,viewHeight)
  c.save()
  // Use the stronger impulse so a missed dodge cannot double the shake.
@@ -5865,15 +5822,18 @@ function draw(){
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
- let hint='Hold to block  ·  Jump on red outline'
+ let hint=''
  if(state==='ready'&&player.rushing)hint=''
  else if(state==='ready'){
-  // Quiet band behind the instructions.
-  c.globalAlpha=.72;box(0,viewHeight*.29-16,worldWidth,48,'#090c1b')
-  c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
-  label('READY?',viewHeight*.29,ivory,15)
-  label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===7?'Parry his lightning back at him':level===6?'Parry the front wolf, jump the one behind':level===5?'Parry the rhythm, slash between beats':level===4?'Parry, then break him open':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  // Quiet band behind the text, closed up around READY? when it stands alone.
+  const top=viewHeight*.29-(introLines?17:9),tall=introLines?49:34,middle=top+tall/2
+  c.globalAlpha=.72;box(0,top,worldWidth,tall,'#090c1b')
+  c.globalAlpha=1;for(const y of [top,top+tall])box(0,y,worldWidth,1,'#6a5a56')
+  if(introLines){
+   label('READY?',viewHeight*.29,ivory,15)
+   label('Block at the perfect time to parry',viewHeight*.29+15,sky,9)
+   label(bossLore[level-1],viewHeight*.29+26,'#ff9291',9)
+  }else label('READY?',middle+5,ivory,18)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
@@ -5885,29 +5845,9 @@ function draw(){
   label('PAUSED',viewHeight*.5,ivory,17)
   hint='Tap any button to resume'
  }else{
-  if(level===7)hint=djinnHint(enemy)
-  else if(level===6)hint=wolvesHint(enemy)
-  else if(level===5)hint=duelistHint(enemy)
-  else if(level===4)hint=golemHint(enemy)
-  else if(level===3)hint=mageHint(enemy)
-  else if(level===2)hint=assassinHint()
-  else if(red){
-   hint=enemy.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
-  }else if(enemy.doubleSlam&&t>=slamTime&&slamIndex(enemy)===0){
-   hint='One more slam coming'
-  }else if(beat>=0){
-   hint='Block just before impact to parry'
-  }else if(opening){
-   hint=u.charges?`Sword ×${u.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
-  }else if(t>comboTimes[1]&&t<comboTimes[2]){
-   hint='Block the overhead smash'
-  }else{
-   hint='Guard up  ·  Wait for an opening'
-  }
   // The duelist's blade flashes where this text would go, so it moves over the knight.
   if(messageTime>0)label(message,viewHeight*.78-(level===5||level===7?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5||level===7?34:72)
  }
- if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint

@@ -129,19 +129,6 @@ function mageContact(u,o){
  breakCrystal(o)
  return true
 }
-function mageHint(o){
- const s=currentAttack(o)
- if(!o.crystals&&openingAt(o.clock))return 'Staggered  ·  Attack now'
- if(!s)return o.crystals?'Break the crystals to bring him down':'He is falling  ·  Get ready'
- const strike=o.attacks.find(a=>!a.height&&a.at>o.clock),gap=strike?strike.at-o.clock:9
- if(s===strike||(strike&&gap<.3))return player.floor?'Scythe strike  ·  Block on the glint':(o.crystals?'Parry in mid-air to break a crystal':'Block the scythe in mid-air')
- if(strike&&strike.at-s.at<.45)return 'Jump, then block the scythe in the air'
- if(!o.crystals)return 'Crystals broken  ·  Dodge this spell'
- if(aerialReach(player,o))return 'Air strike  ·  Break a crystal'
- if(s.kind==='spikes'&&castingSpells(o).some(n=>n.kind==='wave'))return 'Spikes and wave  ·  One jump clears both'
- if(s.kind==='collapse')return 'Grave Collapse  ·  Jump on red'
- return s.name+'  ·  Jump and slash'
-}
 function drawCrystals(o){
  const lit=aerialReach(player,o)
  for(let i=0;i<o.crystals;i++){
