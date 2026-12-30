@@ -93,12 +93,6 @@ function advanceAssassin(dt){
   if(crossed(beat)&&player.y>floor-16)incoming(behind?40:10,behind)
  }
 }
-function assassinHint(){
- if(openingAt(enemy.clock))return player.charges?'Sword ×'+player.charges+'  ·  +10 damage per hit':'Guard down  ·  Strike now'
- if(enemy.attack==='ambush'&&enemy.clock>=ambushStrike)return 'Wait for her return'
- if(enemy.attack==='ambush')return enemy.clock<ambushStrike+dashOut[1]?'She’s moving behind you':'Jump the backstab'
- return enemy.attack==='volley'?'Knife volley  ·  Block or parry':'Twin daggers  ·  Block or parry'
-}
 
 const elfColors={X:ink,V:'#34224f',P:'#644197',L:'#a573dd',H:'#d7b7ff',
  T:'#39c8b3',A:'#adffdf',S:'#ad646f',F:'#ffc294',B:'#5b6997',W:ivory,Y:gold}

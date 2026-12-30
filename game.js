@@ -40,7 +40,7 @@ function openingAt(t){
  return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
-const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3,beatCue=.46
+const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
 let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
@@ -626,8 +626,6 @@ function draw(){
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
  ui('block').classList.toggle('cooling',player.guardCool>0&&!finished())
  const u=player,t=enemy.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
- const opening=openingAt(t)
- const beat=comboTimes.findIndex(b=>t>=b-beatCue&&t<b)
  c.clearRect(0,0,worldWidth,viewHeight)
  c.save()
  // Use the stronger impulse so a missed dodge cannot double the shake.
@@ -713,7 +711,7 @@ function draw(){
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
- let hint='Hold to block  ·  Jump on red outline'
+ let hint=''
  if(state==='ready'&&player.rushing)hint=''
  else if(state==='ready'){
   // Quiet band behind the instructions.
@@ -733,31 +731,13 @@ function draw(){
   label('PAUSED',viewHeight*.5,ivory,17)
   hint='Tap any button to resume'
  }else{
-  if(level===6)hint=wolvesHint(enemy)
-  else if(level===5)hint=duelistHint(enemy)
-  else if(level===4)hint=golemHint(enemy)
-  else if(level===3)hint=mageHint(enemy)
-  else if(level===2)hint=assassinHint()
-  else if(red){
-   hint=enemy.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
-  }else if(enemy.doubleSlam&&t>=slamTime&&slamIndex(enemy)===0){
-   hint='One more slam coming'
-  }else if(beat>=0){
-   hint='Block just before impact to parry'
-  }else if(opening){
-   hint=u.charges?`Sword ×${u.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
-  }else if(t>comboTimes[1]&&t<comboTimes[2]){
-   hint='Block the overhead smash'
-  }else{
-   hint='Guard up  ·  Wait for an opening'
-  }
   // The duelist's blade flashes where this text would go, so it moves over the knight.
   if(messageTime>0)label(message,viewHeight*.78-(level===5?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5?34:72)
  }
- if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
+ showLane()
  present()
 }
 reset(true)

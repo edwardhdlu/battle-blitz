@@ -180,17 +180,6 @@ function meltGolem(o){
  for(let i=0;i<20;i++)golemChips.push(chip(o.x-30+i*3,floor-60+i%5*8,emberRamp[3+i%4]))
  noise(180,1500,.6,.26)
 }
-function golemHint(o){
- if(o.roar)return 'Enraged  ·  Nothing can hurt him yet'
- if(openingAt(o.clock)){
-  if(!golemArmoured(o))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Split open  ·  Strike now'
-  return player.charges?`Sword ×${player.charges}  ·  Break the crack wider`:'Too hard  ·  Parry to charge your sword'
- }
- const next=o.attacks.find(a=>o.clock<a.at)
- if(!next)return 'Guard up  ·  Wait for an opening'
- if(next.red)return 'Jump the stomp'
- return next.kind==='boulder'?'Boulder  ·  Parry to charge your sword':'Stone fists  ·  Parry to charge your sword'
-}
 
 // Field stones, each painted once: flat facets inside an outline and,
 // separately, the fissures that glow once he starts to melt.

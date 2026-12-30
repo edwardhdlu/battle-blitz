@@ -31,7 +31,6 @@ const loneWolf={
  snaps:[['snap',0],['snap',snapGap]],
  circle:[['pass',0],['pass',1],['snap',landGap],['snap',snapGap]]
 }
-const loneHints={return:'Jump, then two bites',maul:'One big leap',hunt:'Jump twice, then the big leap',snaps:'Two bites',circle:'Jump twice, then two bites'}
 const howlTime=1.35,entrance=.85
 function otherSide(o,w){return o.wolves[1-w.coat]}
 function rightWolf(o){return o.wolves.find(w=>w.hp>0&&w.side===1)}
@@ -161,16 +160,6 @@ function updateWolves(o,dt){
  }
  for(const s of snowPuffs){s.x+=s.vx*dt;s.y+=s.vy*dt;if(!s.light)s.vy+=230*dt;s.life-=dt}
  snowPuffs=snowPuffs.filter(s=>s.life>0&&s.y<floor+2)
-}
-function wolvesHint(o){
- if(o.howling)return 'The last wolf is enraged'
- if(o.felled)return 'Staggered  ·  Strike now'
- const next=o.attacks.find(a=>o.clock<a.at)
- if(next&&aloneWolf(o)&&loneHints[o.phrase])return loneHints[o.phrase]
- if(next?.kind==='cross')return 'They are trading places  ·  Jump'
- if(next?.red)return next.kind==='pass'?'Jump as it charges past':'Behind you  ·  Jump'
- if(!next)return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike while it is close'
- return next.kind==='maul'?'Parry the big leap':'Parry the snap of its jaws'
 }
 function packHud(){
  enemy.wolves.forEach((w,i)=>{

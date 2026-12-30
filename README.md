@@ -10,6 +10,8 @@ Tap Attack to begin. The knight starts with 100 HP and the ogre with 500 HP. The
 
 Win and the letters of YOU WIN land on a short fanfare while the knight walks off to the next boss. Tap to make him sprint there. Lose and YOU DIED fades in over a slow lament. Beating the last boss adds a note that more are on the way. Both screens and their tunes are in endings.js. With reduced motion the text fades in and the knight stays put.
 
+During a fight a timing bar runs above the buttons. Each coming blow slides toward the box on the left. Tap Block while a blue shield is in the box for a perfect parry, or Jump for a red arrow. Gold marks the gap to strike in.
+
 ## Level 1 · Ogre Brute
 
 The ogre throws a left jab, a right jab 0.6 seconds later, then a one-handed overhead smash after another second. The jabs deal 10 damage each and the overhead smash deals 20 and can be blocked or parried. Hold through the combo or time separate parries. Jump the red slam to avoid 20 damage.
@@ -30,7 +32,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, timing.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 

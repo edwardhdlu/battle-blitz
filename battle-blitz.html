@@ -22,7 +22,7 @@ section,nav{margin:0 4cqw}
 #stamina .on::before{content:"";display:block;width:var(--fill);height:100%;background:linear-gradient(#ffe89a 24%,#f19737 24% 74%,#b3602c 74%)}
 #stats{display:grid;grid-template-columns:1fr 1fr;gap:6cqw}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;border-bottom:2px solid #353951}
-#hint{flex:0 0 1.1em;min-height:1.1em;text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}
+#call{flex:0 0 7cqw;display:grid;align-items:center}#hint{text-align:center;font-size:4.7cqw;color:#ddd9ed;margin:0;line-height:1.1}#timing{height:7cqw;border:0;box-shadow:0 0 0 max(2px,.5cqw) #080b15}
 nav{gap:2.5cqw}
 button{--p:max(2px,.55cqw);font:5.7cqw Jersey;flex:1;display:grid;place-items:center;gap:1.2cqw;padding:2.5cqw 0;margin:var(--p);cursor:pointer;color:#fff7de;background:var(--bg);border:0;box-shadow:0 calc(-1*var(--p)) 0 var(--rim),0 var(--p) 0 var(--rim),calc(-1*var(--p)) 0 0 var(--rim),var(--p) 0 0 var(--rim),0 calc(4*var(--p)) 0 #080915,inset 0 var(--p) 0 #ffffff26,inset 0 calc(-2*var(--p)) 0 #0004;text-shadow:0 .5cqw #0006;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:active,button.down{transform:translateY(1cqw);filter:brightness(1.4)}
@@ -39,7 +39,7 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
-<p id="hint" aria-live="polite">Tap Attack to begin</p>
+<section id="call"><p id="hint" aria-live="polite">Tap Attack to begin</p><canvas id="timing" width="576" height="44" aria-hidden="true" hidden></canvas></section>
 <nav>
 <button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span>ATTACK <kbd>J</kbd></span></button>
 <button id="block" data-key="k"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><span>BLOCK <kbd>K</kbd></span></button>
@@ -1269,12 +1269,6 @@ function advanceAssassin(dt){
   if(crossed(beat)&&player.y>floor-16)incoming(behind?40:10,behind)
  }
 }
-function assassinHint(){
- if(openingAt(enemy.clock))return player.charges?'Sword ×'+player.charges+'  ·  +10 damage per hit':'Guard down  ·  Strike now'
- if(enemy.attack==='ambush'&&enemy.clock>=ambushStrike)return 'Wait for her return'
- if(enemy.attack==='ambush')return enemy.clock<ambushStrike+dashOut[1]?'She’s moving behind you':'Jump the backstab'
- return enemy.attack==='volley'?'Knife volley  ·  Block or parry':'Twin daggers  ·  Block or parry'
-}
 
 const elfColors={X:ink,V:'#34224f',P:'#644197',L:'#a573dd',H:'#d7b7ff',
  T:'#39c8b3',A:'#adffdf',S:'#ad646f',F:'#ffc294',B:'#5b6997',W:ivory,Y:gold}
@@ -1871,19 +1865,6 @@ function mageContact(u,o){
  if(!aerialReach(u,o))return false
  breakCrystal(o)
  return true
-}
-function mageHint(o){
- const s=currentAttack(o)
- if(!o.crystals&&openingAt(o.clock))return 'Staggered  ·  Attack now'
- if(!s)return o.crystals?'Break the crystals to bring him down':'He is falling  ·  Get ready'
- const strike=o.attacks.find(a=>!a.height&&a.at>o.clock),gap=strike?strike.at-o.clock:9
- if(s===strike||(strike&&gap<.3))return player.floor?'Scythe strike  ·  Block on the glint':(o.crystals?'Parry in mid-air to break a crystal':'Block the scythe in mid-air')
- if(strike&&strike.at-s.at<.45)return 'Jump, then block the scythe in the air'
- if(!o.crystals)return 'Crystals broken  ·  Dodge this spell'
- if(aerialReach(player,o))return 'Air strike  ·  Break a crystal'
- if(s.kind==='spikes'&&castingSpells(o).some(n=>n.kind==='wave'))return 'Spikes and wave  ·  One jump clears both'
- if(s.kind==='collapse')return 'Grave Collapse  ·  Jump on red'
- return s.name+'  ·  Jump and slash'
 }
 function drawCrystals(o){
  const lit=aerialReach(player,o)
@@ -2527,17 +2508,6 @@ function meltGolem(o){
  o.deck=[]
  for(let i=0;i<20;i++)golemChips.push(chip(o.x-30+i*3,floor-60+i%5*8,emberRamp[3+i%4]))
  noise(180,1500,.6,.26)
-}
-function golemHint(o){
- if(o.roar)return 'Enraged  ·  Nothing can hurt him yet'
- if(openingAt(o.clock)){
-  if(!golemArmoured(o))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Split open  ·  Strike now'
-  return player.charges?`Sword ×${player.charges}  ·  Break the crack wider`:'Too hard  ·  Parry to charge your sword'
- }
- const next=o.attacks.find(a=>o.clock<a.at)
- if(!next)return 'Guard up  ·  Wait for an opening'
- if(next.red)return 'Jump the stomp'
- return next.kind==='boulder'?'Boulder  ·  Parry to charge your sword':'Stone fists  ·  Parry to charge your sword'
 }
 
 // Field stones, each painted once: flat facets inside an outline and,
@@ -3367,15 +3337,6 @@ function updateDuelistEffects(o,dt){
  for(const s of ghostShards){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=190*dt;s.life-=dt}
  ghostShards=ghostShards.filter(s=>s.life>0)
 }
-function duelistHint(o){
- if(o.summoning)return 'Enraged  ·  Nothing can hurt him yet'
- if(offBalance(o))return 'Staggered  ·  Strike now'
- if(openingAt(o.clock))return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike now'
- const next=o.attacks.find(a=>o.clock<a.at)
- if(next?.red)return 'Jump the low sweep'
- return {march:'Even beats  ·  Parry, slash, parry, slash',gallop:[['front',.85],['rear',.32],['front',.64],['rear',.32],['front',.64],['rear',.32]],
-  echo:'His blades repeat the pair',cascade:'Faster and faster, then a pause'}[o.attack]||'Follow the beat'
-}
 
 // Joints are offsets from his feet. He always faces left. Blade angles are in
 // degrees: 0 points at the knight and 90 straight up.
@@ -4120,7 +4081,6 @@ const loneWolf={
  snaps:[['snap',0],['snap',snapGap]],
  circle:[['pass',0],['pass',1],['snap',landGap],['snap',snapGap]]
 }
-const loneHints={return:'Jump, then two bites',maul:'One big leap',hunt:'Jump twice, then the big leap',snaps:'Two bites',circle:'Jump twice, then two bites'}
 const howlTime=1.35,entrance=.85
 function otherSide(o,w){return o.wolves[1-w.coat]}
 function rightWolf(o){return o.wolves.find(w=>w.hp>0&&w.side===1)}
@@ -4250,16 +4210,6 @@ function updateWolves(o,dt){
  }
  for(const s of snowPuffs){s.x+=s.vx*dt;s.y+=s.vy*dt;if(!s.light)s.vy+=230*dt;s.life-=dt}
  snowPuffs=snowPuffs.filter(s=>s.life>0&&s.y<floor+2)
-}
-function wolvesHint(o){
- if(o.howling)return 'The last wolf is enraged'
- if(o.felled)return 'Staggered  ·  Strike now'
- const next=o.attacks.find(a=>o.clock<a.at)
- if(next&&aloneWolf(o)&&loneHints[o.phrase])return loneHints[o.phrase]
- if(next?.kind==='cross')return 'They are trading places  ·  Jump'
- if(next?.red)return next.kind==='pass'?'Jump as it charges past':'Behind you  ·  Jump'
- if(!next)return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike while it is close'
- return next.kind==='maul'?'Parry the big leap':'Parry the snap of its jaws'
 }
 function packHud(){
  enemy.wolves.forEach((w,i)=>{
@@ -4716,6 +4666,51 @@ function drawEnding(){
   drawDeath()
  }
 }
+</script><script>// The timing bar. Each coming blow slides left and has to be answered while its
+// marker is inside the box: a shield to parry, an arrow to jump. Gold is the gap
+// to strike in.
+const lane=document.getElementById('timing'),laneContext=lane.getContext('2d')
+const laneWidth=144,laneHeight=11,laneBox=12,laneSpeed=88
+// A jump needs a head start to be clear of the ground when the blow lands.
+const jumpLead=.13
+function coming(o){
+ const speed=bossSpeed(),until=at=>(at-o.clock)/speed
+ if(level>=3)return o.attacks.map(a=>[until(a.at),!!(a.red||a.height>0)])
+ const jump=level===2&&o.attack==='ambush'
+ return [...comboTimes.map(at=>[until(at),jump]),...slamBeats.map(at=>[until(at),true])]
+}
+function drawLane(){
+ const g=laneContext,rect=(x,y,w,h,colour)=>{g.fillStyle=colour;g.fillRect(x,y,w,h)},at=s=>laneBox+s*laneSpeed
+ const snap=v=>Math.round(v*4)/4,boxWidth=perfectWindow*laneSpeed
+ g.setTransform(4,0,0,4,0,0);g.clearRect(0,0,laneWidth,laneHeight)
+ rect(0,0,laneWidth,laneHeight,'#23253b');rect(0,laneHeight-3,laneWidth,3,'#1c1e32')
+ for(let x=laneBox+boxWidth+8;x<laneWidth;x+=12)rect(snap(x),5,2,1,'#3a3c58')
+ const speed=bossSpeed(),from=(openingStart-enemy.clock)/speed,to=from+openingLength/speed
+ if(Number.isFinite(from)&&openingLength>.2&&to>0){
+  const a=Math.max(0,at(from)),b=Math.min(laneWidth,at(to))
+  if(b>a){g.globalAlpha=.8;rect(snap(a),3,snap(b-a),5,'#b3602c');rect(snap(a),3,snap(b-a),2,'#f19737');g.globalAlpha=1}
+ }
+ const marks=coming(enemy).map(([s,jump])=>[jump?s-jumpLead:s,jump]).filter(([s])=>s>-.12&&at(s)<laneWidth+5)
+ const live=marks.find(([s])=>s>=0&&s<=perfectWindow)
+ const rim=live?(live[1]?'#ff8d9a':'#bff8ff'):'#8d90b4'
+ if(live){g.globalAlpha=.45;rect(laneBox,1,boxWidth,laneHeight-2,live[1]?'#e0445a':'#4eb6bd');g.globalAlpha=1}
+ else rect(laneBox,1,boxWidth,laneHeight-2,'#34365a')
+ for(const [x,y,w,h] of [[laneBox-1,0,boxWidth+2,1],[laneBox-1,laneHeight-1,boxWidth+2,1],[laneBox-1,0,1,laneHeight],[laneBox+boxWidth,0,1,laneHeight]])rect(snap(x),y,snap(w),h,rim)
+ for(const [s,jump] of marks.reverse()){
+  const x=snap(at(s))
+  g.globalAlpha=s<0?1+s/.12:Math.min(1,(laneWidth+5-at(s))/10)
+  const shape=jump?[1,3,5,7,7,3,3]:[7,7,7,7,5,3,1]
+  shape.forEach((w,j)=>{rect(x-w/2-1,2+j,w+2,1,'#0b0d1b')});rect(x-shape[0]/2,1,shape[0],1,'#0b0d1b');rect(x-shape[6]/2,9,shape[6],1,'#0b0d1b')
+  shape.forEach((w,j)=>rect(x-w/2,2+j,w,1,jump?(j<2?'#ffb0a8':j<5?'#ff5a6a':'#c02f4a'):(j<2?'#d8fcff':j<5?'#6fe0f2':'#3a9ab8')))
+ }
+ g.globalAlpha=1
+}
+// It takes the place of the text while the fight is on.
+function showLane(){
+ const on=state==='play'&&!finished()
+ if(lane.hidden===on){lane.hidden=!on;ui('hint').hidden=on}
+ if(on)drawLane()
+}
 </script><script>const playerMaxHP=100,tick=10,maxStamina=30,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
@@ -4758,7 +4753,7 @@ function openingAt(t){
  return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
-const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3,beatCue=.46
+const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
 let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
@@ -5344,8 +5339,6 @@ function draw(){
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
  ui('block').classList.toggle('cooling',player.guardCool>0&&!finished())
  const u=player,t=enemy.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
- const opening=openingAt(t)
- const beat=comboTimes.findIndex(b=>t>=b-beatCue&&t<b)
  c.clearRect(0,0,worldWidth,viewHeight)
  c.save()
  // Use the stronger impulse so a missed dodge cannot double the shake.
@@ -5431,7 +5424,7 @@ function draw(){
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
- let hint='Hold to block  ·  Jump on red outline'
+ let hint=''
  if(state==='ready'&&player.rushing)hint=''
  else if(state==='ready'){
   // Quiet band behind the instructions.
@@ -5451,31 +5444,13 @@ function draw(){
   label('PAUSED',viewHeight*.5,ivory,17)
   hint='Tap any button to resume'
  }else{
-  if(level===6)hint=wolvesHint(enemy)
-  else if(level===5)hint=duelistHint(enemy)
-  else if(level===4)hint=golemHint(enemy)
-  else if(level===3)hint=mageHint(enemy)
-  else if(level===2)hint=assassinHint()
-  else if(red){
-   hint=enemy.doubleSlam?'Two slams  ·  Jump each hit':'Jump over the slam'
-  }else if(enemy.doubleSlam&&t>=slamTime&&slamIndex(enemy)===0){
-   hint='One more slam coming'
-  }else if(beat>=0){
-   hint='Block just before impact to parry'
-  }else if(opening){
-   hint=u.charges?`Sword ×${u.charges}  ·  +10 damage per hit`:'Guard down  ·  Strike now'
-  }else if(t>comboTimes[1]&&t<comboTimes[2]){
-   hint='Block the overhead smash'
-  }else{
-   hint='Guard up  ·  Wait for an opening'
-  }
   // The duelist's blade flashes where this text would go, so it moves over the knight.
   if(messageTime>0)label(message,viewHeight*.78-(level===5?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5?34:72)
  }
- if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
+ showLane()
  present()
 }
 reset(true)
