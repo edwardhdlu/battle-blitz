@@ -11,9 +11,11 @@ const quakeWind=.85,quakeGap=.95,fistStuck=1.05,skimWind=.55,skimTime=.5,skimGap
 const handHold=[-44,-73],handBack=[-35,-100],handMeet=[-55,-52]
 // The same order every time. The second is for his rage.
 const djinnTurns=[['rally','quake','rally','skims'],['twin','quake','twin','skims']]
-function rallyForward(n){return Math.max(.32,.66*.86**n)}
-// Two balls at once keep one steady beat: each takes two beats to go out and back.
-const twinBeat=.5,twinIn=.6
+// Medium, fast, slower, and then the lob. Always in that order, so it can be learned.
+const rallyTimes=[.62,.4,.56]
+function rallyForward(n){return rallyTimes[Math.min(n,rallyTimes.length-1)]}
+// Two balls at once gallop: one-two, one-two. Each takes two beats to go out and back.
+const twinBeat=.5,twinIn=.6,twinGap=.36
 function rallyBack(n){return Math.max(.24,.36*.88**n)}
 function startDjinn(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
@@ -45,7 +47,7 @@ function advanceDjinn(o,dt){
  const crossed=t=>prev<t&&a.t>=t
  if(a.kind==='rally'){
   if(a.thrown<a.throws){
-   const at=a.charge+a.thrown*twinBeat
+   const at=a.charge+a.thrown*twinGap
    if(!a.thrown&&crossed(.02))beep(90,360,a.charge*.9,.1,'sawtooth')
    if(crossed(at-.24))noise(5200,2600,.18,.2)
    if(crossed(at)){
@@ -202,7 +204,7 @@ function djinnPose(o){
  if(a.kind==='rally'){
   p.front='limp'
   let next=9
-  if(a.thrown<a.throws){next=a.charge+a.thrown*twinBeat-a.t;p.front='hold'}
+  if(a.thrown<a.throws){next=a.charge+a.thrown*twinGap-a.t;p.front='hold'}
   const due=o.orbs.filter(b=>b.state==='out').map(b=>b.T-b.t)
   next=Math.min(next,...due)
   if(next<.24){p.front='back';p.dx+=4*easeStep(-next,-.24,-.1)}
@@ -370,14 +372,14 @@ function drawDjinnFront(o){
  const p=djinnPose(o),a=o.act,jitter=reduced.matches?0:Math.floor(time*18),X=o.x+p.dx,Y=floor+p.dy,tint=o.raged?'#38c8ff':'#5fc8ff'
  if(o.hp&&a){
   if(a.kind==='rally'&&a.thrown<a.throws){
-   const left=a.charge+a.thrown*twinBeat-a.t,grow=a.thrown?Math.min(1,1.2-left/.65):easeStep(a.t,.05,a.charge*.75),swing=easeStep(-left,-.08,0),[hx,hy]=(p.front==='back'?handBack:handHold).map((v,i)=>(v+(handMeet[i]-v)*swing)*djinnSize)
+   const left=a.charge+a.thrown*twinGap-a.t,grow=a.thrown?Math.min(1,1.2-left/.65):easeStep(a.t,.05,a.charge*.75),swing=easeStep(-left,-.08,0),[hx,hy]=(p.front==='back'?handBack:handHold).map((v,i)=>(v+(handMeet[i]-v)*swing)*djinnSize)
    if(left>0&&!(p.front==='throw')&&grow>.05){
     drawOrb(X+hx,Y+hy,1+4.5*grow,0)
     if(grow<.9&&!reduced.matches)for(let i=0;i<5;i++){const t=i*1.26+a.t*5,d=22*(1-(a.t*2.2+i*.2)%1);box(X+hx+Math.cos(t)*d,Y+hy+Math.sin(t)*d,1,1,'#bff4ff')}
    }
   }
   // The tell: lightning leaps between his horns just before he lets go.
-  const next=a.kind==='rally'?Math.min(a.thrown<a.throws?a.charge+a.thrown*twinBeat-a.t:9,...o.orbs.filter(b=>b.state==='out'&&b.n<=b.returns).map(b=>b.T-b.t)):9
+  const next=a.kind==='rally'?Math.min(a.thrown<a.throws?a.charge+a.thrown*twinGap-a.t:9,...o.orbs.filter(b=>b.state==='out'&&b.n<=b.returns).map(b=>b.T-b.t)):9
   if(next<.34||(a.kind==='enrage'&&a.t>.4))zigzag(X-14*djinnSize,Y-101*djinnSize,X+12*djinnSize,Y-101*djinnSize,3.4,jitter,'#ffffff',tint)
   if(a.kind==='skims')for(let i=0;i<a.count;i++){const s=a.t-skimWind-i*skimGap;if(s>-.42&&s<0)drawOrb(X-50*djinnSize,Y-24*djinnSize+12*easeStep(s,-.2,0),5*easeStep(s,-.42,-.1)+1,0,true)}
  }
