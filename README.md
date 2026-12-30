@@ -30,7 +30,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, djinn.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 
@@ -73,3 +73,13 @@ Beat the Spectral Duelist or open http://localhost:8010/?level=6. A pale wolf an
 - After every two phrases they charge past each other and trade places. One jump clears both.
 
 The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase, and jump the heel snap if one follows, to stagger the wolf in front for 1.25 to 1.85 seconds. At 420 HP between them they start to combine their attacks. When one falls the other howls and is enraged. It learns its partner's bites and charges back and forth past the knight.
+
+## Level 7 · Storm Djinn
+
+Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and floats out of reach.
+
+- Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it, faster each time. After one to three returns (two to four once enraged) he misses. The ball hits him for 20 damage plus 10 for each perfect parry, and he falls within reach for 1.7 to 2.3 seconds. A plain block pops the ball back but does not count toward the rally. Now and then he floats one back slowly.
+- Slam: jump the red outline to avoid 20 damage. His fist then sticks in the stones for about a second and can be cut.
+- Sparks: jump two red sparks that skim along the ground for 20 damage each.
+
+Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him and he is enraged. Rallies get faster and longer, slams come in pairs, and he sometimes keeps two balls in play at once.

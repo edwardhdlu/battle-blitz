@@ -3,6 +3,7 @@ const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){
+ if(level===7)return startDjinn(enemy)
  if(level===6)return scheduleWolves(enemy)
  if(level===5)return scheduleDuelist(enemy)
  if(level===4)return scheduleGolem(enemy)
@@ -104,6 +105,7 @@ function ringSteel(release=false){
 function updateEffects(dt){
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
+ if(level===7)updateDjinn(enemy,dt)
  if(level===6)updateWolves(enemy,dt)
  if(level===5)updateDuelistEffects(enemy,dt)
  if(level===4)updateGolemEffects(enemy,dt)
@@ -150,22 +152,22 @@ function guardingNow(u){
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
-const initialLevel=[2,3,4,5,6].includes(requestedLevel)?requestedLevel:1
-const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves']
+const initialLevel=[2,3,4,5,6,7].includes(requestedLevel)?requestedLevel:1
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn']
 const lastLevel=bossNames.length
 let level=initialLevel,startX,bossMaxHP
 const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
- startX=level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
- bossMaxHP=[500,350,400,600,550,2*wolfHP][level-1]
+ startX=level===7?30:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP][level-1]
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  leaving=false;stopTune()
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[]
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[]
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
@@ -173,6 +175,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===7)Object.assign(enemy,{x:djinnHome,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,hitAt:[0,0]})
  if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],met:false,struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
@@ -267,7 +270,9 @@ function hitEffects(x,y,dir,value,contactX,contactY){
 function strike(u){
  u.hit=true
  if(warded(enemy))return turnAside(enemy)
- if(level===6){
+ if(level===7){
+  if(!djinnContact(u,enemy)){u.hit=false;return}
+ }else if(level===6){
   // Keep looking for the rest of the cut, in case it leaps onto the blade.
   if(!wolfInReach(u,enemy)){u.hit=false;return}
  }else if(level===3){
@@ -292,7 +297,8 @@ function strike(u){
  if(level===4&&!enemy.hp)dropBoulder(enemy)
  const melting=level===4&&enemy.hp&&enemy.hp<=meltHP&&!enemy.molten
  if(melting)meltGolem(enemy)
- const roused=level===5?enemy.hp&&rouseDuelist(enemy):level===6&&bereave(enemy)
+ const roused=level===5?enemy.hp&&rouseDuelist(enemy):level===6?bereave(enemy):level===7&&enemy.hp&&rouseDjinn(enemy)
+ if(level===7)enemy.jolt=0
  const stage=armorStage(enemy.hp)
  if(level===1&&stage>previousStage&&stage>=2){
   const side=stage===2?-1:1
@@ -315,7 +321,7 @@ function strike(u){
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  if(level===5)hurtDuelist(enemy,power)
  if(roused)note('ENRAGED',1.1)
- hitEffects(enemy.x,floor-(level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level===6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
+ hitEffects(level===7?enemy.hitAt[0]:enemy.x,floor-(level===7?enemy.hitAt[1]:level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level>=6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
  const u=player
@@ -453,7 +459,8 @@ function step(dt){
    u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
- if(level===6)advanceWolves(enemy,dt)
+ if(level===7)advanceDjinn(enemy,dt)
+ else if(level===6)advanceWolves(enemy,dt)
  else if(level===5)advanceDuelist(enemy,dt)
  else if(level===4)advanceGolem(enemy,dt)
  else if(level===3)advanceMage(enemy,dt)
@@ -463,6 +470,7 @@ function step(dt){
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
 }
 function redAttack(){
+ if(level===7)return djinnDanger(enemy)
  if(level===6)return wolvesDanger(enemy)
  if(level===5)return duelistDanger(enemy)
  if(level===4)return golemDanger(enemy)
@@ -657,7 +665,8 @@ function draw(){
  }
  c.restore()
  captureHero(!!spriteFlash);spriteFlash=null
- if(level===6)drawWolves(enemy,f)
+ if(level===7)drawDjinn(enemy)
+ else if(level===6)drawWolves(enemy,f)
  else if(level===5)drawDuelist(enemy)
  else if(level===4)drawGolem(enemy)
  else if(level===3)drawMage(enemy)
@@ -674,7 +683,8 @@ function draw(){
  c.globalCompositeOperation='destination-over'
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
- if(level===6)drawWolfShadows(enemy)
+ if(level===7){if(enemy.hp||deathAge<.8)groundShadow(enemy.x+djinnPose(enemy).dx,24*(enemy.hp?1:1-deathAge/.8))}
+ else if(level===6)drawWolfShadows(enemy)
  else if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
  else if(level===5){const w=20*(1-easeStep(deathAge,ashStart+.1,ashStart+.6));if(enemy.hp||w>1)groundShadow(enemy.x,enemy.hp?20:w)}
  else if(level===4)groundShadow(enemy.x,36+6*fell)
@@ -683,6 +693,7 @@ function draw(){
  // Her shadow spreads into a pool, then drains away after her.
  else if(deathAge<1)groundShadow(enemy.x,(10+8*Math.sin(Math.PI*Math.min(1,deathAge/.8)))*(1-easeStep(deathAge,.55,1)))
  if(level===2)drawCistern(time)
+ else if(level===7)drawSummit(time,enemy)
  else if(level===6)drawPinewood(time)
  else if(level===5){drawDuelistGlow(enemy);drawSwordfield(time)}
  else if(level===4){drawGolemGlow(enemy);drawCourtyard(time)}
@@ -692,7 +703,8 @@ function draw(){
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
- }else if(level===6){snowfall(time,true);drawWolvesFront(enemy)}
+ }else if(level===7){rainfall(time,true);drawDjinnFront(enemy)}
+ else if(level===6){snowfall(time,true);drawWolvesFront(enemy)}
  else if(level===5){drawDuelistFront(enemy);drawWard(enemy,['#f4ffff','#7fe6f8','#2284c0'])}
  else if(level===4){
   if(!finished())drawSlam(slamAge)
@@ -709,7 +721,7 @@ function draw(){
  placeHero()
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
  else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
- if(u.boost&&impactAge<.14)burst(level===6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
+ if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
  c.restore()
@@ -721,7 +733,7 @@ function draw(){
   c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
   label('READY?',viewHeight*.29,ivory,15)
   label('Hold to block · Tap just before impact',viewHeight*.29+15,sky,9)
-  label(level===6?'Parry the front wolf, jump the one behind':level===5?'Parry the rhythm, slash between beats':level===4?'Parry, then break him open':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
+  label(level===7?'Parry his lightning back at him':level===6?'Parry the front wolf, jump the one behind':level===5?'Parry the rhythm, slash between beats':level===4?'Parry, then break him open':level===3?'Break '+mageCrystalCount+' crystals to stun the mage':level===2?'Jump the red backstab':'Jump on the red outline',viewHeight*.29+26,'#ff9291',9)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
@@ -733,7 +745,8 @@ function draw(){
   label('PAUSED',viewHeight*.5,ivory,17)
   hint='Tap any button to resume'
  }else{
-  if(level===6)hint=wolvesHint(enemy)
+  if(level===7)hint=djinnHint(enemy)
+  else if(level===6)hint=wolvesHint(enemy)
   else if(level===5)hint=duelistHint(enemy)
   else if(level===4)hint=golemHint(enemy)
   else if(level===3)hint=mageHint(enemy)
@@ -752,7 +765,7 @@ function draw(){
    hint='Guard up  ·  Wait for an opening'
   }
   // The duelist's blade flashes where this text would go, so it moves over the knight.
-  if(messageTime>0)label(message,viewHeight*.78-(level===5?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5?34:72)
+  if(messageTime>0)label(message,viewHeight*.78-(level===5||level===7?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5||level===7?34:72)
  }
  if(level<3&&state==='play'&&!finished()&&!red&&!opening&&u.stamina<tick)hint='Low stamina  ·  Jump to dodge'
  if(finished()&&endAge()>=0)drawEnding()
