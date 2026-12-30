@@ -11,7 +11,7 @@ function chooseAttack(){
  if(level===4)return scheduleGolem(enemy)
  if(level===3)return startMageCycle(enemy)
  if(level===2)return scheduleAssassin()
- const slam=enemy.streak>=3?!enemy.lastSlam:Math.random()<.5
+ const slam=enemy.streak>=2?!enemy.lastSlam:Math.random()<.5
  enemy.streak=slam===enemy.lastSlam?enemy.streak+1:1
  enemy.lastSlam=slam
  scheduleAttack(slam)
