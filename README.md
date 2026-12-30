@@ -94,7 +94,7 @@ Beat the Storm Djinn or open http://localhost:8010/?level=8. She has 700 HP and 
 - Gaze: her eyes light up, a thin line finds the knight and the hall darkens. Her eyes flash 0.2 seconds before it lands. A perfect parry throws it straight back for 30 damage: she is staggered for about two seconds, and one snake turns to stone and stops biting. The last snake is never petrified. Without a parry, keep the shield up until it ends. Any time spent in the open costs 5 damage about six times a second.
 - Tail: jump the red outline to avoid 20 damage, then cut the tail while it lies there.
 
-She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up, she turns black and gold and every stone snake breaks free. She then repeats bites, two tail sweeps, gaze. The bites come faster and she looks twice, a short glance and then the full stare. Parry the second to stagger her. Beaten, she turns to stone and crumbles. If the knight falls, whatever the cause, her look turns him to stone from the feet up and he is left standing as a statue.
+She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up and she turns a fierce, bright green. Whatever is stone stays stone, but new snakes sprout until five are alive. She then repeats bites, two tail sweeps, gaze. The bites come faster and she looks twice, a short glance and then the full stare. Parry the second to stagger her. Beaten, she turns to stone and crumbles. If the knight falls, whatever the cause, her look turns him to stone from the feet up and he is left standing as a statue.
 
 ## Level 9 · Hermit Troll
 
