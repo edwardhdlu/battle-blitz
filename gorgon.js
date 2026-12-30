@@ -144,6 +144,7 @@ function updateGorgon(o,dt){
  player.stoned=Math.max(0,(player.stoned||0)-dt)
  for(let i=0;i<4;i++)o.setAge[i]+=dt
  o.jolt+=dt
+ if(!player.hp)petrifySounds(dt)
  // The hair trails behind wherever her head goes.
  o.trail+=(gorgonLean[gorgonPose(o).kind]-o.trail)*Math.min(1,dt*9)
  if(!o.hp&&deathAge>=crumbleStart&&deathAge-dt<crumbleStart){
@@ -154,6 +155,7 @@ function updateGorgon(o,dt){
 function gorgonPose(o){
  const calm=reduced.matches?0:1,a=o.act,p={kind:'idle',dx:0,dy:round(calm*Math.sin(time*2.1))}
  if(!a||!o.hp)return {...p,kind:o.hp?'idle':'hide',dy:0}
+ if(!player.hp)return {...p,kind:deathAge<.95?'gaze':'idle',dy:deathAge<.95?-3:0}
  const s=a.t
  if(a.kind==='bites'){
   const [from,to]=gorgonOpening(o)
@@ -187,7 +189,7 @@ function hairPath(o,i){
  if(b&&o.hp){
   const s=a.t-b.at,last=a.kind==='bites'&&b===a.bites[a.bites.length-1],hold=last?gorgonOpening(o)[1]-b.at:.1
   // Rear back, strike, and either slip home or lie where it fell.
-  const back=s<0?easeStep(s,-.44,-.24):0,out=s<0?easeStep(s,-.1,0)**2:1-easeStep(s,hold,hold+.24)
+  const let_go=player.hp?1:1-easeStep(deathAge,0,.22),back=let_go*(s<0?easeStep(s,-.44,-.24):0),out=let_go*(s<0?easeStep(s,-.1,0)**2:1-easeStep(s,hold,hold+.24))
   const [root]=path,limp=last&&s>.06?easeStep(s,.06,.2)*(1-easeStep(s,hold-.12,hold)):0,hit=[player.x+17,floor-15+limp*11+(limp&&still?Math.sin(s*30)*.6:0)]
   const sag=1-limp*.55,aim=[root,[root[0]+(hit[0]-root[0])*.42,root[1]+(hit[1]-root[1])*.2-7*sag],[root[0]+(hit[0]-root[0])*.8,root[1]+(hit[1]-root[1])*(.62+.33*limp)-3*sag],hit]
   for(let k=1;k<4;k++){
@@ -245,7 +247,7 @@ function tailPath(o){
  const q=s-at
  if(q<-.13){const g=easeStep(q,-.72,-.4);return {path:rest.map((p,k)=>[0,1].map(j=>p[j]+(high[k][j]-p[j])*g)),front:false}}
  // It comes round low, reaches full stretch as it lands, and is drawn in again.
- const g=q<0?((q+.13)/.13)**1.4:1-(last?easeStep(s,shut,shut+.26):easeStep(q,.08,.26))
+ const g=(player.hp?1:1-easeStep(deathAge,.05,.32))*(q<0?((q+.13)/.13)**1.4:1-(last?easeStep(s,shut,shut+.26):easeStep(q,.08,.26)))
  if(g<=.02)return {path:rest,front:false}
  const wob=last&&q>.1?still*Math.sin(s*26)*.7:0
  return {path:lay.map((p,k)=>[lay[0][0]+(p[0]-lay[0][0])*g,p[1]+(k===3?wob-3*(1-g):0)]),front:true}
@@ -324,6 +326,44 @@ function drawGorgon(o){
  }
  c.restore()
 }
+// Whatever brings the knight down here, it is her look that ends him. He goes to
+// stone from the feet up with his shield raised, one more statue in the hall.
+let stoneKnight=null
+const petrifyFrom=.14,petrifyTo=.72
+function drawStoneKnight(u){
+ const s=arenaScale,w=64,h=60
+ if(!stoneKnight){
+  const flash=spriteFlash;spriteFlash=null
+  knight({...u,hp:1,swing:0,clash:0,charges:0,boost:false,guard:.3,stamina:maxStamina,hurt:0,gait:0,rush:0,floor:true,jumping:false,vy:0,landAge:1},0,false)
+  spriteFlash=flash
+  const {e,f}=c.getTransform(),grab=()=>{
+   const el=document.createElement('canvas');el.width=w*s;el.height=h*s
+   el.getContext('2d').drawImage(scene,-round(e+(u.x-32)*s),-round(f+(u.y-50)*s));return el
+  }
+  const flesh=grab(),stone=grab(),g=stone.getContext('2d'),d=g.getImageData(0,0,w*s,h*s),tones=stoneTones.map(t=>[1,3,5].map(i=>parseInt(t.slice(i,i+2),16)))
+  for(let i=0;i<d.data.length;i+=4){
+   if(!d.data[i+3])continue
+   const light=d.data[i]*.3+d.data[i+1]*.59+d.data[i+2]*.11
+   if(light>26)tones[Math.min(4,Math.floor(light/50))].forEach((v,k)=>d.data[i+k]=v)
+  }
+  g.putImageData(d,0,0);stoneKnight={flesh,stone}
+  c.save();c.resetTransform();c.clearRect(0,0,scene.width,scene.height);c.restore()
+ }
+ const creep=easeStep(deathAge,petrifyFrom,petrifyTo),edge=round(u.y+2-44*creep)
+ const half=(art,y,tall)=>{c.save();c.beginPath();c.rect(u.x-40,y,80,tall);c.clip();c.imageSmoothingEnabled=false;c.drawImage(art,u.x-32,u.y-50,w,h);c.restore()}
+ if(creep<1)half(stoneKnight.flesh,edge-80,80)
+ half(stoneKnight.stone,edge,80)
+ if(creep>0&&creep<1){c.globalCompositeOperation='source-atop';box(u.x-34,edge,70,1,'#fff8b0');c.globalCompositeOperation='source-over'}
+}
+function petrifySounds(dt){
+ const crossed=t=>deathAge>=t&&deathAge-dt<t
+ if(crossed(.02)){beep(1180,1760,.1,.1);beep(520,300,.7,.1,'sawtooth')}
+ for(let i=0;i<7;i++)if(crossed(petrifyFrom+i*.085)){
+  noise(1900-i*170,300,.08,.3);beep(260-i*18,120,.06,.1,'square')
+  for(let k=0;k<4;k++)gorgonBit(player.x-8+Math.random()*16,player.y-i*5,-30+Math.random()*60,-30-Math.random()*20,k%2?'#aeb5ac':'#838c8a')
+ }
+ if(crossed(petrifyTo+.05)){noise(420,60,.35,.5);beep(98,34,.35,.28);shakeAge=0;shakeStrength=2.5}
+}
 function gazeLight(from,to,wide,color,alpha,beyond=0){
  const n=Math.ceil(Math.abs(from[0]-to[0]))+beyond,dir=Math.sign(to[0]-from[0])
  c.fillStyle=color
@@ -344,10 +384,18 @@ function gorgonGlint(x,y,until,size){
  box(x-big,y,2*big+1,1,'#ffffff');box(x,y-big,1,2*big+1,'#ffffff');box(x-round(big*.5),y-1,2*round(big*.5)+1,3,'#ffffff');box(x-1,y-round(big*.5),3,2*round(big*.5)+1,'#ffffff')
  for(let k=1;k<=q;k++)for(const [i,j] of [[1,1],[1,-1],[-1,1],[-1,-1]])box(x+i*k,y+j*k,1,1,'#7fe6f8')
 }
+function drawLastLook(o,u){
+ const eyes=gorgonEyes(o),mid=[(eyes[0][0]+eyes[1][0])/2,eyes[0][1]],on=easeStep(deathAge,.02,.12)*(1-easeStep(deathAge,.74,.95))
+ if(on<=0)return
+ for(const e of eyes){drawGlow(e[0],e[1],round(8+9*on),'#ffc83c',.7*on);blot(e[0],e[1],1+on,'#fff8b0');blot(e[0],e[1],.8,'#ffffff')}
+ const to=[u.x+4,u.y-14]
+ gazeLight(mid,to,15*on,'#ffc83c',.5*on);gazeLight(mid,to,7*on,'#fff8b0',.8*on)
+}
 function drawGorgonFront(o){
  for(const s of gorgonBits)box(s.x,s.y,s.life>.35?2:1,s.life>.35?2:1,s.color)
  const a=o.act,u=player
  if(!a||!o.hp)return
+ if(!u.hp){drawLastLook(o,u);return}
  const eyes=gorgonEyes(o),mid=[(eyes[0][0]+eyes[1][0])/2,eyes[0][1]],shield=[u.x+12,u.y-13]
  if(a.kind==='bites')for(const b of a.bites){const [x,y]=hairPath(o,b.snake)[3];gorgonGlint(x-3,y,b.at-a.t,17)}
  if(a.kind==='gaze'&&a.t<a.end){

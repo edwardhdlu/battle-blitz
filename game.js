@@ -189,7 +189,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  leaving=false;stopTune()
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];gorgonRuin=null
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
@@ -481,7 +481,7 @@ function step(dt){
   if(level===5&&!enemy.hp&&deathAge<helmBreak&&deathAge+dt>=helmBreak)breakHelm(enemy)
   if(level===5&&!enemy.hp&&deathAge<ashStart&&deathAge+dt>=ashStart){noise(900,4200,1.1,.22);beep(740,1480,.9,.07);beep(494,988,1,.06)}
   if(level===2&&!enemy.hp&&deathAge<dissolveStart&&deathAge+dt>=dissolveStart)noise(1300,140,.75,.2)
-  if(!player.hp&&deathAge<.43&&deathAge+dt>=.43){
+  if(!player.hp&&level!==8&&deathAge<.43&&deathAge+dt>=.43){
    shakeAge=0;shakeStrength=1.4
    noise(2800,90,.17,.34)
    sparks(player.x-12,floor-2)
@@ -491,7 +491,7 @@ function step(dt){
   if(before<0&&endAge()>=0)beginEnding()
   impact=Math.max(0,impact-dt)
   player.hurt-=dt;player.clash-=dt;player.swing-=dt
-  if(player.hp&&!player.floor){
+  if((player.hp||level===8)&&!player.floor){
    player.vy+=fallGravity*dt;player.y=Math.min(floor,player.y+player.vy*dt)
    player.floor=player.y===floor
   }
@@ -720,6 +720,7 @@ function draw(){
   c.translate(u.dir*round(6*stepIn),0)
  }
  if(u.hp)knight(u,time,u.gait>0)
+ else if(level===8)drawStoneKnight(u)
  else{
   drawFallingKnight(u)
   c.restore();c.save();drawDroppedSword(u)
@@ -784,7 +785,7 @@ function draw(){
  if(finished()&&u.hp){
   c.globalAlpha=endFade()*.6;box(-9,-viewHeight,worldWidth+18,viewHeight*2,'#090c1b');c.globalAlpha=1
  }
- if(u.hp)groundShadow(u.x,11,floor-u.y)
+ if(u.hp||level===8)groundShadow(u.x,11,floor-u.y)
  else groundShadow(u.x-15*Math.min(1,deathAge/.43),15)
  landingDust(u);sprintDust(u)
  placeHero()
