@@ -141,8 +141,10 @@ function meetDjinn(o,b){
  if(!o.hp){o.orbs=[];return}
  if(high&&o.hp<=bossMaxHP/2){rouseDjinn(o);return}
  if(others)return
- o.orbs=[];o.act={kind:'fallen',t:0,length:1.8+.12*Math.min(6,b.n)};note('STAGGERED',1.1)
+ o.orbs=[];o.act={kind:'fallen',t:0,length:fallenFor};note('STAGGERED',1.1)
 }
+// Time for one full combo, starting up to .4 seconds late. Never two.
+const fallenFor=1.47
 // At half health the sky answers him.
 function rouseDjinn(o){
  if(o.raged||o.act.kind==='enrage'||o.hp>bossMaxHP/2)return false
