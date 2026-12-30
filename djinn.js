@@ -6,7 +6,7 @@
 const djinnSize=.7,djinnX=116,djinnKnight=26,djinnLift=40
 // Hit by his own lightning he is thrown back, drops, and lands on his fists.
 const fallRecoil=.1,fallLand=.44,fallRise=.6
-const djinnHP=650,rageTime=1.45
+const djinnHP=650,rageTime=1.7
 const quakeWind=.85,quakeGap=.95,fistStuck=1.05,skimWind=.55,skimTime=.5,skimGap=.85
 const handHold=[-44,-73],handBack=[-35,-100],handMeet=[-55,-52]
 // The same order every time. The second is for his rage.
@@ -78,7 +78,8 @@ function advanceDjinn(o,dt){
   if(a.t>a.length+fallRise)return nextDjinnAct(o)
  }else if(a.kind==='enrage'){
   if(crossed(.4)){
-   o.raged=true;o.flash=0;o.bolt=0;shakeAge=0;shakeStrength=4.6
+   o.raged=true;o.flash=0;o.bolt=0;o.surge=0;shakeAge=0;shakeStrength=5
+   for(const x of [22,58,96])skyBolt(o,x)
    noise(2600,60,.8,.55);beep(130,30,.7,.35,'sawtooth');beep(1800,200,.3,.1)
   }
   if(a.t>rageTime)return nextDjinnAct(o)
@@ -131,7 +132,7 @@ function meetDjinn(o,b){
  numbers.push({x:o.x-10,y:floor-djinnLift-74*djinnSize,dir:1,age:0,value:loss})
  freeze=.07;impactAge=0
  if(!o.hp){o.orbs=[];return}
- if(high&&o.hp<=bossMaxHP/2){rouseDjinn(o);note('ENRAGED',1.1);return}
+ if(high&&o.hp<=bossMaxHP/2){rouseDjinn(o);return}
  if(others)return
  o.orbs=[];o.act={kind:'fallen',t:0,length:1.8+.12*Math.min(6,b.n)};note('STAGGERED',1.1)
 }
@@ -158,17 +159,36 @@ function djinnDanger(o){
 }
 let stormBits=[]
 function stormBit(x,y,vx,vy,color,soft){stormBits.push({x,y,vx,vy,color,soft,life:soft?.6+Math.random()*.5:.22+Math.random()*.22})}
+// Forked lightning over the peaks. Kept as points so it holds still while it fades.
+function skyBolt(o,x=8+Math.random()*92){
+ const points=[[x,-112]];let y=-112
+ const end=44+Math.random()*22
+ while(y<end){y+=7+Math.random()*9;x+=(Math.random()-.5)*15;points.push([x,Math.min(end,y)])}
+ const forks=[1,2].map(()=>{
+  const at=2+Math.floor(Math.random()*(points.length-4)),side=Math.random()<.5?-1:1,arm=[points[at]]
+  for(let i=0;i<3+Math.random()*3;i++){const [px,py]=arm[arm.length-1];arm.push([px+side*(3+Math.random()*8),py+4+Math.random()*7])}
+  return arm
+ })
+ o.sky.push({age:0,arms:[points,...forks]})
+}
 function updateDjinn(o,dt){
- for(const k of ['flash','hole','bolt','quake','jolt'])o[k]+=dt
+ for(const k of ['flash','hole','bolt','quake','jolt','surge'])o[k]+=dt
+ for(const b of o.sky)b.age+=dt
+ o.sky=o.sky.filter(b=>b.age<.4)
+ // Once enraged the storm keeps time with him: the sky splits, and he lights up.
+ if(o.raged&&o.hp&&!reduced.matches&&(o.nextBolt-=dt)<=0){
+  o.nextBolt=1.3+Math.random()*1.1;skyBolt(o);o.surge=0;o.flash=Math.max(.06,Math.min(o.flash,.06))
+  noise(420,50,.9,.16)
+ }
  for(const s of stormBits){s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.soft){s.vx*=1-2*dt;s.vy-=6*dt}else s.vy+=150*dt;s.life-=dt}
  stormBits=stormBits.filter(s=>s.life>0)
  if(!o.hp&&deathAge>.12&&deathAge<1.1&&Math.random()<dt*70)stormBit(...djinnSpot(o,[-34+Math.random()*60,-20-Math.random()*66]),-10+Math.random()*24,-26-Math.random()*26,Math.random()<.5?'#56699c':'#ccdcf4',true)
  // Loose vapour streams off his back.
  if(o.hp&&!reduced.matches&&Math.random()<dt*26){
-  const tone=o.raged?['#40356e','#6f5fa6','#b3a3e0']:['#33416c','#56699c','#8ba2cf']
+  const tone=o.raged?['#1c3266','#2f7fd8','#8fe0ff']:['#33416c','#56699c','#8ba2cf']
   stormBit(...djinnSpot(o,[18+Math.random()*24,-26-Math.random()*56]),20+Math.random()*26,-3-Math.random()*8,tone[Math.floor(Math.random()*3)],'streak')
  }
- if(o.raged&&o.hp&&!reduced.matches&&Math.random()<dt*9)stormBit(...djinnSpot(o,[-24+Math.random()*46,-34-Math.random()*40]),(Math.random()-.5)*60,-20,Math.random()<.5?'#ffffff':'#b48cff')
+ if(o.raged&&o.hp&&!reduced.matches&&Math.random()<dt*9)stormBit(...djinnSpot(o,[-24+Math.random()*46,-34-Math.random()*40]),(Math.random()-.5)*60,-20,Math.random()<.5?'#ffffff':'#38c8ff')
 }
 
 function djinnPose(o){
@@ -263,8 +283,11 @@ function paintPart([ox,oy,data],tones){
  rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=='.'){g.fillStyle=tones[r[i]];g.fillRect(i,j,1,1)}})
  return {img,x:ox,y:oy}
 }
-const djinnRage={...djinnTones,a:'#120f26',b:'#231d45',c:'#40356e',d:'#6f5fa6',e:'#b3a3e0',f:'#0e0c20',g:'#1c1a40',h:'#353272',i:'#5f5bb0',j:'#a9a4ee',s:'#8a3ff0',t:'#dcb0ff',v:'#ffffff',w:'#b48cff'}
-const djinnArt=[djinnTones,djinnRage].map(tones=>Object.fromEntries(Object.entries(djinnParts).map(([k,v])=>[k,paintPart(v,tones)])))
+// Enraged he goes storm-dark, lit from within. For an instant after each strike
+// the light takes over completely.
+const djinnRage={...djinnTones,a:'#080d20',b:'#101c40',c:'#1b3570',d:'#2c6cc4',e:'#86dcff',f:'#080c1e',g:'#122248',h:'#21488c',i:'#3f8fe0',j:'#b0f0ff',s:'#38c8ff',t:'#e0fcff',u:'#ffffff',v:'#ffffff',w:'#38c8ff'}
+const djinnLit={...djinnTones,a:'#1450b8',b:'#1f7cf0',c:'#4cbcff',d:'#a6ecff',e:'#ffffff',f:'#103c94',g:'#1c66d8',h:'#3fa4ff',i:'#9ce4ff',j:'#ffffff',k:'#a87830',l:'#f0bc58',m:'#ffeaa8',n:'#ffffff',s:'#ffffff',t:'#ffffff',u:'#ffffff',v:'#ffffff',w:'#e0fcff'}
+const djinnArt=[djinnTones,djinnRage,djinnLit].map(tones=>Object.fromEntries(Object.entries(djinnParts).map(([k,v])=>[k,paintPart(v,tones)])))
 const ditherTiles=[]
 function clearDithered(level){
  // Knock out an even scatter of pixels from whatever has been drawn so far.
@@ -279,7 +302,7 @@ function clearDithered(level){
  c.fillStyle=c.createPattern(ditherTiles[level],'repeat');c.fillRect(-20,-160,worldWidth+40,340);c.restore()
 }
 function drawDjinn(o){
- const p=djinnPose(o),art=djinnArt[o.raged?1:0],snap=v=>round(v*arenaScale)/arenaScale
+ const p=djinnPose(o),lit=o.raged&&o.hp&&!reduced.matches&&(o.surge<.07||(o.surge>.14&&o.surge<.19)),art=djinnArt[lit?2:o.raged?1:0],snap=v=>round(v*arenaScale)/arenaScale
  if(!o.hp){p.front='limp';p.rear='loose';p.head='hurt'}
  const part=(name,dx=0,dy=0)=>{const a=art[name];c.drawImage(a.img,snap(o.x+p.dx+dx+a.x),snap(floor+p.dy+dy+a.y))}
  c.save();c.imageSmoothingEnabled=false
@@ -297,7 +320,7 @@ function drawDjinn(o){
  const heat=Math.max(0,...o.orbs.filter(b=>b.kind==='ball').map(b=>b.n))
  if((heat||o.flash<.2)&&o.hp){
   c.save();c.globalCompositeOperation='source-atop'
-  drawGlow(o.x+p.dx,floor+p.dy-52*djinnSize,round(34*djinnSize),o.raged?'#b48cff':'#7fd0ff',Math.min(.6,.09*heat)+(o.flash<.2?.35*(1-o.flash/.2):0));c.restore()
+  drawGlow(o.x+p.dx,floor+p.dy-52*djinnSize,round(34*djinnSize),o.raged?'#38c8ff':'#7fd0ff',Math.min(.6,.09*heat)+(o.flash<.2?.35*(1-o.flash/.2):0));c.restore()
  }
  if(o.hole<1.3&&o.hp){
   const [hx,hy]=o.holeAt,r=10*djinnSize*(1-easeStep(o.hole,.25,1.3)),at=p.whole?p.whole[0]==='s'?[4,-25]:[-2,-35]:[hx*djinnSize,hy*djinnSize],x=round(o.x+p.dx+at[0]),y=round(floor+p.dy+at[1])
@@ -338,7 +361,7 @@ function zigzag(x,y,X,Y,amp,seed,color,edge){
 }
 function drawDjinnFront(o){
  c.save()
- const p=djinnPose(o),a=o.act,jitter=reduced.matches?0:Math.floor(time*18),X=o.x+p.dx,Y=floor+p.dy,tint=o.raged?'#b48cff':'#5fc8ff'
+ const p=djinnPose(o),a=o.act,jitter=reduced.matches?0:Math.floor(time*18),X=o.x+p.dx,Y=floor+p.dy,tint=o.raged?'#38c8ff':'#5fc8ff'
  if(o.hp&&a){
   if(a.kind==='rally'&&a.thrown<a.throws){
    const left=a.charge+a.thrown*.65-a.t,grow=a.thrown?Math.min(1,1.2-left/.65):easeStep(a.t,.05,a.charge*.75),swing=easeStep(-left,-.08,0),[hx,hy]=(p.front==='back'?handBack:handHold).map((v,i)=>(v+(handMeet[i]-v)*swing)*djinnSize)
@@ -369,6 +392,15 @@ function drawDjinnFront(o){
    }
   }
  }
+ // Raged, current crawls over him and jumps from his cuffs.
+ if(o.raged&&o.hp&&!reduced.matches&&!p.whole){
+  for(let i=0;i<3;i++){
+   const t=Math.floor(time*11+i*3.7),h=k=>{const v=Math.sin(t*(12.9+i*7.1)+k*78.2)*43758.5;return v-Math.floor(v)}
+   if(h(0)<.35)continue
+   const side=h(1)<.5?-1:1,x=X+side*(8+h(2)*16),y=Y-20-h(3)*42
+   zigzag(x,y,x+side*(8+h(4)*9),y+(h(5)-.5)*22,3,t,'#ffffff','#38c8ff')
+  }
+ }
  // Lightning runs out along the stones from his fist.
  if(o.quake<.3&&!finished()){
   c.globalAlpha=1-o.quake/.3;const reach=20+300*Math.min(.22,o.quake)
@@ -377,9 +409,19 @@ function drawDjinnFront(o){
  }
  if(o.bolt<.36){
   c.globalAlpha=1-o.bolt/.36
-  zigzag(X+16,-90,X,Y-96*djinnSize,9,Math.floor(o.bolt*22),'#ffffff','#b48cff');zigzag(X-10,-90,X,Y-96*djinnSize,11,4+Math.floor(o.bolt*22),'#dcd0ff','#7a4fe0');drawGlow(round(X),round(Y-60*djinnSize),round(48*djinnSize),'#b48cff',.7);c.globalAlpha=1
+  zigzag(X+16,-90,X,Y-96*djinnSize,9,Math.floor(o.bolt*22),'#ffffff','#38c8ff');zigzag(X-10,-90,X,Y-96*djinnSize,11,4+Math.floor(o.bolt*22),'#c8f4ff','#1f7cf0');drawGlow(round(X),round(Y-60*djinnSize),round(48*djinnSize),'#38c8ff',.7);c.globalAlpha=1
  }
  drawFallingCuffs(o)
+ if(o.hp&&a?.kind==='enrage'&&a.t>.4){
+  // The word arrives with the lightning.
+  const t=a.t-.4,shake=reduced.matches?0:Math.max(0,1-t/.35)*3,size=t<.09?34-90*t:26,x=62+shake*Math.sin(t*95),y=62+shake*Math.cos(t*120)
+  c.globalAlpha=Math.min(1,(rageTime-a.t)/.22)
+  drawGlow(x,round(y-7),44,'#1f7cf0',.8)
+  if(!reduced.matches)for(const [ax,ay,bx,by,q] of [[x-46,y+3,x+48,y+5,1],[x-44,y-19,x+44,y-17,2]])zigzag(ax,ay,bx,by,3.4,jitter+q,'#c8f4ff','#1f7cf0')
+  c.font=size+'px Jersey';c.textAlign='center';c.lineJoin='round'
+  c.lineWidth=6;c.strokeStyle='#060a1a';c.strokeText('ENRAGED',x,y);c.lineWidth=2.4;c.strokeStyle='#1f7cf0';c.strokeText('ENRAGED',x,y)
+  c.fillStyle=t<.12||(jitter%7===0)?'#ffffff':'#bff4ff';c.fillText('ENRAGED',x,y);c.globalAlpha=1
+ }
  for(const s of stormBits){if(s.soft==='streak'){box(s.x,s.y,s.life>.6?4:s.life>.3?3:1,1,s.color);continue}const l=s.soft?(s.life>.5?3:s.life>.25?2:1):s.life>.14?2:1;box(s.x,s.y,l,l,s.color)}
  if(o.hp&&a?.kind==='fallen'&&a.t>fallLand+.1&&a.t<a.length)for(let i=0;i<4;i++){
   const t=(reduced.matches?0:time*4.6)+i*Math.PI/2,sx=round(X-12+14*Math.cos(t)),sy=round(Y-50+4*Math.sin(t)),n=Math.sin(t)>0?2:1
@@ -450,9 +492,20 @@ function rainfall(t,near){
 }
 function drawSummit(t,o){
  c.save();c.imageSmoothingEnabled=false
+ // Everything here is laid under what is already drawn, so the nearest goes first.
  rainfall(t,false)
- // Destination-over: the flash has to go down before the sky does.
- if(o.flash<.18&&!reduced.matches){c.globalAlpha=.16*(1-o.flash/.18);box(-9,-160,worldWidth+18,340,'#a8c8ff');c.globalAlpha=1}
+ for(const b of o.sky){
+  c.globalAlpha=b.age<.07||(b.age>.11&&b.age<.17)?1:Math.max(0,.75*(1-b.age/.4))
+  for(const [colour,grow] of [['#ffffff',0],['#5fc8ff',1]])b.arms.forEach((arm,k)=>{
+   if(k&&grow)return
+   for(let i=1;i<arm.length;i++)for(let g=grow?-1:0;g<=(grow||(k?0:1));g+=grow?3:1)line(arm[i-1][0]+g,arm[i-1][1],arm[i][0]+g,arm[i][1],k?'#a8e0ff':colour)
+  })
+  drawGlow(round(b.arms[0][3][0]),-40,56,'#2f86f0',.5*(1-b.age/.4))
+ }
+ c.globalAlpha=1
+ if(o.flash<.18&&!reduced.matches){c.globalAlpha=(o.raged?.13:.16)*(1-o.flash/.18);box(-9,-160,worldWidth+18,340,'#a8c8ff');c.globalAlpha=1}
+ // The sky blackens behind his rage.
+ if(o.raged){c.globalAlpha=.42;box(-9,-160,worldWidth+18,340,'#03061a');c.globalAlpha=1}
  c.drawImage(summit,-8,-120)
  c.restore()
 }

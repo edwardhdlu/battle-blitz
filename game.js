@@ -186,7 +186,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
- if(level===7)Object.assign(enemy,{x:djinnX,fistX:0,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,hitAt:[0,0]})
+ if(level===7)Object.assign(enemy,{x:djinnX,fistX:0,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,surge:9,sky:[],nextBolt:1.2,hitAt:[0,0]})
  if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
@@ -331,7 +331,8 @@ function strike(u){
  if(melting){shakeAge=0;shakeStrength=4}
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  if(level===5)hurtDuelist(enemy,power)
- if(roused)note('ENRAGED',1.1)
+ // The djinn's rage has a banner of its own.
+ if(roused&&level!==7)note('ENRAGED',1.1)
  hitEffects(level===7?enemy.hitAt[0]:enemy.x,floor-(level===7?enemy.hitAt[1]:level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level>=6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){

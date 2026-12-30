@@ -82,4 +82,4 @@ Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and h
 - Slam: jump the red outline to avoid 20 damage. His fist then sticks in the stones for about a second and can be cut.
 - Sparks: jump two red sparks that skim along the ground for 20 damage each.
 
-He always repeats rally, slam, rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him and he is enraged. He then repeats rally, two slams, two balls at once, sparks.
+He always repeats rally, slam, rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him, ENRAGED flashes up and he turns storm-dark with electric blue light. Lightning then splits the sky every second or two. With reduced motion the flashes are off. He then repeats rally, two slams, two balls at once, sparks.
