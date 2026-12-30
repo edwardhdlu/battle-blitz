@@ -171,7 +171,7 @@ const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
- startX=level===7?30:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ startX=level===7?djinnLayout.knight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
  bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP][level-1]
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
@@ -186,7 +186,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
- if(level===7)Object.assign(enemy,{x:djinnHome,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,hitAt:[0,0]})
+ if(level===7)Object.assign(enemy,{x:djinnLayout.x,lift:djinnLayout.lifts[0],liftTo:djinnLayout.lifts[0],perch:0,fistX:0,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,hitAt:[0,0]})
  if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
@@ -692,7 +692,7 @@ function draw(){
  c.globalCompositeOperation='destination-over'
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
- if(level===7){if(enemy.hp||deathAge<.8)groundShadow(enemy.x+djinnPose(enemy).dx,24*(enemy.hp?1:1-deathAge/.8))}
+ if(level===7){const p=djinnPose(enemy);if(enemy.hp||deathAge<.8)groundShadow(enemy.x+p.dx,24*djinnLayout.size*(enemy.hp?1:1-deathAge/.8),Math.max(0,-p.dy))}
  else if(level===6)drawWolfShadows(enemy)
  else if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
  else if(level===5){const w=20*(1-easeStep(deathAge,ashStart+.1,ashStart+.6));if(enemy.hp||w>1)groundShadow(enemy.x,enemy.hp?20:w)}
