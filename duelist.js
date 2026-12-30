@@ -8,13 +8,14 @@ const duelistRhythms=[
  {
   march:[['front',.85],['rear',.48],['front',.48],['rear',.48]],
   gallop:[['front',.85],['rear',.32],['front',.64],['rear',.32],['front',.64],['rear',.32]],
-  // A sweep always ends its rhythm, so landing from the jump is a free swing.
-  sweep:[['front',.85],['rear',.48],['low',.85]]
+  // A sweep never ends a rhythm. He comes back up out of it with one more blow, so it
+  // is always a parry that breaks him.
+  sweep:[['front',.85],['rear',.48],['low',.85],['rear',.8]]
  },{
   // One, two-three. The ghosts keep the light beats.
   waltz:[['front',.85],['ghost',.38],['ghost',.38],['rear',.62],['ghost',.38],['ghost',.38]],
   echo:[['front',.85],['rear',.32],['ghost',.6],['ghost',.32],['both',.72]],
-  sweep:[['front',.85],['ghost',.38],['ghost',.38],['rear',.48],['low',.85]],
+  sweep:[['front',.85],['ghost',.38],['ghost',.38],['rear',.48],['low',.85],['both',.8]],
   // Every gap is shorter than the last, then a held breath before the end.
   cascade:[['front',.85],['rear',.48],['ghost',.44],['front',.4],['ghost',.36],['rear',.34],['both',.7]]
  }
@@ -41,7 +42,7 @@ function scheduleDuelist(o){
   at+=gap
   return {kind,at,gap,i,...duelistAttacks[kind],blade:kind==='ghost'?ghost++%o.blades:-1}
  })
- o.parries=0;o.summoning=null;o.broken=null;o.felled=null;o.owed=false
+ o.parries=0;o.summoning=null;o.broken=null;o.felled=null
  slamBeats=[];slamTime=Infinity
  comboTimes=o.attacks.filter(a=>!a.red).map(a=>a.at)
  openingStart=at+.12;openingLength=.62
@@ -72,9 +73,8 @@ function advanceDuelist(o,dt){
   if(!crossed(a.at))continue
   if(a.red){
    noise(900,90,.24,.45);shakeAge=0;shakeStrength=1.8
-   if(player.y>floor-14)incoming(a.damage,true)
-   else if(o.owed){fellDuelist(o);note('STAGGERED',1.2)}
-   o.owed=false
+   // Caught by it, he has lost the rhythm.
+   if(player.y>floor-14){incoming(a.damage,true);o.parries=-99}
   }else{
    if(a.kind==='ghost'){shatterGhost(player.x+13,player.y-13);o.bladeAge[a.blade]=-.3}
    if(player.y>floor-22||guardingNow(player))incoming(a.damage,false)
@@ -102,7 +102,7 @@ function rouseDuelist(o){
  const stage=duelistStage(o)
  if(stage<=o.stage)return false
  o.broken={at:o.clock,pose:duelistPose(o,o.clock)}
- o.summoning={at:o.clock,from:o.blades};o.felled=null;o.owed=false
+ o.summoning={at:o.clock,from:o.blades};o.felled=null
  o.stage=stage;o.blades=stage*2;o.deck=[];o.attacks=[];o.parries=0
  comboTimes=[];openingStart=o.clock;openingLength=summonTime
  cycleTime=openingStart+openingLength+duelistReset

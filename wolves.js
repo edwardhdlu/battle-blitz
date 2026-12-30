@@ -38,7 +38,7 @@ function aloneWolf(o){return o.wolves.some(w=>w.hp<=0)?o.wolves.find(w=>w.hp>0):
 function scheduleWolves(o){
  const alone=aloneWolf(o),lead=o.phrase?0:entrance
  for(const w of o.wolves)w.base=w.side
- o.howling=null;o.felled=null;o.owed=false;o.parries=0
+ o.howling=null;o.felled=null;o.parries=0
  let moves
  if(alone){
   if(!alone.side){o.phrase='return';moves=[['pass',0],['snap',landGap],['snap',snapGap]]}
@@ -87,8 +87,6 @@ function advanceWolves(o,dt){
   if(!crossed(a.at))continue
   if(a.red){
    if(player.y>floor-13)incoming(a.damage,true)
-   else if(o.owed){fellWolf(o);note('STAGGERED',1.2)}
-   o.owed=false
    if(a.kind!=='heel'){for(const w of o.wolves)if(w.hp>0)w.side=1-w.side;hud()}
   }else{
    const before=player.charges+o.parries
@@ -133,7 +131,7 @@ function bereave(o){
  if(!o.hp||!o.wolves.some(w=>w.fallen&&!w.fallen.age))return false
  const w=o.wolves.find(w=>w.hp>0)
  w.side=w.base=0;w.rage=0
- o.howling={at:0,from:wolfPose(o,w,o.clock).x};o.attacks=[];o.felled=null;o.owed=false;o.deck=[];o.parries=0
+ o.howling={at:0,from:wolfPose(o,w,o.clock).x};o.attacks=[];o.felled=null;o.deck=[];o.parries=0
  o.clock=0;comboTimes=[];openingStart=howlTime;openingLength=0;cycleTime=howlTime
  shakeAge=0;shakeStrength=3.4
  hud()

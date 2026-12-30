@@ -208,11 +208,11 @@ function reset(walkIn=false,nextLevel=level){
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
- if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  if(level===9)Object.assign(enemy,{x:hermitX,turn:0,act:null,raged:false,cracks:0,rings:[],bellHit:9,jolt:9,hitAt:[0,0]})
  if(level===8)Object.assign(enemy,{x:gorgonX,turn:0,act:null,raged:false,stone:Array(8).fill(0),setAge:Array(8).fill(9),grown:0,sprout:0,trail:0,jolt:9,hitAt:[0,0]})
  if(level===7)Object.assign(enemy,{x:djinnX,fistX:0,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,surge:9,sky:[],nextBolt:1.2,hitAt:[0,0]})
- if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
+ if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[];drifting=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -404,8 +404,6 @@ function incoming(amount,red,comboHit=true){
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
    u.stunFlash=comboHit&&++enemy.parries===comboTimes.length
-   // With a sweep still to come, he only goes down once it has been jumped too.
-   if(level>=5&&u.stunFlash&&enemy.attacks.some(a=>a.red&&a.at>enemy.clock)){enemy.owed=true;u.stunFlash=false}
    const felled=u.stunFlash&&level>=5
    if(felled)level===6?fellWolf(enemy):fellDuelist(enemy)
    else if(u.stunFlash){

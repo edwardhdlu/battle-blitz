@@ -3135,13 +3135,14 @@ const duelistRhythms=[
  {
   march:[['front',.85],['rear',.48],['front',.48],['rear',.48]],
   gallop:[['front',.85],['rear',.32],['front',.64],['rear',.32],['front',.64],['rear',.32]],
-  // A sweep always ends its rhythm, so landing from the jump is a free swing.
-  sweep:[['front',.85],['rear',.48],['low',.85]]
+  // A sweep never ends a rhythm. He comes back up out of it with one more blow, so it
+  // is always a parry that breaks him.
+  sweep:[['front',.85],['rear',.48],['low',.85],['rear',.8]]
  },{
   // One, two-three. The ghosts keep the light beats.
   waltz:[['front',.85],['ghost',.38],['ghost',.38],['rear',.62],['ghost',.38],['ghost',.38]],
   echo:[['front',.85],['rear',.32],['ghost',.6],['ghost',.32],['both',.72]],
-  sweep:[['front',.85],['ghost',.38],['ghost',.38],['rear',.48],['low',.85]],
+  sweep:[['front',.85],['ghost',.38],['ghost',.38],['rear',.48],['low',.85],['both',.8]],
   // Every gap is shorter than the last, then a held breath before the end.
   cascade:[['front',.85],['rear',.48],['ghost',.44],['front',.4],['ghost',.36],['rear',.34],['both',.7]]
  }
@@ -3168,7 +3169,7 @@ function scheduleDuelist(o){
   at+=gap
   return {kind,at,gap,i,...duelistAttacks[kind],blade:kind==='ghost'?ghost++%o.blades:-1}
  })
- o.parries=0;o.summoning=null;o.broken=null;o.felled=null;o.owed=false
+ o.parries=0;o.summoning=null;o.broken=null;o.felled=null
  slamBeats=[];slamTime=Infinity
  comboTimes=o.attacks.filter(a=>!a.red).map(a=>a.at)
  openingStart=at+.12;openingLength=.62
@@ -3199,9 +3200,8 @@ function advanceDuelist(o,dt){
   if(!crossed(a.at))continue
   if(a.red){
    noise(900,90,.24,.45);shakeAge=0;shakeStrength=1.8
-   if(player.y>floor-14)incoming(a.damage,true)
-   else if(o.owed){fellDuelist(o);note('STAGGERED',1.2)}
-   o.owed=false
+   // Caught by it, he has lost the rhythm.
+   if(player.y>floor-14){incoming(a.damage,true);o.parries=-99}
   }else{
    if(a.kind==='ghost'){shatterGhost(player.x+13,player.y-13);o.bladeAge[a.blade]=-.3}
    if(player.y>floor-22||guardingNow(player))incoming(a.damage,false)
@@ -3229,7 +3229,7 @@ function rouseDuelist(o){
  const stage=duelistStage(o)
  if(stage<=o.stage)return false
  o.broken={at:o.clock,pose:duelistPose(o,o.clock)}
- o.summoning={at:o.clock,from:o.blades};o.felled=null;o.owed=false
+ o.summoning={at:o.clock,from:o.blades};o.felled=null
  o.stage=stage;o.blades=stage*2;o.deck=[];o.attacks=[];o.parries=0
  comboTimes=[];openingStart=o.clock;openingLength=summonTime
  cycleTime=openingStart+openingLength+duelistReset
@@ -4093,7 +4093,7 @@ function aloneWolf(o){return o.wolves.some(w=>w.hp<=0)?o.wolves.find(w=>w.hp>0):
 function scheduleWolves(o){
  const alone=aloneWolf(o),lead=o.phrase?0:entrance
  for(const w of o.wolves)w.base=w.side
- o.howling=null;o.felled=null;o.owed=false;o.parries=0
+ o.howling=null;o.felled=null;o.parries=0
  let moves
  if(alone){
   if(!alone.side){o.phrase='return';moves=[['pass',0],['snap',landGap],['snap',snapGap]]}
@@ -4142,8 +4142,6 @@ function advanceWolves(o,dt){
   if(!crossed(a.at))continue
   if(a.red){
    if(player.y>floor-13)incoming(a.damage,true)
-   else if(o.owed){fellWolf(o);note('STAGGERED',1.2)}
-   o.owed=false
    if(a.kind!=='heel'){for(const w of o.wolves)if(w.hp>0)w.side=1-w.side;hud()}
   }else{
    const before=player.charges+o.parries
@@ -4188,7 +4186,7 @@ function bereave(o){
  if(!o.hp||!o.wolves.some(w=>w.fallen&&!w.fallen.age))return false
  const w=o.wolves.find(w=>w.hp>0)
  w.side=w.base=0;w.rage=0
- o.howling={at:0,from:wolfPose(o,w,o.clock).x};o.attacks=[];o.felled=null;o.owed=false;o.deck=[];o.parries=0
+ o.howling={at:0,from:wolfPose(o,w,o.clock).x};o.attacks=[];o.felled=null;o.deck=[];o.parries=0
  o.clock=0;comboTimes=[];openingStart=howlTime;openingLength=0;cycleTime=howlTime
  shakeAge=0;shakeStrength=3.4
  hud()
@@ -6904,11 +6902,11 @@ function reset(walkIn=false,nextLevel=level){
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,nextDouble:false,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
- if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,owed:false,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  if(level===9)Object.assign(enemy,{x:hermitX,turn:0,act:null,raged:false,cracks:0,rings:[],bellHit:9,jolt:9,hitAt:[0,0]})
  if(level===8)Object.assign(enemy,{x:gorgonX,turn:0,act:null,raged:false,stone:Array(8).fill(0),setAge:Array(8).fill(9),grown:0,sprout:0,trail:0,jolt:9,hitAt:[0,0]})
  if(level===7)Object.assign(enemy,{x:djinnX,fistX:0,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,surge:9,sky:[],nextBolt:1.2,hitAt:[0,0]})
- if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
+ if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[];drifting=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
@@ -7100,8 +7098,6 @@ function incoming(amount,red,comboHit=true){
   shakeAge=0;shakeStrength=perfect?2.6:1.5
   if(perfect){
    u.stunFlash=comboHit&&++enemy.parries===comboTimes.length
-   // With a sweep still to come, he only goes down once it has been jumped too.
-   if(level>=5&&u.stunFlash&&enemy.attacks.some(a=>a.red&&a.at>enemy.clock)){enemy.owed=true;u.stunFlash=false}
    const felled=u.stunFlash&&level>=5
    if(felled)level===6?fellWolf(enemy):fellDuelist(enemy)
    else if(u.stunFlash){

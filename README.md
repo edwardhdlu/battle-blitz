@@ -60,10 +60,10 @@ At 300 HP he splits for good, catches fire and comes up roaring, 25% faster. He 
 
 Beat the Stone Golem or open http://localhost:8010/?level=5. He has 550 HP and fights with two swords in set rhythms. Every swing lands on him, so parry a beat, slash, and parry the next. The flash comes 0.21 seconds before each blow, and its note climbs through the rhythm.
 
-- At full health he uses even beats, pairs, and a low sweep outlined in red.
+- At full health he uses even beats, pairs, and a low sweep outlined in red with one more blow 0.8 seconds after it.
 - At half health he is enraged and calls up two spectral blades. They strike the light beats of a waltz, echo his pairs, and fill in a cascade that speeds up before a held finish.
 
-Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He cannot be hurt for the 1.1 seconds he spends summoning. Parry every blow in a rhythm, and jump the sweep if it has one, to stagger him: he drops to one knee for 1.7 to 2.5 seconds, longer for longer rhythms.
+Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He cannot be hurt for the 1.1 seconds he spends summoning. Every rhythm ends on a blow to parry, even the ones with a sweep. Parry every blow, and jump the sweep if there is one, to stagger him: he drops to one knee for 1.7 to 2.5 seconds, longer for longer rhythms.
 
 His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes. On death his helm splits in two and the rest of him burns away.
 
