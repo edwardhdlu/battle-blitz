@@ -76,10 +76,10 @@ The sword only reaches a wolf that has come in to bite. Parry every bite in a ph
 
 ## Level 7 · Storm Djinn
 
-Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and floats out of reach.
+Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and hovers out of reach. While he is up in the air, parry. When he comes down, jump.
 
-- Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it, faster each time. After one to three returns (two to four once enraged) he misses. The ball hits him for 20 damage plus 10 for each perfect parry, and he falls within reach for 1.7 to 2.3 seconds. A plain block pops the ball back but does not count toward the rally. Now and then he floats one back slowly.
+- Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it, faster each time. He manages two returns, or three once enraged, and the last one floats back slowly. Return that and he is beaten: the ball hits him for 20 damage plus 10 for each perfect parry, and he falls within reach. A plain block pops the ball back but does not count toward the rally.
 - Slam: jump the red outline to avoid 20 damage. His fist then sticks in the stones for about a second and can be cut.
 - Sparks: jump two red sparks that skim along the ground for 20 damage each.
 
-Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him and he is enraged. Rallies get faster and longer, slams come in pairs, and he sometimes keeps two balls in play at once.
+He always repeats rally, slam, rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him and he is enraged. He then repeats rally, two slams, two balls at once, sparks.
