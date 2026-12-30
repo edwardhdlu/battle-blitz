@@ -11,7 +11,10 @@ const hermitTurns=['r0','low','r1','low','r2','low']
 const hermitSwipes=[[.85,.8],[.85,.3,.85]]
 // Every rhythm is worth the same.
 const crackLoss=100,dropAt=1.7,swipeTell=.42
-const tollStart=.75,echoWait=3.2,echoSlack=.13,hermitWind=1,lowWind=.95,breakTime=2.7,breakAt=.45
+// Raged, he settles behind his shield before anything new. One knock on it means a rhythm
+// is coming. The low stab has no knock, only a long red wind-up.
+const comboRest=.75,lowRest=.55,lowTell=1
+const tollStart=.75,echoWait=3.2,echoSlack=.13,hermitWind=1.8,lowWind=1.65,breakTime=2.7,breakAt=.45
 function rhythmBeats(r){let t=0;return [0,...hermitRhythms[r].map(g=>t+=g)]}
 function startHermit(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
@@ -120,9 +123,10 @@ function advanceHermit(o,dt){
   if(a.t>2.75)nextHermitAct(o)
  }else{
   if(a.kind==='swipe'&&crossed(.1))noise(200,700,.3,.25)
+  if(a.kind==='blows'&&crossed(.3)){o.knock=0;o.rings.push({age:0});tollBell(196,.12,1.1);noise(900,200,.06,.2)}
   for(const b of a.blows){
    const low=b.kind==='low'
-   if(low&&crossed(b.at-(a.kind==='swipe'?swipeTell:.58)))beep(210,a.kind==='swipe'?520:420,a.kind==='swipe'?.26:.4,.12)
+   if(low&&crossed(b.at-(a.kind==='swipe'?swipeTell:lowTell)))beep(210,a.kind==='swipe'?520:420,a.kind==='swipe'?.26:.6,.12)
    if(!low&&crossed(b.at-.21))beep(880*1.1**(b.i||0),1240*1.1**(b.i||0),.09,.085)
    if(crossed(b.at-.1))noise(low?700:2600,low?2200:600,.13,.28)
    if(!crossed(b.at))continue
@@ -159,14 +163,14 @@ function hermitClank(o){
 }
 // How much of his health is still bronze: whatever the rhythms have yet to break.
 function bellLeft(o){return o.act?.kind==='break'&&o.act.t<breakAt?crackLoss:crackLoss*Math.max(0,hermitRhythms.length-(o.cracks||0))}
-function hermitDanger(o){return !!o.act?.blows?.some(b=>b.kind==='low'&&o.act.t>b.at-(o.act.kind==='swipe'?swipeTell:.66)&&o.act.t<b.at+.03)}
+function hermitDanger(o){return !!o.act?.blows?.some(b=>b.kind==='low'&&o.act.t>b.at-(o.act.kind==='swipe'?swipeTell:o.act.kind==='low'?lowTell:.66)&&o.act.t<b.at+.03)}
 let hermitBits=[]
 function hermitBit(x,y,vx,vy,color,size=1){hermitBits.push({x,y,vx,vy,color,size,life:.4+Math.random()*.6})}
 function updateHermit(o,dt){
  for(const s of hermitBits){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=260*dt;s.life-=dt;if(s.y>floor){s.y=floor;s.vy*=-.35;s.vx*=.6}}
  hermitBits=hermitBits.filter(s=>s.life>0)
  for(const r of o.rings)r.age+=dt
- o.rings=o.rings.filter(r=>r.age<.7);o.bellHit+=dt;o.jolt+=dt
+ o.rings=o.rings.filter(r=>r.age<.7);o.bellHit+=dt;o.jolt+=dt;o.knock=(o.knock??9)+dt
  if(!o.hp&&deathAge>=.72&&deathAge-dt<.72){tollBell(147,.2,2);noise(500,60,.4,.5);shakeAge=0;shakeStrength=3.5}
  if(!o.hp&&deathAge>=.34&&deathAge-dt<.34){noise(300,50,.35,.5);shakeAge=0;shakeStrength=3}
 }
@@ -304,8 +308,9 @@ function hermitBladePose(o){
  const a=o.act,s=a.t,[from,to]=hermitOpening(o),end=to+.25
  if(a.kind==='low'){
   const at=lowWind
-  if(s<.1)return 'GL1'
-  if(s<at-.2)return 'L'+swung(s,5,2)
+  if(s<lowRest)return 'G'+swung(time,5,4)
+  if(s<lowRest+.1)return 'GL1'
+  if(s<at-.24)return 'L'+swung(s,5,2)
   if(s<at-.08)return 'Lz'
   if(s<at-.03)return 'LW'
   if(s<at+.09)return 'Wy'
@@ -314,7 +319,8 @@ function hermitBladePose(o){
  }
  const last=a.blows.length-1,i=a.blows.findIndex(b=>s<b.at+.11),b=a.blows[i<0?last:i],back=b.i%2
  if(i>=0&&s<b.at-.035){
-  const prev=a.blows[i-1],began=prev?prev.at+.11:0,since=s-began
+  const prev=a.blows[i-1],began=prev?prev.at+.11:comboRest,since=s-began
+  if(since<0)return 'G'+swung(time,5,4)
   if(since<(prev?.05:.12))return prev?(back?'DB1':'SU1'):'GU1'
   if(since<(prev?.1:.24))return prev?(back?'DB2':'SU2'):'GU2'
   if(s>b.at-.08)return back?'BS':'UD'
@@ -413,7 +419,7 @@ function drawHermit(o){
   c.restore();return
  }
  if(a.kind==='stagger'){part((s<.1?'DT':s<2.45?'T'+swung(s,4,4):s<2.57?'TG1':s<2.69?'TG2':'G0')+worn,jolt+(s<.25?calm*Math.sin(s*60):0));c.restore();return}
- part(hermitBladePose(o)+worn,jolt)
+ part(hermitBladePose(o)+worn,jolt+(o.knock<.24?calm*2*Math.sin(o.knock*60)*(1-o.knock/.24):0))
  c.restore()
 }
 function drawFallenHermit(o,part){
