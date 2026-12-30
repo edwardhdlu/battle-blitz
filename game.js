@@ -119,6 +119,8 @@ function updateEffects(dt){
   if(s.y>floor){s.y=floor;s.vy=-Math.abs(s.vy)*.55}
  }
  particles=particles.filter(s=>s.life>0)
+ for(const n of drifting)n.age+=dt
+ drifting=drifting.filter(n=>n.age<driftTime)
  for(let n of numbers)n.age+=dt
  numbers=numbers.filter(n=>n.age<.43)
 }
@@ -196,10 +198,33 @@ function reset(walkIn=false,nextLevel=level){
  if(level===7)Object.assign(enemy,{x:djinnX,fistX:0,turn:0,act:null,orbs:[],raged:false,swing:-9,flash:9,hole:9,holeAt:[0,-50],bolt:9,quake:9,jolt:9,surge:9,sky:[],nextBolt:1.2,hitAt:[0,0]})
  if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,owed:false,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
- slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[]
+ slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[];drifting=[]
  state='ready';hud();ui('hint').textContent='Tap Attack to begin'
 }
-function note(text,duration=.4){message=text;messageTime=duration}
+// Words hold still while they are news, then float up and fade. One that is cut
+// short by the next drifts off out of its way.
+let drifting=[]
+const driftTime=.45
+function note(text,duration=.4){
+ releaseNote();message=text;messageTime=duration
+}
+function releaseNote(){
+ if(messageTime>0)drifting.push({text:message,age:0})
+ messageTime=0
+}
+function noteColor(text){
+ return ['PERFECT','COUNTER +10','SPLIT OPEN'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
+}
+function drawNotes(){
+ const low=level===5||level>=7,y=viewHeight*.78-(low?42:60),x=low?34:72
+ for(const n of drifting){
+  const f=n.age/driftTime
+  c.globalAlpha=1-f*f
+  label(n.text,y-(reduced.matches?0:round(15*(1-(1-f)**2))),noteColor(n.text),10,x)
+ }
+ c.globalAlpha=1
+ if(messageTime>0)label(message,y,noteColor(message),10,x)
+}
 function sparks(x,y){
  for(let i=0;i<10;i++){
   const angle=i*Math.PI/5
@@ -467,7 +492,8 @@ function step(dt){
  }
  rageAge+=dt
  if(freeze>0){freeze-=dt;return}
- time+=dt;impact=Math.max(0,impact-dt);messageTime-=dt
+ time+=dt;impact=Math.max(0,impact-dt)
+ if(messageTime>0&&messageTime<=dt)releaseNote();else messageTime-=dt
  const u=player
  for(const k of ['guard','guardCool','clash','swing','cool','chain','hurt'])u[k]-=dt
  u.guardAge+=dt
@@ -778,7 +804,7 @@ function draw(){
   hint='Tap any button to resume'
  }else{
   // The duelist's blade flashes where this text would go, so it moves over the knight.
-  if(messageTime>0)label(message,viewHeight*.78-(level===5||level>=7?42:60),['PERFECT','COUNTER +10','SPLIT OPEN'].includes(message)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(message)?gold:'#ff8787',10,level===5||level>=7?34:72)
+  drawNotes()
  }
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
