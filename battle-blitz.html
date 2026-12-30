@@ -4820,7 +4820,8 @@ function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3,4,5,6].includes(requestedLevel)?requestedLevel:1
 const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves']
-// A line of lore, shown before each fight.
+// Set to true to show the parry tip and the line of lore under READY?
+const introLines=false
 const bossLore=[
  'He ate the gatekeeper, then took his job',
  'Her last target never turned around',
@@ -5391,12 +5392,15 @@ function draw(){
  let hint=''
  if(state==='ready'&&player.rushing)hint=''
  else if(state==='ready'){
-  // Quiet band behind the instructions.
-  c.globalAlpha=.72;box(0,viewHeight*.29-16,worldWidth,48,'#090c1b')
-  c.globalAlpha=1;for(const y of [-17,32])box(0,viewHeight*.29+y,worldWidth,1,'#6a5a56')
-  label('READY?',viewHeight*.29,ivory,15)
-  label('Block at the perfect time to parry',viewHeight*.29+15,sky,9)
-  label(bossLore[level-1],viewHeight*.29+26,'#ff9291',9)
+  // Quiet band behind the text, closed up around READY? when it stands alone.
+  const top=viewHeight*.29-(introLines?17:9),tall=introLines?49:34,middle=top+tall/2
+  c.globalAlpha=.72;box(0,top,worldWidth,tall,'#090c1b')
+  c.globalAlpha=1;for(const y of [top,top+tall])box(0,y,worldWidth,1,'#6a5a56')
+  if(introLines){
+   label('READY?',viewHeight*.29,ivory,15)
+   label('Block at the perfect time to parry',viewHeight*.29+15,sky,9)
+   label(bossLore[level-1],viewHeight*.29+26,'#ff9291',9)
+  }else label('READY?',middle+5,ivory,18)
   hint='Tap Attack to begin'
  }else if(finished()&&!resultReady()){
   hint=''
