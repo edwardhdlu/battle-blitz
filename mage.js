@@ -289,12 +289,13 @@ function drawMage(o){
  if(!o.hp&&deathAge>=.09)return drawMageBones(x,y,deathAge-.09)
  c.save()
  // Trailing folds and split hem.
- lichMantle.forEach((row,i)=>{
+ const cloth=wornLich(wearStage(o.hp))
+ cloth.mantle.forEach((row,i)=>{
   const f=i/23
   const drift=f*f*(2+Math.sin(time*5-i*.33)*2+9*p.sweep+4*p.push)
   sprite(x-9+drift,y+14+i,[row],pal)
  })
- sprite(x-10+round(p.wind-2*p.sweep),y+round(p.thrust-p.raise),lichHood,pal)
+ sprite(x-10+round(p.wind-2*p.sweep),y+round(p.thrust-p.raise),cloth.hood,pal)
  const bob=reduced.matches?0:round(2*Math.sin(time*3))
  drawSpellbook(x+13,y+18+bob,casting)
  drawScythe(x,y,p,pal)

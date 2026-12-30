@@ -268,10 +268,14 @@ const gorgonLooks=[gorgonTones,
 const gorgonArt=gorgonLooks.map(tones=>Object.fromEntries(Object.entries(gorgonParts).map(([k,v])=>[k,paintPart(v,tones)])))
 function gorgonEyes(o){const p=gorgonPose(o);return [[-7,-69.5],[-2,-69.5]].map(q=>{const [x,y]=leanPoint(q,gorgonLean[p.kind]);return [o.x+p.dx+x,floor+p.dy+y]})}
 function drawGorgonBody(o,look){
- const p=gorgonPose(o),art=gorgonArt[look],tones=look===2?stoneTones:o.raged?rageTones:snakeTones
- const part=(name,dx,dy)=>{const a=art[name];c.drawImage(a.img,round(o.x+dx+a.x),round(floor+dy+a.y))}
+ const p=gorgonPose(o),worn=wearStage(o.hp),tones=look===2?stoneTones:o.raged?rageTones:snakeTones
+ const part=(name,dx,dy)=>{const a=gorgonPart(look,worn,name);c.drawImage(a.img,round(o.x+dx+a.x),round(floor+dy+a.y))}
  const tail=tailPath(o),snake=i=>{
   const path=hairPath(o,i),set=look===2||(i<4&&o.stone[i])
+  if(i>3&&i-3<=worn){
+   // Cut short.
+   const stub=curve(path).slice(0,10),[x,y]=stub[9];thick(stub,5,set?stoneTones:tones,.1);blot(x,y,1.6,set?stoneTones[1]:'#8a2038');blot(x,y,.8,set?stoneTones[3]:'#ff8f9c');return
+  }
   drawSnake(path,set?stoneTones:tones,!set&&path.strike>.3,set)
  }
  c.imageSmoothingEnabled=false

@@ -267,22 +267,22 @@ const wolfCoats=[
  {a:'#62708f',b:'#99a8c6',c:'#cdd8ea',d:'#f2f7fd',e:'#4b5673',f:'#7986a2',g:'#b9c5da',h:'#ffffff',p:'#8d9ab4',q:'#c9d4e6',r:'#f1f6fc',s:'#ffffff',m:'#4b1029',n:'#8f1a30',E:'#3fb4f0',i:'#c8f2ff',W:'#fffbe8',X:'#0b0d1b'},
  {a:'#1c1e2e',b:'#32364d',c:'#505872',d:'#7681a0',e:'#131522',f:'#262a3d',g:'#3b4058',h:'#5f6786',p:'#0c0d16',q:'#171926',r:'#272a3b',s:'#414659',m:'#4b1029',n:'#8f1a30',E:'#ffb03a',i:'#fff0b0',W:'#fffbe8',X:'#0b0d1b'}
 ]
-function paintWolf([ox,oy,data],palette,flip){
+function paintWolf([ox,oy,data],palette,flip,stage=0){
  const rows=data.split('/').map(r=>r.replace(/(\d+)(.)/g,(_,n,ch)=>ch.repeat(+n))),w=Math.max(...rows.map(r=>r.length)),h=rows.length
  const img=document.createElement('canvas');img.width=w;img.height=h
  const g=img.getContext('2d');let eye=[ox+w-10,oy+8]
- rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){
+;(stage?woundRows(rows,stage):rows).forEach((r,j)=>{for(let i=0;i<r.length;i++){
   if(r[i]==='.')continue
   if(r[i]==='E')eye=[ox+i,oy+j]
   g.fillStyle=typeof palette==='string'?palette:palette[r[i]];g.fillRect(flip?w-1-i:i,j,1,1)
  }})
  return {img,x:flip?-(ox+w-1):ox,y:oy,front:ox+w-1,eye:[flip?-eye[0]:eye[0],eye[1]],flip}
 }
-function wolfSheet(palette){
- const sheet=flip=>Object.fromEntries(Object.entries(wolfFrames).map(([k,f])=>[k,paintWolf(f,palette,flip)]))
+function wolfSheet(palette,stage=0){
+ const sheet=flip=>Object.fromEntries(Object.entries(wolfFrames).map(([k,f])=>[k,paintWolf(f,palette,flip,stage)]))
  return {left:sheet(true),right:sheet(false)}
 }
-const wolfArt=wolfCoats.map(wolfSheet),wolfRage=wolfCoats.map(p=>wolfSheet({...p,E:'#ff2f45',i:'#ffd0c0'})),wolfFlash=wolfSheet(ivory)
+const wolfArt=wolfCoats.map(p=>wolfSheet(p)),wolfRage=wolfCoats.map(p=>wolfSheet({...p,E:'#ff2f45',i:'#ffd0c0'})),wolfFlash=wolfSheet(ivory)
 const fadeStart=1.5,fadeTime=1.3,fadeCache={}
 function fadedWolf(w,art,f){
  const level=Math.floor(f*16),key=w.coat+(art.flip?'l':'r')+level
@@ -297,7 +297,7 @@ function fadedWolf(w,art,f){
 function drawWolf(o,w){
  const p=wolfPose(o,w,o.clock),way=p.dir<0?'left':'right',snap=v=>round(v*arenaScale)/arenaScale
  const struck=w.struck<.055,jolt=w.struck<.2?4*(1-w.struck/.2)**2:0
- const art=(struck?wolfFlash:w.rage!==undefined?wolfRage[w.coat]:wolfArt[w.coat])[way][p.frame]
+ const art=(struck?wolfFlash:wolfLook(w))[way][p.frame]
  c.save();c.imageSmoothingEnabled=false
  // Echoes would swell the red outline, so only the bites leave them.
  if(p.fast&&!reduced.matches&&!wolfDanger(o,w))for(let k=3;k>0;k--){

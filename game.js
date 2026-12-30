@@ -104,6 +104,7 @@ function ringSteel(release=false){
  beep(release?152:245,52,.105,.22,'triangle')
 }
 function updateEffects(dt){
+ watchWear(enemy)
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
  if(level===8)updateGorgon(enemy,dt)

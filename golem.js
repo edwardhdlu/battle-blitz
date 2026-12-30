@@ -314,15 +314,18 @@ const golemStones={
 }
 // The same body at each width of the crack: a hairline, two stages of damage,
 // and split from top to bottom.
-const golemBodies=[.2,.45,.74,1.12].map((width,stage)=>{
+const golemBodies={}
+function crackedBody(stage,worn){
+ const width=[.2,.45,.74,1.12][stage]
  const wide=path=>path.map(([x,y,w])=>[x,y,Math.max(.35,w*width)])
  const crack=wide([[52,3,.6],[47,9,1.8],[49,14,2.8],[41,20,5.6],[37,25,5.8],[38,30,3.2],[31,35,1.9],[29,42,.6]])
  const forks=[[[37,25,3],[29,23,1.4],[23,26,.6]],[[43,20,3],[52,24,1.3],[58,23,.5]]].map(wide)
- return hollowOut(rock(66,43,23,outline.anvil,dusk,.2,150),[crack,...forks.slice(0,Math.max(0,stage))],7)
-})
+ return hollowOut(rock(66,43,23,outline.anvil,dusk,.2,150),[crack,...forks.slice(0,Math.max(0,stage)),...wornCracks.slice(0,worn).flat()],7)
+}
 function golemBody(o){
  // Closing runs back through the same stages.
- return golemBodies[Math.max(o.cracks,golemCracks-Math.floor(o.closing/.15),0)]
+ const stage=Math.max(o.cracks,golemCracks-Math.floor(o.closing/.15),0),worn=wearStage(o.hp)
+ return golemBodies[stage+'|'+worn]??=crackedBody(stage,worn)
 }
 // Where the front of a boulder meets the shield.
 const boulderReach=23
@@ -427,7 +430,7 @@ function golemPose(o){
 // Lay the stones out back to front. The same list feeds the collapse.
 const golemBury=37
 function golemParts(o,p){
- const parts=[],add=(stone,x,y,extra)=>parts.push({stone,x,y,...extra}),st=golemStones
+ const parts=[],add=(stone,x,y,extra)=>parts.push({stone,x,y,...extra}),worn=wearStage(o.hp),st=Object.fromEntries(Object.keys(golemStones).map(k=>[k,wornStone(k,worn)]))
  const buried=golemBury*p.sleep,sway=reduced.matches?0:.7*(1-p.sleep)*Math.sin(time*1.9)
  const settle=o.staggered?5-9*p.roar:Math.min(p.dy,4)
  const at=(x,y)=>[x+p.dx,y+sway+settle+buried-p.foot*.12]

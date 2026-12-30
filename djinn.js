@@ -309,9 +309,9 @@ function clearDithered(level){
  c.fillStyle=c.createPattern(ditherTiles[level],'repeat');c.fillRect(-20,-160,worldWidth+40,340);c.restore()
 }
 function drawDjinn(o){
- const p=djinnPose(o),lit=o.raged&&o.hp&&!reduced.matches&&(o.surge<.07||(o.surge>.14&&o.surge<.19)),art=djinnArt[lit?2:o.raged?1:0],snap=v=>round(v*arenaScale)/arenaScale
+ const p=djinnPose(o),lit=o.raged&&o.hp&&!reduced.matches&&(o.surge<.07||(o.surge>.14&&o.surge<.19)),look=lit?2:o.raged?1:0,worn=wearStage(o.hp),snap=v=>round(v*arenaScale)/arenaScale
  if(!o.hp){p.front='limp';p.rear='loose';p.head='hurt'}
- const part=(name,dx=0,dy=0)=>{const a=art[name];c.drawImage(a.img,snap(o.x+p.dx+dx+a.x),snap(floor+p.dy+dy+a.y))}
+ const part=(name,dx=0,dy=0)=>{const a=worn?djinnPart(look,worn,name):djinnArt[look][name];c.drawImage(a.img,snap(o.x+p.dx+dx+a.x),snap(floor+p.dy+dy+a.y))}
  c.save();c.imageSmoothingEnabled=false
  c.beginPath();c.rect(-60,-200,300,200+floor+2);c.clip()
  const still=reduced.matches?0:time,lean=(p.lean||0)*-.35*djinnSize
