@@ -72,4 +72,4 @@ Beat the Spectral Duelist or open http://localhost:8010/?level=6. A pale wolf an
 - The wolf behind goes for his heels, outlined in red. Jump to avoid 20 damage. It cannot be blocked or cut.
 - Each wolf bites, then the one behind goes for his heels before it bites again. Then they charge past each other and trade places. One jump clears both.
 
-The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase to stagger the wolf in front for 1.25 to 1.85 seconds. At 300 HP between them each phrase gains one more bite. When one falls the other howls and is enraged. It learns its partner's bites and charges back and forth past the knight.
+The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase to stagger the wolf in front for 1.25 to 1.85 seconds. At 300 HP between them each phrase gains one more bite. When one falls the other howls and is enraged. It charges past once and snaps twice, then repeats four phrases in order: a great leap, two charges and a leap, two snaps, two charges and two snaps.

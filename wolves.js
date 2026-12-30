@@ -23,12 +23,15 @@ const boldPhrases=[
  {snaps:[['snap',0],['snap',snapGap],['snap',snapGap]],trip:[['heel',0],['snap',landGap],['snap',snapGap],['snap',snapGap]]},
  {maul:[['maul',0],['maul',leapGap]],herd:[['heel',0],['maul',leapGap],['maul',leapGap]]}
 ]
+// The last wolf keeps to the routine the pair taught, in the same order. With no
+// partner behind him, it charges past and back again instead.
 const loneWolf={
- flurry:[['snap',0],['snap',snapGap],['maul',leapGap]],
- circle:[['pass',0],['pass',1],['snap',landGap],['snap',snapGap]],
- harry:[['maul',0],['snap',landGap],['snap',snapGap]],
- hunt:[['pass',0],['pass',1],['maul',leapGap]]
+ maul:[['maul',0]],
+ hunt:[['pass',0],['pass',1],['maul',leapGap]],
+ snaps:[['snap',0],['snap',snapGap]],
+ circle:[['pass',0],['pass',1],['snap',landGap],['snap',snapGap]]
 }
+const loneHints={return:'Jump, then two bites',maul:'One big leap',hunt:'Jump twice, then the big leap',snaps:'Two bites',circle:'Jump twice, then two bites'}
 const howlTime=1.35,entrance=.85
 function otherSide(o,w){return o.wolves[1-w.coat]}
 function rightWolf(o){return o.wolves.find(w=>w.hp>0&&w.side===1)}
@@ -41,7 +44,7 @@ function scheduleWolves(o){
  if(alone){
   if(!alone.side){o.phrase='return';moves=[['pass',0],['snap',landGap],['snap',snapGap]]}
   else{
-   if(!o.deck.length)o.deck=shuffled(Object.keys(loneWolf),o.phrase)
+   if(!o.deck.length)o.deck=Object.keys(loneWolf)
    o.phrase=o.deck.shift();moves=loneWolf[o.phrase]
   }
  }else if(o.turns>=2){o.turns=0;o.phrase='cross';moves=[['cross',0]]}
@@ -163,6 +166,7 @@ function wolvesHint(o){
  if(o.howling)return 'The last wolf is enraged'
  if(o.felled)return 'Staggered  ·  Strike now'
  const next=o.attacks.find(a=>o.clock<a.at)
+ if(next&&aloneWolf(o)&&loneHints[o.phrase])return loneHints[o.phrase]
  if(next?.kind==='cross')return 'They are trading places  ·  Jump'
  if(next?.red)return next.kind==='pass'?'Jump as it charges past':'Behind you  ·  Jump'
  if(!next)return player.charges?`Sword ×${player.charges}  ·  +10 damage per hit`:'Strike while it is close'
