@@ -143,7 +143,9 @@ function hud(){
  for(const bar of ui('boss').children)bar.style.width=enemy.hp/bossMaxHP*100+'%'
  if(level===6)packHud()
  ui('hp').classList.toggle('low',player.hp>0&&player.hp<=30)
- ui('block').disabled=player.stamina<tick&&!finished()
+ // Only looks switched off, so that a tap can still say why it won't work.
+ const spent=player.stamina<tick&&!finished()
+ ui('block').classList.toggle('spent',spent);ui('block').setAttribute('aria-disabled',spent)
 }
 const blockInputs=new Set()
 function guardingNow(u){
@@ -228,7 +230,10 @@ function press(key,source){
   return
  }
  const u=player
- if(key==='k'&&u.stamina>=tick){
+ if(key==='k'&&u.stamina<tick){
+  if(messageTime<=0||message!=='ENRAGED')note('NO STAMINA',.6)
+  beep(150,95,.1,.12)
+ }else if(key==='k'){
   u.attackQueued=false
   if(blockInputs.size||u.guardCool>0){
    if(source){blockInputs.add(source);u.swing=0;u.boost=false}
