@@ -88,8 +88,9 @@ function advanceGorgon(o,dt){
    if(look===a.looks[a.looks.length-1])return reflectGaze(o)
   }
   if(gazing(o)){
-   if(guardingNow(u)){a.burn=0;if(Math.random()<dt*50)gorgonBit(u.x+13,floor-15+Math.random()*8,20+Math.random()*50,-50+Math.random()*80,Math.random()<.5?'#fff8b0':'#ffd23c')}
-   else{
+   if(guardingNow(u)){
+    a.burn=0;leanOnShield(u,dt);if(Math.random()<dt*50)gorgonBit(u.x+13,floor-15+Math.random()*8,20+Math.random()*50,-50+Math.random()*80,Math.random()<.5?'#fff8b0':'#ffd23c')
+   }else{
     // Every moment in the open turns a little more of him to stone.
     a.burn+=dt
     if(a.burn>=.12){a.burn-=.17;stonePlayer(o,5)}
@@ -120,6 +121,17 @@ function advanceGorgon(o,dt){
   }
   if(a.t>shriekTime)nextGorgonAct(o)
  }
+}
+// Holding her gaze off wears him out: a full look costs two of his three bars.
+const gazeToll=.0575
+function leanOnShield(u,dt){
+ u.regen=0;u.toll=(u.toll||0)+dt
+ while(u.toll>=gazeToll&&u.stamina>0){u.toll-=gazeToll;u.stamina--}
+ if(u.stamina<tick){
+  // The shield drops, and the rest of it lands on him.
+  blockInputs.clear();u.guard=0;note('NO STAMINA',.6);beep(150,95,.1,.12)
+ }
+ hud()
 }
 function stonePlayer(o,loss){
  const u=player;loss=Math.min(loss,u.hp)
