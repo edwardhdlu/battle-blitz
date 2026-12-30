@@ -6,10 +6,10 @@ const gorgonTurns=[['bites','gaze','bites','sweep'],['bites','sweep','gaze']]
 const biteWind=.95,gazeWind=1.15,sweepWind=.9,sweepGap=.85,shriekTime=1.5
 const stunFall=.5,stunRise=2.3,stunEnd=2.75
 const gorgonLean={idle:0,gaze:-7,coil:9,lash:-14,hide:11,slump:-40}
-// Hair, from the root to the head. The first four bite. The rest only writhe.
+// Four snakes for hair, from the root to the head. Every one of them bites.
 const hair=[
- [[-6,-74],[-16,-77],[-20,-70],[-27,-70]],[[-4,-76],[-8,-86],[-17,-88],[-22,-83]],[[-1,-77],[-5,-90],[-12,-95],[-14,-101]],[[4,-75],[11,-87],[8,-97],[15,-103]],
- [[2,-70],[10,-80],[18,-80],[24,-87]],[[3,-68],[14,-72],[22,-67],[30,-71]],[[3,-64],[13,-62],[17,-53],[26,-52]]
+ [[-6,-73],[-17,-78],[-22,-70],[-30,-70]],[[-4,-76],[-9,-89],[-19,-92],[-25,-87]],
+ [[1,-77],[2,-90],[11,-96],[10,-105]],[[4,-73],[15,-79],[21,-70],[31,-74]]
 ]
 function biteBeat(o){return o.raged?.46:.56}
 function biters(o){return [0,1,2,3].filter(i=>!o.stone[i])}
@@ -34,11 +34,12 @@ function nextGorgonAct(o){
 // How long he has to cut whatever she has left lying in front of him.
 function gorgonOpening(o){
  const a=o.act
- if(a.kind==='bites'){const last=a.bites[a.bites.length-1].at;return [last+.04,last+(a.clean?1.25:.85)]}
+ if(a.kind==='bites'){const last=a.bites[a.bites.length-1].at;return [last+.04,last+.85]}
  if(a.kind==='sweep'){const last=a.sweeps[a.sweeps.length-1];return [last+.06,last+1.05]}
- if(a.kind==='stunned')return [stunFall-.05,stunRise]
+ if(a.kind==='stunned')return [stunFall-.05,stunUp(a)]
  return [9,9]
 }
+function stunUp(a){return a.short?stunRise-.35:stunRise}
 function gazing(o){const a=o.act;return a?.kind==='gaze'&&a.looks.some(l=>!l.cut&&a.t>=l.at&&a.t<l.end)}
 function advanceGorgon(o,dt){
  const a=o.act,prev=a.t,u=player
@@ -53,6 +54,11 @@ function advanceGorgon(o,dt){
   if(u.y<=floor-24&&!guardingNow(u)){a.clean=false;continue}
   incoming(10,false,false)
   if(u.clash<=0)a.clean=false
+  else if(a.kind==='bites'&&a.clean&&b===a.bites[a.bites.length-1]){
+   // Every one of them turned aside. She goes down as if from her own gaze, for less time.
+   o.act={kind:'stunned',t:.2,snake:null,short:true};note('STAGGERED',1.2)
+   shakeAge=0;shakeStrength=3.4;noise(300,60,.35,.45);beep(900,160,.3,.1);return
+  }
  }
  if(a.kind==='bites'){if(a.t>shut+.3)nextGorgonAct(o)}
  else if(a.kind==='sweep'){
@@ -99,7 +105,7 @@ function advanceGorgon(o,dt){
    if(high&&o.hp<=bossMaxHP/2){rouseGorgon(o);return}
   }
   if(crossed(stunFall))noise(300,70,.2,.25)
-  if(a.t>stunEnd)nextGorgonAct(o)
+  if(a.t>stunUp(a)+stunEnd-stunRise)nextGorgonAct(o)
  }else if(a.kind==='shriek'){
   if(crossed(.35)){
    // The stone cannot hold them any longer.
@@ -167,7 +173,7 @@ function gorgonPose(o){
   const next=a.sweeps.find(at=>s<at+.12)
   if(next!==undefined)p.kind=s<next-.12?'coil':'lash'
  }else if(a.kind==='stunned'){
-  p.kind=s<.14?'gaze':s<stunFall-.1?'hide':s<stunRise?'slump':s<stunRise+.18?'hide':'idle'
+  p.kind=s<.14?'gaze':s<stunFall-.1?'hide':s<stunUp(a)?'slump':s<stunUp(a)+.18?'hide':'idle'
   if(p.kind==='slump'){p.dy=round(calm*Math.sin(s*5)*.8);p.dx=-6}
  }else if(a.kind==='shriek'){p.kind=s<.35?'hide':s<1.2?'gaze':'idle';if(s>.35&&s<1.1)p.dx=calm*Math.sin(s*90)*1.2}
  if(o.jolt<.16)p.dx+=3*(1-o.jolt/.16)**2
@@ -179,7 +185,7 @@ function leanPoint([x,y],degrees){
 }
 // Four control points for one snake, in arena units.
 function hairPath(o,i){
- const p=gorgonPose(o),lean=gorgonLean[p.kind],still=reduced.matches||!o.hp?0:1,stone=i<4&&o.stone[i],a=o.act
+ const p=gorgonPose(o),lean=gorgonLean[p.kind],still=reduced.matches||!o.hp?0:1,stone=o.stone[i],a=o.act
  const rise=a?.kind==='gaze'?easeStep(a.t,.1,.6)*(1-easeStep(a.t,a.end||9,(a.end||9)+.3)):0
  const path=hair[i].map((q,k)=>{
   const f=k/3,[x,y]=leanPoint(q,lean+(stone?0:(o.trail-lean)*f)),sway=stone?0:still*f*(p.kind==='slump'?1.2:2.6)
@@ -213,7 +219,7 @@ function blot(x,y,r,color){
  const R=Math.ceil(r)
  for(let j=-R;j<=R;j++){const w=r*r-j*j;if(w>=0){const q=Math.sqrt(w);box(x-q,y+j,Math.max(1,round(2*q)),1,color)}}
 }
-const snakeTones=['#123230','#1f5a48','#39885a','#79bd6a','#c8e88c'],rageTones=['#1f1038','#4a2272','#8340a8','#c06ad0','#f4b4e4'],stoneTones=['#2c3238','#565f62','#838c8a','#aeb5ac','#dadccc']
+const snakeTones=['#123230','#1f5a48','#39885a','#79bd6a','#c8e88c'],rageTones=['#0c0b14','#1c1a28','#34303e','#5c5460','#f0b040'],stoneTones=['#2c3238','#565f62','#838c8a','#aeb5ac','#dadccc']
 function thick(P,w,tones,taper){
  // Outline first, then a dark body, then light along the upper edge.
  const n=P.length,r=P.map((_,i)=>w/2*(1-taper*i/(n-1)))
@@ -224,7 +230,7 @@ function thick(P,w,tones,taper){
  P.forEach(([x,y],i)=>{if(i%4<2)box(x-r[i]*.5,y-r[i]*.75,1,1,tones[4]);else if(i%4===2)box(x+r[i]*.2,y-r[i]*.1,1,2,tones[1])})
 }
 function drawSnake(path,tones,open,stone){
- const reach=Math.hypot(path[3][0]-path[0][0],path[3][1]-path[0][1]),P=curve(path,Math.max(8,Math.ceil(reach/3))),n=P.length;thick(P,path.strike>.5?5.8:5,tones,.36)
+ const reach=Math.hypot(path[3][0]-path[0][0],path[3][1]-path[0][1]),P=curve(path,Math.max(8,Math.ceil(reach/3))),n=P.length;thick(P,6.6,tones,.36)
  const [X,Y]=P[n-1],[px,py]=P[n-4],a=Math.atan2(Y-py,X-px),co=Math.cos(a),si=Math.sin(a),up=co>=0?-1:1
  const at=(x,y)=>[X+x*co-y*si,Y+x*si+y*co]
  const wedge=(len,off,w,grow,col,end=.55)=>{for(let k=0;k<=len;k+=.5){const [x,y]=at(k,off*(k/len));blot(x,y,Math.max(.6,w*(1-end*(k/len)**2))+grow,col)}}
@@ -262,10 +268,18 @@ const gorgonParts={
  slump:[-37,-66,'7.4X/6.X4nX/5.X2nml2kX/3.2X2n2l2kfjX/2.X3nl3kf2jiX/2.Xnml2k2f4ifX/.X2nl2kf4i3hX/.Xnmlkf3i4hgfX/X2nl2kf2i4h2gfX/Xnl2kf2i4h3g2fX/Xm2kf2h2fhfh2g2fX4.2X.2X/.2Xf2hf2hfh2g3fX3.XnmX2j2X/2.Xjifh6g4fX.X3nfji2fX/3.2fh6g5f2X3nlkfih2fX/4.X4fg6fhgf2n2lkfj3fX/5.X10f2g2fml3kfq3fX/6.X4f2t2f2g3f2l2kf3q2fX/7.3Xt3X6fl2kf3qpofX/12.Xn5f2l2kf2q2pofX/11.X3n3flu2kf2q2p3ofX/11.Xnf3l5kfq2p4ofX/11.Xfj2f4k2f2qp4o2fX/10.Xf2jijfk2f2q3p3ofgfX/10.X2ji2h2f2q3p5of2gfX/10.Xj2ih3f3p6of3gfX/10.Xjihg2f2p8of2g3f3X/9.X2jig3fp7o2f2g5f2n3X/9.Xj2ig2fX6o2f3g6f4nmX/9.XjihgfX.X2o3f4g6fn3m2n3X/9.Xjig2fX2.4Xf3g6fn3m4lfe4X/8.X2jig2fX6.X8f3m5l2kf4e2X/8.XjihgfX8.X6f3m3l5kf6eX/8.Xjih2fX9.X4f3m3l5kf3d5eX/8.Xjig2fX9.X3f3m2l6kf9deX/7.X2jhgfX10.X2n2m3l5k2f6c4dcdX/7.X5fX10.Xn2m3l5kfbr12caX/7.X4nfX10.Xn4l5kf2r4cr7c2bX/6.X3n2mkX10.Xnlkl5kf4a2cr8c2baX/6.X2nm2lkX10.Xf6k2X6a9c2b2aX/6.Xn2ml2kX10.Xj3f2kX2.4X2a9c2b2aX/5.X2nm2lkX10.Xjfjfi2fX6.3X8c2b2aX/5.X2nm2lkX10.Xifj2fXfn8.Xe2c2r3c2b2aX/5.Xnm2l2kX10.XiXjfX.X9.Xecr5c2b2aX/5.Xn2l3kX11.n.XfX11.X2e6c2b2aX/6.X3fkX15.n12.X2ed5c2b2aX/5.X3jiX28.X3ed5c2b2aX/4.Xjf2ihX28.X3ed5c2b2aX/4.Xfj4fX27.X2e3r3c3b2aX/4.Xj2f2jX28.X2e2d4c3b2aX/4.XfjfjifX26.X3e2d3c4b2aX/3.Xjfjif2gX26.X2e2d3c4b3aX/3.XifXhfX2fX25.Xe3d3c4b3aX/4.n2Xjf2Xn27.Xd4c4b4aX/6.XifX29.Xe3c4b4aX/7.2X30.Xe5b6aX/8.n31.Xb9aX/41.X8aX/42.3X3a2X/45.3X']
 }
 const gorgonTones={a:'#123230',b:'#1f5a48',c:'#39885a',d:'#79bd6a',e:'#c8e88c',f:'#3a4a4c',g:'#6d8a7c',h:'#a3c0a0',i:'#d3e4bc',j:'#f6fbdc',k:'#6a4420',l:'#b07a30',m:'#f0bc58',n:'#ffeaa8',o:'#5a2030',p:'#96343e',q:'#d0584a',r:'#d8cf8a',s:'#a89a58',t:'#7a2a3c',u:'#ff5a6a',v:'#fff8b0',w:'#ffd23c',X:'#0b0d1b'}
+// The warriors who came before, each caught at the end of his fight.
+const fallenParts={
+ guard:[-22,-50,'32.2X/31.X2e2X/31.X4e2X/30.X7e3X/30.X3e2d5e2X/19.X9.X4e4d5e2X/16.3XdX8.X3e2d2c5d3e2X/14.2X4daX6.X4e2d4cb2dc3deX/13.X3db3aX6.X3e2d5cb7caX/13.Xdb3a3X6.X3e2d4cb4c3b2aX/12.X2d2a2X3eX4.X3ed2b4cbcbc3b2aX/12.XdcaX5edX3.X3e2dc2bcb2c3b4aX/12.XdbaX3e3daX2.X3ed4c2bc4b3aX/12.XdbaX2e2d2cbX2.X2e2d4cbc4b4aX/12.XdbaX3d3cbaX.X2e2d5c6b2aX/12.Xd2aX2d2c5X.X2ed4c6b4aX/13.XaXd5cbXaX.Xe2d3c6b4aX/14.Xed4c2b2aX.Xe2d3c5b5aX/15.Xdc4baXaX.Xed2c5b6aX/15.Xecb5a5Xd2c4b6aX/15.Xdab5a2X2eXec3b7aX/15.3X5aX3e2dX2bab5a2X/14.X3eX2a2X2e2d2cXe7aX/14.X4e2XeXed2cb2aX4a3X/13.2X7eXecb4aXd3X/12.XdX2e5dXeb3a2X.X/11.XdX3e6dX2a2X/11.XdX3ed6c2XbX/10.X2dX3ed6c2b2aX/9.X2dcX2e2d6c2b2aX/8.X3dbX2e2d5c2b3aX/8.X2dcbXe2d6c2b3aX/8.Xd2cbaX2d5c3b3aX/8.Xdc2baXe4c5b2a6X/8.Xdc2baXe2c7b2aX5eX/8.Xdcb2a2Xd7b3aX3e2daX/8.Xdcba3Xeb9aX4dcaX/7.3XcbXdcXe10aX2d2cbaX/6.X2eXdXdca2X9aX5cbaX/6.X3eXdcaX2d9Xa4c2baX/7.XbdXca2Xdc2baX6aX3c2baX/7.2Xac3Xdc2b3a7Xec2b2aX/6.X2eXabdXc2b3aX6.Xec2b2aX/5.X2e2aX3aXb3aX7.Xed2b2aX/4.X2e2aXdX2aX3aX8.Xedcb2aX/3.Xed2aXd2b2X3aX9.Xedc4X/2.Xeda2Xc2b5aX10.Xe2X4e2X/.XedaXc3b5aX11.2X3e5dX/XedaX3b4a3X12.2Xe2c4baX/Xda2X4a3X16.Xd7aX/.2X2.4X20.8X'],
+ strike:[-23,-63,'44.2X/42.2XedX/40.2Xe2daX/39.X2eda2X/37.2Xed2aX/35.2Xe2da2X/33.2X2eda2X/25.2X4.2X2ed2aX/24.X2eX.2X3e2a2X/24.X2eaX3e3aX/25.X2dXec2a2X/25.2XcaX2aX/23.2XdcXb6X/22.X2dcaXbaX4dX/21.Xdc2a2X2aX3b2aX/20.XeXa2X2aXaX4aX/19.X2edXba2Xa6X/18.X2edcb2aXbaX4edX/17.X2edcb2aXd2aX5daX/16.X3edb2aXd2aX3d2c2bX/16.X4e2aX.XaX3d3cb2aX/16.X3edcX3.Xe2d3c2b2aX/16.X2e3daX.X2ed3c5X/16.X2e2dcbX.X2ed2c2b3aX/17.Xed3ca2Xe2dc2b2aXaX/17.Xed3cbX.X3cb3aXaX/18.Xd3cba2Xea2b2aXaX/18.Xe2c3bX.X6aX/19.X2c3ba4X3aX/19.Xe3b2aX3e4X/20.Xcb4aX3eda2X/19.2Xe5aXe3dbXdX/18.X2eX4aXe2d3caXdX4.3X/18.X3eX2aX3d4caXcdX2.X3dX/17.X4ed2X4d2c3bX2cd2X2d2caX/17.X3e4d6c3baX2b3dc2baX/16.X4e2d7c2b3aX3bc2b3aX/16.X3e2d7c2b4aX7a2X/15.X4e2d5c4b3aX6a2X/15.X3e2d6c3b4a2X4aX/15.Xe4d5c4b3aX2.4X/16.X3d6c3b4aX/16.Xe5c6b3aX/16.Xe3c7b4aX/15.2Xed9b3a2X/14.XdXecb11aXe2X/13.X3dXb11aX4e2X/11.2X3dcXd11aX3dedeX/10.X4dc2b12X2c2dc2daX/9.X4dc2b4a2X7a6cbaX/8.X3d2c2b4aX2.3X5a4c2baX/7.X3dc3b3a2X6.3X2a4c2baX/6.X3dc2b4aX11.3X3cb2aX/6.X2dc2b4aX14.Xe2cb2aX/5.X2dc2b3a2X15.Xe2c2baX/4.X3d2b3aX18.Xdc2baX/3.X3d2b3aX19.Xec2baX/3.X2d2b3aX20.Xec2b2aX/2.5X3aX21.Xedb4X/.2X4d3X22.Xe2X4e2X/X3d5cX22.2X3e5dX/Xd6baX22.2Xe2c4baX/Xc7aX23.Xd7aX/.8X25.8X'],
+ broken:[-29,-23,'24.2X/23.XedX4.X/22.X3eX3.XdX/21.X3e2dX.X2eX/20.X3e2dceX3edX2.X/20.X2e2d3c3e2de2XdX/20.Xe2dX2cbX3dcXdedX/20.Xec7bc4bdaX/20.Xeb14aX/20.Xd15aX/4.8X8.18X/3.X7dcX7.Xed2cb2a2X2d2c2baX16.3X/2.X2d6baX6.X2edc2b2a2Xd3c2b2aX10.7Xe3X/2.Xdb7a3X4.X2edcb2aX2.Xd2c2b2aX7.3X4eX6e3X/.X2d2a6X3eX3.Xe2dcb2aX2.Xd2c2b2aX6.X7eXe3d5e3X/.XdbaX2e8dX2.Xedc2baX4.Xc3b2aX6.X4e3dXe4c2d5eX/X2d2aXe5d4cdX.Xedcb2aX4.Xd3b2aX6.Xe4d2cXeb3a3b2d3eX/.X2aXe2d7cb2a2Xedcb2aX4.Xdc2b2aX.X3.X2ed6cX8abc2deX/2.3Xed3cX2c3b2a2Xe5X5.Xdc6XdX2.Xedc7b5X5a3cdX/3.XeX3cbX5ba4X5e2X3.3X4dX2eX2.Xe2b6a4b2a4X2a3bdX/2.X2ecXa2bX6a2X3e6dX2.X3d3cXecbX.Xd13aX4.2X5aX/2.Xd3aXaXa2X4a2Xe2c5baX2.Xd4bX2d3aX.10X4aX6.X4aX/3.6X5aXaX.Xd8aX2.Xc5a5X12.4X8.4X/9.7X3.9X4.9X'],
+ recoil:[-11,-50,'17.X/16.Xd3X/15.X2dc2d2X/15.Xc3b3dX/15.3X2a3caX/14.X3e3X2baX/6.4X3.X5edXdbaX/5.X3edX.X3e4dXd2aX/5.Xe2daX.X2e2d3cXdbaX/4.X2ecba2X2e2d4cXdbaX/3.X2edc2a2X2e3Xc2bXd2aX/3.XedcbaX.XedX2c3baXaX/2.X3eb2aX.Xed2c3b3aX/.X4e2aX2.XedXc2b3aX/.X2e3dX3.XeXc2b4aX/X2e4dc4Xeba2b3aX/Xe2d4c4eX6aX/Xe6cb4d3X2aX.X9.2X/Xdb2a5b2cbaXe4XdX7.X2dX/.2X7ab3aX2eX4d2X4.X2dcaX/3.3X7aXd2eX6dX2.X2dcbaX/6.3X3aX4dXd2cdc2d2X2dcb2aX/7.Xe3Xd3cdXd2b4c3dcb2aX/7.X3ed6cXba4bcdc2baX/6.X3e2d7cX3a6b2aX/6.X3e2d3c5b2X5ab2aX/6.X3ed3c5b3a2X5aX/6.Xe3d3c4b4aX.X4aX/6.Xe2d4c3b5aX2.4X/6.Xed4c3b5aX/5.X2ed3c4b4aX/4.2Xe2dc5b4aX/4.2Xe2c2b7aX/4.2Xeb10a2X/4.2Xd10aXcdX/3.X2e11X3caX/3.X2edc2b2aX8cX/3.X2edcb2a2Xab4cbcbX/2.X3edcb2aX.Xabc5baX/2.X3edcbaX3.Xa6baX/2.X3edcbaX4.Xa6baX/2.X2e2dcbaX5.X6baX/2.X2e2dcbaX6.X6bX/3.X2d3caX6.Xd5baX/3.Xed2c2baX6.X5baX/4.6XaX7.X4b2aX/3.2X5e2X7.Xd3b2aX/2.X3e6dX7.X5aX/2.Xe2c5baX7.Xd4aX/2.Xd8aX8.X4aX/3.9X10.4X'],
+ relics:[-19,-18,'3.2X/2.X2dX/2.XdcaX/2.XdbaX22.3X/3.Xba3X18.2X3eX/2.2XcaX2eX14.3X5eaX/.X2e2Xed2aX12.X8edX/X2e5a2X12.X8edcaX/Xd2a4X13.X7e4dbX/.4XdbaX11.X5edb4dcbaX/4.XebaX11.X4e2db2d4caX/4.XebaX10.X4e3dcb5cbX/4.XecaX9.X4e3d2cb3c3baX/5.XdaX9.X2e4d4c6baX/5.XeaX9.Xe4d2cbc8baX/5.XebX9.Xed2c3b2c8baX/6.XcaX7.X2ed2b4c6b4aX/6.XeaX7.Xd3c9b7aX/6.XdaX8.2Xba2b2a2b2ab7aX']
+}
 function toneShift(to){return Object.fromEntries(Object.entries(gorgonTones).map(([k,v])=>[k,to[k]||v]))}
 const stoneRow={a:0,b:1,c:2,d:3,e:4,f:0,g:1,h:2,i:3,j:4,k:0,l:1,m:3,n:4,o:0,p:1,q:2,r:3,s:2,t:0,u:2,v:3,w:2}
 const gorgonLooks=[gorgonTones,
- toneShift({a:rageTones[0],b:rageTones[1],c:rageTones[2],d:rageTones[3],e:rageTones[4],f:'#39405c',g:'#6d7a98',h:'#a2b0c4',i:'#d2dce6',j:'#ffffff',o:'#241440',p:'#43246e',q:'#6c3fa0',r:'#f0c0d8',s:'#b07aa8',u:'#c0ff6a',v:'#ffffff',w:'#ffe45c'}),
+ toneShift({a:rageTones[0],b:rageTones[1],c:rageTones[2],d:rageTones[3],e:rageTones[4],f:'#3a2c30',g:'#7a6660',h:'#b09a86',i:'#dcc8a8',j:'#fff2d4',o:'#2a1010',p:'#5c1c18',q:'#a03424',r:'#ffb83a',s:'#a86a20',u:'#ffffff',v:'#ffffff',w:'#ffe45c'}),
  toneShift(Object.fromEntries(Object.entries(stoneRow).map(([k,i])=>[k,stoneTones[i]])))]
 const gorgonArt=gorgonLooks.map(tones=>Object.fromEntries(Object.entries(gorgonParts).map(([k,v])=>[k,paintPart(v,tones)])))
 function gorgonEyes(o){const p=gorgonPose(o);return [[-7,-69.5],[-2,-69.5]].map(q=>{const [x,y]=leanPoint(q,gorgonLean[p.kind]);return [o.x+p.dx+x,floor+p.dy+y]})}
@@ -273,19 +287,15 @@ function drawGorgonBody(o,look){
  const p=gorgonPose(o),worn=wearStage(o.hp),tones=look===2?stoneTones:o.raged?rageTones:snakeTones
  const part=(name,dx,dy)=>{const a=gorgonPart(look,worn,name);c.drawImage(a.img,round(o.x+dx+a.x),round(floor+dy+a.y))}
  const tail=tailPath(o),snake=i=>{
-  const path=hairPath(o,i),set=look===2||(i<4&&o.stone[i])
-  if(i>3&&i-3<=worn){
-   // Cut short.
-   const stub=curve(path).slice(0,10),[x,y]=stub[9];thick(stub,5,set?stoneTones:tones,.1);blot(x,y,1.6,set?stoneTones[1]:'#8a2038');blot(x,y,.8,set?stoneTones[3]:'#ff8f9c');return
-  }
+  const path=hairPath(o,i),set=look===2||(o.stone[i])
   drawSnake(path,set?stoneTones:tones,!set&&path.strike>.3,set)
  }
  c.imageSmoothingEnabled=false
  if(!tail.front)thick(curve(tail.path),9,tones,.8)
- for(const i of [6,5,4,3])snake(i)
+ for(const i of [3,2])snake(i)
  part('base',0,0);part(p.kind,p.dx,p.dy)
  if(tail.front)thick(curve(tail.path,14),8,tones,.6)
- for(const i of [2,1,0])snake(i)
+ for(const i of [1,0])snake(i)
 }
 // Beaten, her own curse takes her from the coils up. Then she breaks apart.
 const crumbleStart=1.15
@@ -412,7 +422,7 @@ function drawGorgonFront(o){
    }
   }
   if(next)gorgonGlint(...mid,next.at-a.t,22)
- }else if(a.kind==='stunned'&&a.t<.36){
+ }else if(a.kind==='stunned'&&!a.short&&a.t<.36){
   const f=easeStep(a.t,0,.12),fade=1-easeStep(a.t,.18,.36),k=a.snake,head=k===null?mid:hairPath(o,k)[3],to=[shield[0]+(head[0]-shield[0])*f,shield[1]+(head[1]-shield[1])*f]
   gazeLight(shield,to,6*fade,'#ffd23c',.7*fade);gazeLight(shield,to,3*fade,'#ffffff',fade);drawGlow(shield[0],shield[1],20,'#ffd76a',fade)
   if(a.t<.12){gazeLight(mid,shield,10,'#ffc83c',.5);gazeLight(mid,shield,4,'#fff8b0',.8)}
@@ -421,7 +431,7 @@ function drawGorgonFront(o){
 }
 
 let templeLayer=null
-// A drowned green hall, with the warriors who came before still on guard.
+// A drowned green hall, and the warriors who got this far before him.
 function buildTemple(){
  const layer=document.createElement('canvas');layer.width=160;layer.height=290
  const g=layer.getContext('2d'),rand=seeded(8088);g.translate(8,120)
@@ -446,20 +456,15 @@ function buildTemple(){
  rect(-8,-18,160,9,far[1]);rect(-8,-18,160,1,far[0]);for(let x=-4;x<152;x+=9){rect(x,-15,4,4,far[3]);rect(x,-15,4,1,far[2])}
  for(let i=0;i<30;i++)rect(86+i,-18,1,9-Math.abs(i-15)*.6+(i*5)%3,'#1a3848')
  column(26,8,-4,far);column(50,8,34,far,true);column(100,8,-4,far);column(122,8,-4,far)
- // Every statue here once carried a sword.
- function warrior(x,rise,[a,b,d,e]){
-  const y=70-rise
-  rect(x-4,y+12,10,16,b);rect(x-4,y+12,3,16,a);rect(x+4,y+12,2,16,d)
-  rect(x-4,y+27,4,10+rise,b);rect(x+2,y+27,4,10+rise,d);rect(x-4,y+27,1,10+rise,a)
-  rect(x-3,y+2,8,9,b);rect(x-3,y+2,3,9,a);rect(x-2,y+6,5,1,e);rect(x,y+7,1,4,e);rect(x-1,y-1,5,3,d);rect(x+3,y,3,8,d)
-  rect(x+8,y-12,1,49+rise,d);rect(x+7,y-15,3,5,b);rect(x+5,y+14,4,3,b)
-  for(let q=-7;q<=7;q++){const w=round(Math.sqrt(50-q*q));rect(x-6-w,y+20+q,2*w,1,b);rect(x-6-w,y+20+q,2,1,a);rect(x-8+w,y+20+q,2,1,d)}
-  rect(x-7,y+17,2,7,a);rect(x-9,y+19,6,2,a);rect(x-8,y+36+rise,16,1,e)
-  // Moss has had time to settle on them.
-  for(let i=0;i<9;i++){const k=(i*5)%11;rect(x-4+k,y+11+(i*7)%3+(k>8?3:0),1,1+i%3,'#4c8a54')}
-  rect(x-3,y+1,4,1,'#5fa060')
+ // Nobody posed for these. Moss has had time to settle on them.
+ function fallen(name,x,y,tones,moss){
+  const p=paintPart(fallenParts[name],{X:tones[0],a:tones[1],b:tones[2],c:tones[3],d:tones[4],e:tones[5]});g.drawImage(p.img,x+p.x,y+p.y)
+  const d=p.img.getContext('2d').getImageData(0,0,p.img.width,p.img.height).data,W=p.img.width,at=(i,j)=>j>=0&&i>=0&&i<W&&d[(j*W+i)*4+3]>0
+  for(let j=0;j<p.img.height;j++)for(let i=0;i<W;i++)if(at(i,j)&&!at(i,j-1)&&speckle((i+x)/3,(j+y)/3,17)>.62)for(let k=0;k<1+(i*5)%moss;k++)if(at(i,j+k))rect(x+p.x+i,y+p.y+j+k,1,1,k?'#3c6a48':'#5fa060')
  }
- warrior(64,0,['#5d7884','#48626f','#354c5a','#22343f']);warrior(136,1,['#5d7884','#48626f','#354c5a','#22343f']);warrior(12,3,['#7f98a0','#627d88','#47606d','#2a3e4a'])
+ const dim=['#101b28','#22343f','#354c5a','#48626f','#5d7884','#7590a0'],clear=['#0f1822','#2c404c','#48606c','#647e8a','#849ca4','#a8bcc0']
+ fallen('strike',58,107,dim,3);fallen('recoil',131,107,dim,3)
+ fallen('relics',38,109,dim,2);fallen('broken',84,108,dim,3);fallen('guard',18,110,clear,3)
  column(-4,11,-150,near);column(142,14,-150,near)
  for(let i=0;i<36;i++){
   const from=i%3?-9:-120,long=i%3?6+rand()*24:52+rand()*48;let x=(i*37)%156-6

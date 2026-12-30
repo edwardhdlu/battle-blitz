@@ -62,7 +62,7 @@ function djinnPart(look,stage,name){
  return djinnWear[key]??=(([ox,oy,data])=>paintPart([ox,oy,wornDjinn(gridOf(unpackRows(data)),name,ox,oy,stage).map(r=>r.join('')).join('/')],[djinnTones,djinnRage,djinnLit][look]))(djinnParts[name])
 }
 
-// Gorgon: stone spreads over her skin and scales.
+// Gorgon: stone spreads over her skin and scales, and her gold cracks.
 const stoneCreep=[9,.7,.6,.51],gorgonWear={}
 function gorgonPart(look,stage,name){
  if(look===2||!stage)return gorgonArt[look][name]
@@ -75,6 +75,10 @@ function gorgonPart(look,stage,name){
    const d=creep(i,j)-stoneCreep[stage]
    if(d>0)row[i]=d<.025?'A':'ABCDE'[stoneRow[ch]]
   }))
+  for(const gold of clumps(grid,'klmn').filter(l=>l.length>14)){
+   const mid=gold.reduce((s,p)=>s+p[0],0)/gold.length
+   for(const [i,j] of gold)if(round(i-mid-[0,1,1,0,-1][(j+100)%5])===0||stage>2&&round(i-mid-5+[0,1,0,-1][(j+100)%4])===0)grid[j][i]='X'
+  }
   return paintPart([ox,oy,grid.map(r=>r.join('')).join('/')],tones)
  })(gorgonParts[name])
 }
@@ -150,7 +154,7 @@ function watchWear(o){
  for(let i=0;i<14;i++){
   const a=-.4-i*.17,v=40+i%4*18
   if(level===7){const [x,y]=djinnSpot(o,[now===3?-14:12,-100]);stormBit(x,y,Math.cos(a)*v,Math.sin(a)*v,i%3?'#d2d4de':'#52536a')}
-  else if(level===8){const q=hairPath(o,3+now)[2];gorgonBit(q[0]+i%5,q[1]-i%4,Math.cos(a)*v,Math.sin(a)*v,(o.raged?rageTones:snakeTones)[1+i%4])}
+  else if(level===8){const q=hairPath(o,now)[1];gorgonBit(q[0]+i%5,q[1]+i%8*3,Math.cos(a)*v,Math.sin(a)*v,stoneTones[1+i%4])}
   else if(level===4)golemChips.push(chip(o.x-24+i*4,floor-62+i%5*7))
   else particles.push({x:o.x-8+i,y:floor-o.lift-18-i%5*4,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v*.6,life:.4})
  }
