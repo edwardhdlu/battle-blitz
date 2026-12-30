@@ -86,7 +86,7 @@ function advanceCurtain(dt){
 // YOU lands on the first three notes of the fanfare and WIN on the last three.
 // The space takes the note between. Then the letters sway to the march.
 function drawVictory(){
- const age=endAge(),word='YOU WIN',y=viewHeight*.5
+ const age=endAge(),word='YOU WIN',y=viewHeight*(level===lastLevel?.44:.5)
  c.save();c.font='30px Jersey';c.textAlign='left';c.lineWidth=3;c.lineJoin='round'
  const gap=1.5,widths=[...word].map(l=>c.measureText(l).width)
  let x=worldWidth/2-(widths.reduce((a,b)=>a+b)+gap*(word.length-1))/2
@@ -108,6 +108,11 @@ function drawVictory(){
   x+=widths[i]+gap
  }
  c.restore()
+ if(level===lastLevel){
+  c.globalAlpha=reduced.matches?endFade():easeStep(age,1.1,1.6)
+  label("You've reached the end so far",y+17,ivory,10);label('but more bosses to come!',y+28,sky,10)
+  c.globalAlpha=1
+ }
  if(reduced.matches)return
  const width=worldWidth-2*left
  for(let i=0;i<9;i++){
