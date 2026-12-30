@@ -4528,7 +4528,10 @@ function nextDjinnAct(o){
  const turns=djinnTurns[o.raged?1:0],kind=turns[o.turn%turns.length],twin=kind==='twin',first=!o.turn&&!o.raged
  o.turn++;o.orbs=[]
  if(kind==='quake')o.act={kind,t:0,slams:o.raged?2:1}
- else if(kind==='skims')o.act={kind,t:0,count:2}
+ else if(kind==='skims'){
+  // Two sparks, then three, then two again.
+  o.skimRuns=(o.skimRuns||0)+1;o.act={kind,t:0,count:o.skimRuns%2?2:3}
+ }
  else o.act={kind:'rally',twin,t:0,thrown:0,throws:twin?2:1,charge:first?1.05:o.raged?.65:.8,returns:twin?2:3}
 }
 function djinnSpot(o,[x,y]){const p=djinnPose(o),k=djinnSize;return [o.x+p.dx+x*k,floor+p.dy+y*k]}

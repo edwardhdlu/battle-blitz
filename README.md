@@ -80,7 +80,7 @@ Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and h
 
 - Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it. His throws always go medium, fast, slower, and then the last one floats back slowly. Return that and he is beaten: the ball hits him for 10 damage plus 10 for each perfect parry, and he falls within reach. A plain block pops the ball back but does not count toward the rally.
 - Slam: jump the red outline to avoid 20 damage. His fist then sticks in the stones for about a second and can be cut.
-- Sparks: jump two red sparks that skim along the ground for 20 damage each.
+- Sparks: jump the red sparks that skim along the ground for 20 damage each. There are two the first time, then three, and so on in turn.
 
 He always repeats rally, slam, rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him, ENRAGED flashes up and he turns storm-dark with electric blue light. Lightning then splits the sky every second or two. With reduced motion the flashes are off. From then on he always throws two balls at once, on a galloping beat of six parries: one-two, one-two, one-two. He repeats two balls, two slams, two balls, sparks.
 
