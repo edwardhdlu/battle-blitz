@@ -748,7 +748,7 @@ function draw(){
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
  if(level===9)groundShadow(enemy.x+3,36)
- else if(level===8){if(enemy.hp||deathAge<crumbleStart+.3)groundShadow(enemy.x+4,34)}
+ else if(level===8)groundShadow(enemy.x+4,34)
  else if(level===7){const p=djinnPose(enemy);if(enemy.hp||deathAge<.8)groundShadow(enemy.x+p.dx,24*djinnSize*(enemy.hp?1:1-deathAge/.8),Math.max(0,-p.dy))}
  else if(level===6)drawWolfShadows(enemy)
  else if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)

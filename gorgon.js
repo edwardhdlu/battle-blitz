@@ -330,7 +330,7 @@ let gorgonRuin=null
 function drawGorgon(o){
  c.save()
  if(o.hp){drawGorgonBody(o,o.raged?1:0);c.restore();return}
- const top=floor-108,line_=floor+2-(112*easeStep(deathAge,.12,.8))
+ const top=floor-128,line_=floor+2-(136*easeStep(deathAge,.12,.8))
  if(deathAge<crumbleStart||reduced.matches&&deathAge<crumbleStart+.4){
   c.save();c.beginPath();c.rect(-20,-200,200,line_+200);c.clip();drawGorgonBody(o,o.raged?1:0);c.restore()
   c.save();c.beginPath();c.rect(-20,line_,200,300);c.clip();drawGorgonBody(o,2);c.restore()
@@ -345,23 +345,58 @@ function drawGorgon(o){
  }
  if(!gorgonRuin){
   drawGorgonBody(o,2)
-  const {e,f}=c.getTransform(),w=130,h=112,layer=document.createElement('canvas');layer.width=w;layer.height=h
+  const {e,f}=c.getTransform(),w=130,h=132,layer=document.createElement('canvas');layer.width=w;layer.height=h
   const g=layer.getContext('2d');g.imageSmoothingEnabled=false
   g.drawImage(scene,-e/arenaScale-(o.x-66),-f/arenaScale-top,scene.width/arenaScale,scene.height/arenaScale)
   c.save();c.resetTransform();c.clearRect(0,0,scene.width,scene.height);c.restore()
-  // Uneven lumps, lowest first to let go.
-  const lumps=[],rand=seeded(41)
-  for(let y=0;y<h;y+=8)for(let x=y%16?-4:0;x<w;x+=9)lumps.push({x,y,w:9,h:8,late:(h-y)/h*.2+rand()*.12,vx:(rand()-.5)*34,rest:rand()})
-  gorgonRuin={layer,lumps}
+  gorgonRuin=breakGorgon(o,layer)
  }
  const t=deathAge-crumbleStart
- for(const l of gorgonRuin.lumps){
-  const s=Math.max(0,t-l.late),drop=300*s*s,ground=108-l.h-l.rest*9*Math.max(0,1-Math.abs(l.x-66)/44)
-  const y=Math.min(Math.max(l.y,ground),l.y+drop),x=l.x+l.vx*Math.min(s,.5)
-  if(y>=ground&&l.rest>.5&&Math.abs(l.x-66)>46)continue
-  c.drawImage(gorgonRuin.layer,l.x,l.y,l.w,l.h,round(o.x-66+x),round(top+y),l.w,l.h)
+ c.imageSmoothingEnabled=false
+ for(const part of gorgonRuin){
+  const age=Math.max(0,t-part.delay),drop=part.rest-part.y,land=Math.sqrt(Math.max(0,drop)/270),b=Math.min(1,Math.max(0,(age-land)/.15))
+  const x=part.x+part.vx*Math.min(1,age/(land+.15))*.5,y=age<land?part.y+270*age*age:part.rest-10*b*(1-b)
+  // Long pieces topple over on the way down.
+  const img=part.upright&&age<land*.55?part.upright:part.stone.base
+  c.drawImage(img,round(o.x+x-img.width/2),round(floor+y-img.height/2))
+ }
+ // Dust rolls out along the flags.
+ const f=(t-.12)/.85
+ if(f>0&&f<1&&!reduced.matches){
+  c.globalAlpha=.55*(1-f)
+  for(const side of [-1,1])for(let i=0;i<8;i++)disk(round(o.x+4+side*(10+i*5+24*Math.sqrt(f))),round(floor-3-(i%3)*3-10*f),round((3+i%3)*(1.25-f*.5)),i%2?'#7f8d88':'#aeb8ae')
+  c.globalAlpha=1
  }
  c.restore()
+}
+// Jagged pieces that come down on each other and settle into a heap. Her head comes
+// away whole and ends up in front, still staring.
+function breakGorgon(o,layer){
+ const w=layer.width,h=layer.height,g=layer.getContext('2d'),blank=()=>{const el=document.createElement('canvas');el.width=w;el.height=h;return el}
+ const [hx,hy]=leanPoint([-2,-70],gorgonLean.hide),cx=66+hx,cy=128+hy,size=22
+ const head=document.createElement('canvas');head.width=head.height=size
+ const k=head.getContext('2d'),d=g.getImageData(0,0,w,h)
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const X=round(cx-size/2+x),Y=round(cy-size/2+y),q=(Y*w+X)*4,r=Math.hypot((x-size/2)*1.12,y-size/2)+1.3*(speckle(x/2.4,y/2.4,6)-.5)
+  if(r>9.6||!d.data[q+3])continue
+  k.fillStyle=r>8.6?ink:`rgb(${[0,1,2].map(n=>d.data[q]<30?d.data[q+n]:Math.min(225,round(d.data[q+n]*1.3+8)))})`;k.fillRect(x,y,1,1);g.clearRect(X,Y,1,1)
+ }
+ const parts=shardsOf({base:layer,glow:blank(),w:w-2,h:h-2}).map((stone,i,all)=>{
+  let upright=null
+  if(stone.base.height>stone.base.width*1.25&&stone.base.height<26){
+   upright=stone.base
+   const el=document.createElement('canvas');el.width=upright.height;el.height=upright.width
+   const r=el.getContext('2d');r.translate(i%2?el.width:0,i%2?0:el.height);r.rotate(i%2?Math.PI/2:-Math.PI/2);r.drawImage(upright,0,0)
+   stone={...stone,base:el,w:el.width-2,h:el.height-2}
+  }
+  const x=w/2-66+stone.ox,y=h/2-128+stone.oy,spread=(i*41%all.length)/all.length-.5
+  // Everything is drawn in toward the middle, so that it heaps.
+  return {stone,upright,x,y,vx:2*(x*.62+spread*30+3-x),delay:.02+.22*Math.min(1,-y/90)+.05*Math.abs(spread)}
+ })
+ const piled=pileRubble(parts)
+ const skull={stone:{base:head,w:size-2,h:size-2},x:hx,y:hy,vx:2*(-38-hx),delay:.3,rest:0}
+ skull.rest=-size/2+2
+ return [...piled,skull]
 }
 // Whatever brings the knight down here, it is her look that ends him. He goes to
 // stone from the feet up with his shield raised, one more statue in the hall.
@@ -468,10 +503,52 @@ function buildTemple(){
   const v=Math.max(0,Math.min(4.99,(1-Math.hypot((x-84)/116,(y-40)/112))*5.7)),n=Math.floor(v)+(v%1>(bayer[(y&3)*4+(x&3)]+.5)/16?1:0)
   rect(x,y,1,1,air[n])
  }
+ // The back wall: old courses of stone, a serpent carved right along it, and arches
+ // open to the night, where the hall goes on and so do the dead.
+ const arches=[[13,11,34],[42,7,44],[79,19,22],[115,6,44],[138,7,38]],wall=['#0b1824','#102130','#152a3a','#1b3545','#254552'],night=['#143440','#1d4851','#2b6066','#437c7a','#649a8c']
+ const within=(x,y,[cx,r,top],grow=0)=>Math.abs(x-cx)<r+grow&&(y>=top+r||Math.hypot(x-cx,y-top-r)<r+grow)
+ const tint=(x,y,v,list)=>{v=Math.max(0,Math.min(list.length-1.01,v));const n=Math.floor(v);return list[n+(v%1>(bayer[(y&3)*4+(x&3)]+.5)/16?1:0)]}
+ for(let y=-9;y<108;y++)for(let x=-8;x<152;x++){
+  const open=arches.find(a=>within(x,y,a))
+  if(open){rect(x,y,1,1,tint(x,y,3.9-Math.hypot((x-70)/60,(y-66)/34)*2.1+(y>92?-(y-92)*.14:0),night));continue}
+  const ring=arches.find(a=>within(x,y,a,4)),lit=1.9-Math.hypot((x-70)/90,(y-40)/70)*1.3
+  if(ring){
+   const a=Math.atan2(y-ring[2]-ring[1],x-ring[0]),d=Math.hypot(x-ring[0],Math.min(0,y-ring[2]-ring[1])),joint=y<ring[2]+ring[1]?Math.abs((a*(ring[1]+3)/7+90)%1)<.17:(y+x*0)%11===0
+   rect(x,y,1,1,joint?wall[0]:tint(x,y,lit+(d<ring[1]+1.3?1.9:.8),wall));continue
+  }
+  const row=Math.floor((y+9)/9),shift=row%2*8,col=Math.floor((x+shift+16)/16),edge=(y+9)%9===0||(x+shift+16)%16===0
+  rect(x,y,1,1,edge?wall[0]:tint(x,y,lit+.9*(speckle(col*3.7,row*2.3,5)-.5)+((y+9)%9===1?.5:0),wall))
+ }
+ // The serpent, winding in and out above the arches.
+ for(let x=-8;x<152;x++){
+  const y=15+7*Math.sin(x*.105+.9),hump=arches.some(a=>within(x,y+4,a,4))
+  if(hump)continue
+  for(let k=-3;k<=3;k++)rect(x,y+k,1,1,k===-3?'#3f6a72':k===3?'#0b1824':k<0?'#2c5260':(x+k)%4===0?'#152a3a':'#20404e')
+ }
+ // Those who fell further in. The last of them are hardly more than mist.
+ g.save();g.beginPath()
+ for(const [cx,r,top] of arches){g.moveTo(cx+r,107);g.arc(cx,top+r,r-.5,0,Math.PI,true);g.lineTo(cx-r+.5,107);g.lineTo(cx+r,107)}
+ g.clip();g.imageSmoothingEnabled=false
+ // They stand on a terrace, one row behind another.
+ for(const [shade,size,base,at] of [['#33696c',.4,89,[7,20,42,67,91,115,138]],['#235660',.54,96,[79]]]){
+  at.forEach((x,i)=>{
+   const p=paintPart(fallenParts[size>.5?'strike':['strike','recoil','guard','strike','broken'][i%5]],Object.fromEntries([...'Xabcde'].map(k=>[k,shade])))
+   g.save();g.translate(x,base);g.scale((i%3===2?-1:1)*size,size);g.drawImage(p.img,p.x,p.y);g.restore()
+  })
+  rect(-8,base,160,1,'#5b918e');rect(-8,base+1,160,9,size>.5?'#23525a':'#2c5f66')
+ }
+ for(let x=-8;x<152;x+=13)rect(x,98,1,8,'#1c4650')
+ for(const [cx,r,top] of arches)for(let i=0;i<r*1.6;i++){
+  // Leaves hang into the openings and crowd in at the foot.
+  const x=cx-r+i*1.3+rand()*2,long=4+rand()*13*(1-.5*Math.abs(x-cx)/r);let q=x
+  for(let k=0;k<long;k++){q+=(rand()-.5)*.7;rect(q,top+Math.max(0,r-Math.sqrt(Math.max(0,r*r-(x-cx)**2)))+k,k%3===1?2:1,1,i%2?'#12303a':'#1a4038')}
+ }
+ g.restore()
+ for(let i=0;i<70;i++){const x=rand()*160-8,y=rand()*104-6;if(!arches.some(a=>within(x,y,a,1)))for(let k=0;k<2+rand()*4;k++)rect(x+(rand()-.5)*4,y+k,1+rand()*2,1,i%3?'#1c4038':'#2a5a44')}
  // Moonlight through a hole in the roof.
  for(let y=-120;y<107;y++)for(let x=-8;x<152;x++){
   const m=x+(y+120)*.34-104,d=Math.abs(m)/17
-  if(d<1&&(1-d)*.62>(bayer[(y&3)*4+(x&3)]+.5)/16)rect(x,y,1,1,y<20?'#3d6e78':'#5b918e')
+  if(d<1&&(1-d)*.4>(bayer[(y&3)*4+(x&3)]+.5)/16)rect(x,y,1,1,y<20?'#3d6e78':'#5b918e')
  }
  function column(x,w,top,t,broken){
   for(let i=0;i<w;i++){const f=i/(w-1),k=Math.min(t.length-1,Math.floor(f*t.length)),y=top+(broken?(i*7)%5+(i>w/2?4:0):0);rect(x+i,y,1,107-y,t[i%3===2?Math.min(t.length-1,k+1):k])}
