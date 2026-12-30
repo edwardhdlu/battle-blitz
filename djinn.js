@@ -78,7 +78,7 @@ function advanceDjinn(o,dt){
   if(a.t>a.length+fallRise)return nextDjinnAct(o)
  }else if(a.kind==='enrage'){
   if(crossed(.4)){
-   o.raged=true;o.flash=0;o.bolt=0;o.surge=0;shakeAge=0;shakeStrength=5;announceRage()
+   o.raged=true;o.flash=0;o.bolt=0;o.surge=0;shakeAge=0;shakeStrength=5;note('ENRAGED',1.1)
    for(const x of [22,58,96])skyBolt(o,x)
    noise(2600,60,.8,.55);beep(130,30,.7,.35,'sawtooth');beep(1800,200,.3,.1)
   }

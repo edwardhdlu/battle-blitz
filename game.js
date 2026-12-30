@@ -103,7 +103,6 @@ function ringSteel(release=false){
  beep(release?152:245,52,.105,.22,'triangle')
 }
 function updateEffects(dt){
- rageBannerAge+=dt
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
  if(level===7)updateDjinn(enemy,dt)
@@ -178,7 +177,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('stage').textContent='LEVEL '+level
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- leaving=false;stopTune();rageBannerAge=9
+ leaving=false;stopTune()
  deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[]
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
@@ -330,10 +329,10 @@ function strike(u){
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
- if((melting||raging||(level===3&&!rageAge))&&enemy.hp)announceRage()
+ if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  if(level===5)hurtDuelist(enemy,power)
  // The djinn's comes a moment later, with the lightning.
- if(roused&&level!==7)announceRage()
+ if(roused&&level!==7)note('ENRAGED',1.1)
  hitEffects(level===7?enemy.hitAt[0]:enemy.x,floor-(level===7?enemy.hitAt[1]:level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level>=6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
@@ -734,7 +733,7 @@ function draw(){
  else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
- damageText();drawRageBanner()
+ damageText()
  c.restore()
  let hint=''
  if(state==='ready'&&player.rushing)hint=''

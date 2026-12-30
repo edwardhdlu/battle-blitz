@@ -4581,7 +4581,7 @@ function advanceDjinn(o,dt){
   if(a.t>a.length+fallRise)return nextDjinnAct(o)
  }else if(a.kind==='enrage'){
   if(crossed(.4)){
-   o.raged=true;o.flash=0;o.bolt=0;o.surge=0;shakeAge=0;shakeStrength=5;announceRage()
+   o.raged=true;o.flash=0;o.bolt=0;o.surge=0;shakeAge=0;shakeStrength=5;note('ENRAGED',1.1)
    for(const x of [22,58,96])skyBolt(o,x)
    noise(2600,60,.8,.55);beep(130,30,.7,.35,'sawtooth');beep(1800,200,.3,.1)
   }
@@ -5031,27 +5031,6 @@ function drawSummit(t,o){
  c.drawImage(summit,-8,-120)
  c.restore()
 }
-</script><script>// Every boss that loses its temper gets the same banner, in its own colours:
-// edge, letters, glow.
-const rageColours={1:['#c8202e','#ffd9b0','#e0402a'],3:['#7a2fe0','#ecd4ff','#8a3ff0'],4:['#e0561a','#ffe9a8','#ff7a2a'],5:['#1f8fc8','#d8fbff','#2f9fe0'],6:['#d02038','#ffe0dc','#ff2f45'],7:['#1f7cf0','#bff4ff','#1f7cf0']}
-const rageBannerTime=1.3
-let rageBannerAge=9
-function announceRage(){rageBannerAge=0}
-function drawRageBanner(){
- const t=rageBannerAge
- if(t>=rageBannerTime||finished()||!rageColours[level])return
- const [edge,letters,glow]=rageColours[level],still=reduced.matches,tick=still?0:Math.floor(time*18)
- // Clear of the tall ones' faces, and beside the djinn rather than over him.
- const [cx,cy]=level===7?[62,62]:[72,22]
- const shake=still?0:Math.max(0,1-t/.35)*3,size=t<.09&&!still?34-90*t:26,x=cx+shake*Math.sin(t*95),y=cy+shake*Math.cos(t*120)
- c.save();c.globalAlpha=Math.min(1,(rageBannerTime-t)/.22)
- drawGlow(x,round(y-7),44,glow,.8)
- if(!still)for(const [ax,ay,bx,by,q] of [[x-46,y+3,x+48,y+5,1],[x-44,y-19,x+44,y-17,2]])zigzag(ax,ay,bx,by,3.4,tick+q,letters,edge)
- c.font=size+'px Jersey';c.textAlign='center';c.lineJoin='round'
- c.lineWidth=6;c.strokeStyle='#060a1a';c.strokeText('ENRAGED',x,y);c.lineWidth=2.4;c.strokeStyle=edge;c.strokeText('ENRAGED',x,y)
- c.fillStyle=t<.12||(!still&&tick%7===0)?'#ffffff':letters;c.fillText('ENRAGED',x,y)
- c.restore()
-}
 </script><script>// What happens once a fight is decided: the screen fades in with its tune, the
 // winner walks on to the next boss, and a curtain covers the change of scene.
 // The walk covers two footfalls per beat, so the march is written to match.
@@ -5322,7 +5301,6 @@ function ringSteel(release=false){
  beep(release?152:245,52,.105,.22,'triangle')
 }
 function updateEffects(dt){
- rageBannerAge+=dt
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
  if(level===7)updateDjinn(enemy,dt)
@@ -5397,7 +5375,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('stage').textContent='LEVEL '+level
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- leaving=false;stopTune();rageBannerAge=9
+ leaving=false;stopTune()
  deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[]
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
@@ -5549,10 +5527,10 @@ function strike(u){
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
- if((melting||raging||(level===3&&!rageAge))&&enemy.hp)announceRage()
+ if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
  if(level===5)hurtDuelist(enemy,power)
  // The djinn's comes a moment later, with the lightning.
- if(roused&&level!==7)announceRage()
+ if(roused&&level!==7)note('ENRAGED',1.1)
  hitEffects(level===7?enemy.hitAt[0]:enemy.x,floor-(level===7?enemy.hitAt[1]:level===6?44:level===5?74:level===4?80:level===3?33+enemy.lift:level===2?33:52),-hitDir,power,level>=6?u.x+26:enemy.x-u.dir*(level===2?5:15),u.y-10)
 }
 function incoming(amount,red,comboHit=true){
@@ -5953,7 +5931,7 @@ function draw(){
  else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
- damageText();drawRageBanner()
+ damageText()
  c.restore()
  let hint=''
  if(state==='ready'&&player.rushing)hint=''
