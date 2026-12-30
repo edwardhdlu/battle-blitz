@@ -764,7 +764,7 @@ function draw(){
   hint='Tap any button to resume'
  }else{
   // The duelist's blade flashes where this text would go, so it moves over the knight.
-  if(messageTime>0)label(message,viewHeight*.78-(level===5||level===7?42:60),message==='PERFECT'||message==='COUNTER +10'?sky:message==='STAGGERED'?gold:message==='BLOCK'?gold:'#ff8787',10,level===5||level===7?34:72)
+  if(messageTime>0)label(message,viewHeight*.78-(level===5||level===7?42:60),['PERFECT','COUNTER +10','SPLIT OPEN'].includes(message)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(message)?gold:'#ff8787',10,level===5||level===7?34:72)
  }
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
