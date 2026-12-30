@@ -10,8 +10,8 @@ const djinnHP=650,rageTime=1.7
 const quakeWind=.85,quakeGap=.95,fistStuck=1.05,skimWind=.55,skimTime=.5,skimGap=.85
 const handHold=[-44,-73],handBack=[-35,-100],handMeet=[-55,-52]
 // The same order every time. The second is for his rage.
-const djinnTurns=[['rally','quake','rally','skims'],['rally','quake','twin','skims']]
-function rallyForward(o,n){return Math.max(.32,(o.raged?.56:.66)*.86**n)}
+const djinnTurns=[['rally','quake','rally','skims'],['twin','quake','twin','skims']]
+function rallyForward(n){return Math.max(.32,.66*.86**n)}
 // Two balls at once keep one steady beat: each takes two beats to go out and back.
 const twinBeat=.5,twinIn=.6
 function rallyBack(n){return Math.max(.24,.36*.88**n)}
@@ -24,7 +24,7 @@ function nextDjinnAct(o){
  o.turn++;o.orbs=[]
  if(kind==='quake')o.act={kind,t:0,slams:o.raged?2:1}
  else if(kind==='skims')o.act={kind,t:0,count:2}
- else o.act={kind:'rally',twin,t:0,thrown:0,throws:twin?2:1,charge:first?1.05:o.raged?.65:.8,returns:twin?2:o.raged?4:3}
+ else o.act={kind:'rally',twin,t:0,thrown:0,throws:twin?2:1,charge:first?1.05:o.raged?.65:.8,returns:twin?2:3}
 }
 function djinnSpot(o,[x,y]){const p=djinnPose(o),k=djinnSize;return [o.x+p.dx+x*k,floor+p.dy+y*k]}
 function orbAt(o,b){
@@ -37,7 +37,7 @@ function orbAt(o,b){
 function throwOrb(o,b){
  o.swing=o.clock;o.flash=0
  noise(700,3600,.2,.22);beep(180+b.n*40,520+b.n*90,.16,.11,'sawtooth')
- b.state='in';b.t=0;b.T=b.lob?1:o.act.twin?twinIn:rallyForward(o,b.n)
+ b.state='in';b.t=0;b.T=b.lob?1:o.act.twin?twinIn:rallyForward(b.n)
 }
 function advanceDjinn(o,dt){
  const was=o.clock,a=o.act,prev=a.t

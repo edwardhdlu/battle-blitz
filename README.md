@@ -78,8 +78,8 @@ The sword only reaches a wolf that has come in to bite. Parry every bite in a ph
 
 Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and hovers out of reach. While he is up in the air, parry. When he comes down, jump.
 
-- Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it, faster each time. He manages three returns, or four once enraged, and the last one floats back slowly. Return that and he is beaten: the ball hits him for 10 damage plus 10 for each perfect parry, and he falls within reach. A plain block pops the ball back but does not count toward the rally.
+- Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it, faster each time. He manages three returns, and the last one floats back slowly. Return that and he is beaten: the ball hits him for 10 damage plus 10 for each perfect parry, and he falls within reach. A plain block pops the ball back but does not count toward the rally.
 - Slam: jump the red outline to avoid 20 damage. His fist then sticks in the stones for about a second and can be cut.
 - Sparks: jump two red sparks that skim along the ground for 20 damage each.
 
-He always repeats rally, slam, rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him, ENRAGED flashes up and he turns storm-dark with electric blue light. Lightning then splits the sky every second or two. With reduced motion the flashes are off. He then repeats rally, two slams, two balls at once on one steady beat of six parries, sparks.
+He always repeats rally, slam, rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him, ENRAGED flashes up and he turns storm-dark with electric blue light. Lightning then splits the sky every second or two. With reduced motion the flashes are off. From then on he always throws two balls at once, on one steady beat of six parries. He repeats two balls, two slams, two balls, sparks.
