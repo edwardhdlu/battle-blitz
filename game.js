@@ -217,7 +217,7 @@ function releaseNote(){
  messageTime=0
 }
 function noteColor(text){
- return ['PERFECT','COUNTER +10','SPLIT OPEN','CRACKED','YOUR TURN'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
+ return ['PERFECT','COUNTER +10','SPLIT OPEN'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
 }
 function drawNotes(){
  const low=level===5||level>=7,y=viewHeight*.78-(low?42:60),x=low?34:72

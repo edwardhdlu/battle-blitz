@@ -100,7 +100,7 @@ She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED
 
 Beat the Gorgon or open http://localhost:8010/?level=9. He has 600 HP and hides under a bronze bell for the first half of the fight.
 
-- Rhythm: he tolls the bell from inside, and a rune on it lights up for each toll, spaced by the time between them. When the runes turn blue, attack the bell in the same rhythm. The first strike can come any time within 2.6 seconds, and the whole phrase may run up to about a quarter fast or 40% slow, as long as its shape is right. Get it right and the bell cracks for 60 damage. Get it wrong and he tolls the same one again later.
+- Rhythm: he tolls the bell from inside, then tips the rim up and peeks out to listen. Strike the bell in the same rhythm. Nothing on screen explains this. A strike only rings while he is listening, and each one in time makes the bell glow brighter. The first strike can come any time within 3.2 seconds, and the whole phrase may run up to about a quarter fast or 40% slow, as long as its shape is right. Get it right and the bell cracks for 60 damage. Get it wrong and it thuds, he chuckles, and he tolls the same one again later.
 - The three rhythms are three even tolls, long-short-short, and short-short-long-short.
 - Swipe: between rhythms he lifts the bell and claws at the knight for 10 damage. From the second swipe on he follows up, with either a low swipe to jump for 20 or another claw. His arm then lies in reach for 1.1 seconds, or 1.5 if everything was parried. These hits cannot take him to half health.
 

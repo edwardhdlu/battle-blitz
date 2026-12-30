@@ -5639,14 +5639,15 @@ function watchWear(o){
 }
 </script><script>// The Hermit Troll. He lives under a bell and tolls a rhythm on it from inside.
 // Strike the same rhythm back and the bell cracks. Three rhythms break it, and he
-// fights on with the pieces, to the very same rhythms.
+// fights on with the pieces, to the very same rhythms. Nothing on screen says so: he
+// peeks out to listen, a bell struck in time rings and glows, and he laughs at a miss.
 const hermitX=98,hermitKnight=28,hermitHP=600
 // Gaps between tolls. Three even, then long-short-short, then short-short-long-short.
 const hermitRhythms=[[.6,.6],[.72,.36,.36],[.36,.36,.72,.36]]
 const hermitTurns=['r0','low','r1','low','r2','low']
 // Swipes between the rhythms, one set for each crack. Low ones have to be jumped.
 const hermitSwipes=[[['claw',1]],[['claw',1],['low',.85]],[['claw',1],['claw',.7]]]
-const tollStart=.75,echoWait=2.6,echoSlack=.13,hermitWind=1,lowWind=.95,breakTime=2.7,breakAt=.45
+const tollStart=.75,echoWait=3.2,echoSlack=.13,hermitWind=1,lowWind=.95,breakTime=2.7,breakAt=.45
 function rhythmBeats(r){let t=0;return [0,...hermitRhythms[r].map(g=>t+=g)]}
 function startHermit(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
@@ -5704,14 +5705,14 @@ function echoSwing(o){
 }
 function botchEcho(o){
  o.act={kind:'dud',t:0,r:o.act.r,hits:o.act.hits}
- tollBell(139,.12,.35);noise(420,160,.2,.35);shakeAge=0;shakeStrength=1.5;note('OFF BEAT',.7)
+ tollBell(139,.12,.35);noise(420,160,.2,.35);shakeAge=0;shakeStrength=1.5
 }
 function crackBell(o){
  o.cracks++
  noise(3600,300,.3,.45);tollBell(330,.12,.6);shakeAge=0;shakeStrength=3
  for(let i=0;i<16;i++)hermitBit(o.x-22+i*3,floor-20-i%6*9,(i-8)*7,-30-i%4*20,i%3?'#d2ae5c':'#faeab0')
- if(o.cracks===hermitRhythms.length){o.act={kind:'break',t:0};note('PERFECT',.6);return}
- const loss=60;o.hp-=loss;o.jolt=0;numbers.push({x:o.x-10,y:floor-84,dir:1,age:0,value:loss});note('CRACKED',.8);hud()
+ if(o.cracks===hermitRhythms.length){o.act={kind:'break',t:0};return}
+ const loss=60;o.hp-=loss;o.jolt=0;numbers.push({x:o.x-10,y:floor-84,dir:1,age:0,value:loss});hud()
 }
 function advanceHermit(o,dt){
  const a=o.act,u=player
@@ -5721,15 +5722,19 @@ function advanceHermit(o,dt){
  const crossed=t=>prev<t&&a.t>=t,[,shut]=hermitOpening(o)
  if(a.kind==='toll'){
   if(crossed(.12)){noise(500,90,.2,.35);shakeAge=0;shakeStrength=1.6}
-  a.beats.forEach((at,i)=>{if(crossed(at)){o.bellHit=0;o.tolled=i;o.rings.push({age:0});tollBell(196,.17,1.5);noise(900,200,.06,.2)}})
-  if(a.t>a.beats[a.beats.length-1]+.3){o.act={kind:'echo',t:0,r:a.r,hits:[]};note('YOUR TURN',.7)}
+  a.beats.forEach((at,i)=>{if(crossed(at)){o.bellHit=0;o.rings.push({age:0});tollBell(196,.17,1.5);noise(900,200,.06,.2)}})
+  if(a.t>a.beats[a.beats.length-1]+.3){o.act={kind:'echo',t:0,r:a.r,hits:[]}}
  }else if(a.kind==='echo'){
   const n=a.hits.length,wait=n?o.clock-a.hits[n-1]:a.t
   if(wait>(n?hermitRhythms[a.r][n-1]*1.35+.25:echoWait))botchEcho(o)
  }else if(a.kind==='crack'){
   if(crossed(.12))crackBell(o)
   if(a.t>1)nextHermitAct(o)
- }else if(a.kind==='dud'){if(a.t>.8)nextHermitAct(o)}
+ }else if(a.kind==='dud'){
+  // A chuckle from inside.
+  for(let i=0;i<4;i++)if(crossed(.4+i*.17)){beep(150-i*12,92-i*6,.12,.16,'sawtooth');beep(76,60,.12,.12)}
+  if(a.t>1.25)nextHermitAct(o)
+ }
  else if(a.kind==='break'){
   if(crossed(.05))beep(200,900,.4,.1,'sawtooth')
   if(crossed(breakAt)){
@@ -5870,14 +5875,30 @@ function drawHermit(o){
     part(arm,(arm==='armwind'?calm*Math.sin(s*30)*.5:0)+(open?jolt:0),arm==='armopen'?0:round(calm*Math.sin(s*4)*.6))
    }
   }else{
+   const peek=a?.kind==='echo'?round(12*easeStep(s,.12,.36)):0
+   if(peek>2){
+    // He lifts the rim just enough to watch.
+    box(o.x-31,floor-peek-4,62,peek+4,'#07070f')
+    if(peek>7)for(const x of [-20,-6]){
+     const shut=calm&&s%1.9>1.78
+     if(shut)box(o.x+x,floor-6,7,1,'#8a5a1c')
+     else{box(o.x+x+1,floor-8,6,1,'#ffb52c');box(o.x+x,floor-7,7,2,'#ffb52c');box(o.x+x+1,floor-5,4,1,'#ffb52c');box(o.x+x+1,floor-7,3,2,'#fff8c0');box(o.x+x+1,floor-7,1,2,'#2a1608')}
+    }
+   }
+   const laugh=a?.kind==='dud'&&s>.4&&s<1.08?-round(2.4*Math.abs(Math.sin((s-.4)/.17*Math.PI)))*calm:0
    const next=a?.kind==='toll'?a.beats.find(b=>b>s):undefined,hop=next!==undefined&&next-s<.12?-2*easeStep(s,next-.12,next-.04):0
    const rattle=a?.kind==='break'?calm*Math.sin(s*110)*(.5+3*s):a?.kind==='dud'&&s<.35?calm*Math.sin(s*60)*1.5:0
-   part('toes');part('sit'+n,shake+rattle+jolt,hop)
+   if(peek<3)part('toes')
+   part('sit'+n,shake+rattle+jolt,hop-peek+laugh)
    if(a?.kind==='break'){
     // Light pours out of every crack.
     c.globalCompositeOperation='source-atop';drawGlow(o.x-4,floor-36,round(20+70*s),'#ffd76a',Math.min(1,s*2.2));c.globalCompositeOperation='source-over'
    }
-   if(a&&a.kind!=='swipe'&&a.kind!=='break')drawRunes(o,a,shake+rattle,hop)
+   const sung=a?.kind==='crack'?1-easeStep(s,.3,.9):a?.kind==='echo'?a.hits.length/(hermitRhythms[a.r].length+1):0
+   if(sung>0){
+    // Each strike in time wakes the bronze a little more.
+    c.globalCompositeOperation='source-atop';drawGlow(o.x-4,floor-34,round(26+34*sung),'#ffe9a0',.25+.55*sung);c.globalCompositeOperation='source-over'
+   }
   }
   c.restore();return
  }
@@ -5895,23 +5916,6 @@ function drawHermit(o){
  const [from,to]=hermitOpening(o),stuck=s>from&&s<to
  part(pose+worn,(out?-6:pose==='guard'?0:3)+jolt+(stuck?calm*Math.sin(s*36)*.6:0),pose==='guard'?round(calm*Math.sin(time*2.2)*.7):0)
  c.restore()
-}
-function drawRunes(o,a,dx,dy){
- // One rune for each toll, spaced by the time between them. He lights them, and then
- // they wait for the knight to do the same.
- const beats=rhythmBeats(a.r),total=beats[beats.length-1],y=floor-41+dy,small=beats.length>3
- beats.forEach((b,i)=>{
-  const x=round(o.x-(small?22:20)+(small?43:38)*b/total+dx),tolled=a.kind==='toll'?a.t>=a.beats[i]:true,since=a.kind==='toll'?a.t-a.beats[i]:9
-  const mine=a.kind==='crack'||(a.hits&&i<a.hits.length)
-  const bad=a.kind==='dud',pulse=.5+.5*Math.sin(time*8)
-  const [rim,fill]=bad?['#ff5a6a','#7a2030']:mine?['#ffffff','#7fe6f8']:a.kind==='echo'?[pulse>.5?'#7fe6f8':'#3f9ab8','#142c3c']:tolled?['#fff1bd','#ffb52c']:['#5a4424','#2a2016']
-  if(tolled&&since<.35)drawGlow(x,y,16,'#ffd76a',1-since/.35)
-  if(mine)drawGlow(x,y,10,'#7fe6f8',.6)
-  const r=(small?3:4)+(tolled&&since<.12?1:0)
-  for(let k=-r-1;k<=r+1;k++)box(x-(r+1-Math.abs(k)),y+k,2*(r+1-Math.abs(k))+1,1,ink)
-  for(let k=-r;k<=r;k++)box(x-(r-Math.abs(k)),y+k,2*(r-Math.abs(k))+1,1,rim)
-  for(let k=-r+2;k<=r-2;k++)box(x-(r-2-Math.abs(k)),y+k,2*(r-2-Math.abs(k))+1,1,fill)
- })
 }
 function drawFallenHermit(o,part){
  // Down he goes, and the crown of the bell comes down on top of him.
@@ -6377,7 +6381,7 @@ function releaseNote(){
  messageTime=0
 }
 function noteColor(text){
- return ['PERFECT','COUNTER +10','SPLIT OPEN','CRACKED','YOUR TURN'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
+ return ['PERFECT','COUNTER +10','SPLIT OPEN'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
 }
 function drawNotes(){
  const low=level===5||level>=7,y=viewHeight*.78-(low?42:60),x=low?34:72
