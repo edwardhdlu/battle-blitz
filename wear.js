@@ -75,6 +75,13 @@ function gorgonPart(look,stage,name){
    const d=creep(i,j)-stoneCreep[stage]
    if(d>0)row[i]=d<.025?'A':'ABCDE'[stoneRow[ch]]
   }))
+  // The mask splits from the brow down, and in the end a corner of it is gone.
+  if(name.endsWith('f')){
+   const all=clumps(grid,'xyzFG').sort((a,b)=>b.length-a.length)[0]||[],left=Math.min(...all.map(p=>p[0])),top=Math.min(...all.map(p=>p[1]))
+   const put=(x,y,ch)=>{if('xyzFGklmno'.includes(grid[top+y]?.[left+x]||'?'))grid[top+y][left+x]=ch}
+   for(const [x,y,s] of [[12,1,1],[12,2,1],[13,3,1],[12,4,1],[13,5,1],[13,6,2],[12,7,2],[13,8,2],[12,9,2],[14,3,2],[15,2,2],[3,3,3],[4,4,3],[3,8,3],[3,9,3],[2,10,3]])if(s<=stage)put(x,y,'X')
+   if(stage>2)for(const [x,y] of [[14,4],[15,4],[16,4],[14,5],[15,5],[16,5],[14,6],[15,6],[14,7]])put(x,y,'x')
+  }
   for(const gold of clumps(grid,'klmn').filter(l=>l.length>14)){
    const mid=gold.reduce((s,p)=>s+p[0],0)/gold.length
    for(const [i,j] of gold)if(round(i-mid-[0,1,1,0,-1][(j+100)%5])===0||stage>2&&round(i-mid-5+[0,1,0,-1][(j+100)%4])===0)grid[j][i]='X'
