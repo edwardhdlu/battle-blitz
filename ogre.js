@@ -138,6 +138,15 @@ function drawOgre(o,impact,dir,moveHit){
  stamp('knot',ogreKnot,head[0]-2-twist*2,-head[1]-3.4,{f:-1,soft:plume[0]})
  shoulder_(near,g);forearm(near)
  clayShow(0,0)
+ if(pose.arc&&o.hp&&!reduced.matches){
+  // The air his fist has just been through.
+  const {base,turn,reach,fade,length}=pose.arc
+  for(let i=0;i<90;i++){
+   const f=i/90,a=turn+(.12+f)*length
+   for(let j=0;j<3;j++){const r=(reach+5.5-j*2.6-f*2)*s;c.globalAlpha=fade*(1-f)*[.75,.45,.25][j];box(round((base[0]+0)*s*flip+Math.cos(a)*r*flip),round(-base[1]*s-Math.sin(a)*r),j?1:2,j?1:2,j?'#9cc4e4':'#ffffff')}
+  }
+  c.globalAlpha=1
+ }
  if(o.hp&&stunned(o))for(let i=0;i<3;i++){
   const a=o.clock*7+i*Math.PI*2/3,x=round(head[0]*s*flip+15*Math.cos(a)),y=round((-head[1]-7)*s+4*Math.sin(a))
   box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x-1,y-1,3,3,gold);box(x,y,1,1,ivory)
