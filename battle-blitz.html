@@ -6849,16 +6849,18 @@ function drawMarsh(t,o){
  for(let i=0;i<5;i++){const q=(reduced.matches?0:t)*(.3+i*.07)+i*2.3,x=12+i*31+9*Math.sin(q),y=84+8*Math.sin(q*1.7+i);if(reduced.matches||Math.sin(q*3+i)>-.6){box(x,y,1,1,'#d8ffe0');c.globalAlpha=.4;box(x-1,y,3,1,'#6fd0a8');box(x,y-1,1,3,'#6fd0a8');c.globalAlpha=1}}
  c.drawImage(marshLayer,-8,-120);c.restore()
 }
-</script><script>// The Red Wyvern. On the ground he bites, sweeps his tail and breathes fire. Then he
+</script><script>// The Red Wyvern. On the ground he bites, and sweeps his tail straight into a breath of
+// fire, with a last bite through the end of it. Then he
 // takes off. From the air he rains down stones, which can be knocked back at him, and
 // fireballs, which can only be jumped. Enough stones bring him down. Later he leaves the
 // screen and comes back talons first. Frames are drawn where he stands, so a pose is
 // only a frame and how far it has moved.
 const wyvernX=90,wyvernKnight=22,wyvernHP=650
-const wyvernTurns=[['bites','volley','breath','sweep','talons'],['volley','bites','sweep','breath','talons']]
+// The breath never comes alone: it always follows the tail.
+const wyvernTurns=[['bites','volley','sweep','breath','talons'],['volley','bites','sweep','breath','talons']]
 // Three sets he goes through in turn, so the rhythm is never the one just learned.
 const wyvernBites=[[[0,.55,1.1],[0,.42,1.25],[0,.8,1.22]],[[0,.45,.9,1.65],[0,.42,1.2,1.62,2.04],[0,.75,1.17,1.92]]]
-const wyBiteWind=.9,wySweepWind=1,wySweeps=[[0,1.05],[0,.95,2.15]],wyInhale=1.2,wyRise=1.05,wyArrive=1.55
+const wyBiteWind=.9,wySweepWind=1,wySweeps=[[0,1.05],[0,.95,2.15]],wyInhale=.85,wySnap=.55,wyRise=1.05,wyArrive=1.55
 // The first stone leaves his mouth almost as soon as he is up.
 const wyFirst=.75,stoneFlight=.62,flameFlight=.52,flameRun=.3,stoneBack=.32
 // When each stone reaches the knight. The fireballs keep a beat of their own right across
@@ -6880,7 +6882,7 @@ function wyVolley(r){
 // As high as the screen allows without his head going behind the health bar.
 const wyAloft=()=>[24,-Math.min(20,Math.max(5,viewHeight*.78-129))]
 const wyNeeded=[7,10]
-const passLead=1.5,wyPasses=[[0],[0,1.42,2.66]],talonsAt=-54
+const passLead=1.5,wyPasses=[[0],[0,1.42,2.66]],talonsAt=-54,wyStrafe=-32
 function startWyvern(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
  o.clock=0;o.act={kind:'arrive',t:0}
@@ -6895,14 +6897,16 @@ function nextWyvernAct(o){
  if(kind==='bites'){const beats=wyvernBites[r][n%3];a.bites=beats.map((b,i)=>({at:wyBiteWind+b,last:i===beats.length-1}));a.clean=0;a.end=wyBiteWind+beats[beats.length-1]
   // Enraged, he goes straight from his teeth to his tail. Only parrying the set stops him.
   a.rest=r?.1:.85}
- if(kind==='sweep'){a.sweeps=wySweeps[r].map(t=>wySweepWind+t);a.end=a.sweeps[a.sweeps.length-1]+.42;a.rest=0}
- if(kind==='breath'){a.at=wyInhale;a.end=wyInhale+(r?1.4:1.15);a.rest=r?.8:.95;a.burn=0}
+ if(kind==='sweep'){a.sweeps=wySweeps[r].map(t=>wySweepWind+t);a.end=a.sweeps[a.sweeps.length-1]+.42;a.rest=0;a.chain=turns[o.turn%turns.length]==='breath'}
+ if(kind==='breath'){a.at=wyInhale;a.out=wyInhale+(r?1.1:.95);a.snap=a.end=a.out+wySnap;a.rest=r?.8:.95;a.burn=0}
  if(kind==='volley'){
   a.hits=0;a.need=wyNeeded[r]
   a.shots=wyVolley(r).map(([at,k])=>{const land=wyRise+wyFirst+at,flight=k==='s'?stoneFlight:flameFlight+flameRun;return {kind:k,land,fire:land-flight,flight}})
   a.shots.sort((p,q)=>p.land-q.land);a.end=a.shots[a.shots.length-1].land+.45
  }
- if(kind==='talons'){a.passes=wyPasses[r].map(t=>wyRise+passLead+t);a.end=a.passes[a.passes.length-1]+.7}
+ if(kind==='talons'){a.passes=wyPasses[r].map(t=>wyRise+passLead+t);a.end=a.passes[a.passes.length-1]+.7
+  // Enraged, one of the three passes lays fire along the ground instead.
+  a.fire=r?Math.floor(Math.random()*a.passes.length):-1}
 }
 function wyvernMouth(o){const p=wyvernPose(o),m=wyvernFrames[p.f][4];return [m[0]+p.dx,floor+m[1]+p.dy]}
 function fellWyvern(o,length,from){
@@ -6939,14 +6943,22 @@ function advanceWyvern(o,dt){
     if(u.y>floor-12)incoming(20,true)
    }
   }
-  if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
+  if(a.t>a.end+(a.chain?0:.25))nextWyvernAct(o)
  }else if(a.kind==='breath'){
   if(crossed(.15)){noise(300,1500,wyInhale-.2,.3);beep(90,260,wyInhale-.2,.1,'sawtooth')}
-  if(crossed(a.at)){noise(1900,500,a.end-a.at,.6);noise(500,90,a.end-a.at,.5);beep(120,60,a.end-a.at,.12,'sawtooth');shakeAge=0;shakeStrength=2.4}
-  if(a.t>=a.at&&a.t<a.end){
+  if(crossed(a.at)){noise(1900,500,a.out-a.at,.6);noise(500,90,a.out-a.at,.5);beep(120,60,a.out-a.at,.12,'sawtooth');shakeAge=0;shakeStrength=2.4}
+  if(a.t>=a.at&&a.t<a.out){
    if(guardingNow(u)&&(u.guardAge=Infinity,1)){a.burn=.06;leanOnShield(u,dt)}
    else if((a.burn+=dt)>=.12){a.burn-=.17;scorch(u,5)}
    if(!u.hp)return
+  }
+  // Through the last of the flames comes his head. A shield still held up only blocks it.
+  if(crossed(a.snap-.4))noise(260,120,.3,.16)
+  if(crossed(a.snap-.2))beep(880,1320,.09,.09)
+  if(crossed(a.snap)){
+   u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
+   if(!u.hp)return
+   if(u.clash>0){a.rest=1.6;a.dazed=true;note('STAGGERED',1.2)}
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
  }else if(a.kind==='volley'){
@@ -6962,7 +6974,13 @@ function advanceWyvern(o,dt){
  }else if(a.kind==='talons'){
   wyvernLift(o,crossed)
   if(crossed(wyRise+.12))noise(400,1500,.5,.25)
-  for(const at of a.passes){
+  for(const [i,at] of a.passes.entries()){
+   if(i===a.fire){
+    if(crossed(at-.8)){noise(300,1600,.6,.4);beep(110,420,.6,.14,'sawtooth')}
+    if(crossed(at-.45)){noise(1900,500,.8,.6);noise(500,90,.8,.5);shakeAge=0;shakeStrength=2.4}
+    if(crossed(at)&&u.y>floor-12){incoming(20,true);if(!u.hp)return}
+    continue
+   }
    if(crossed(at-.8)){noise(200,900,.66,.32);beep(700,260,.5,.05,'sawtooth')}
    if(crossed(at-.2))beep(980,1560,.1,.11)
    if(crossed(at)){
@@ -7060,6 +7078,7 @@ function endWyvern(o){const p=wyvernPose({...o,hp:1});o.end={dx:p.dx,dy:p.dy,f:p
 function wyvernDanger(o){
  const a=o.act;if(!a)return false
  if(a.kind==='sweep')return a.sweeps.some(s=>a.t>s-.64&&a.t<s)
+ if(a.kind==='talons'&&a.fire>=0){const t=a.t-a.passes[a.fire];return t>-.8&&t<.04}
  if(a.kind==='volley')return a.shots.some(s=>s.kind==='f'&&a.t>s.fire-.42&&a.t<s.fire+.04)
  return false
 }
@@ -7116,7 +7135,7 @@ function wyvernPose(o){
    if(p.f==='coil')p.dx=calm*Math.sin(s*60)*.4+1
   }
  }else if(a.kind==='breath'){
-  p=resting()||(s<.12?idle:s<.34?{f:'inhale0',dx:1,dy:0}:s<a.at-.07?{f:'inhale1',dx:2+calm*Math.sin(s*50)*.35*easeStep(s,.5,1),dy:0}:s<a.end+.02?{f:wyPick('blow',2,16),dx:-1,dy:0}:{f:'up',dx:0,dy:0})
+  const t=s-a.snap;p=resting()||(s<.08?idle:s<.24?{f:'inhale0',dx:1,dy:0}:s<a.at-.07?{f:'inhale1',dx:2+calm*Math.sin(s*50)*.35*easeStep(s,.5,1),dy:0}:s<a.out+.02?{f:wyPick('blow',2,16),dx:-1,dy:0}:{f:t<-.4?'up':t<-.075?'rear1':t<0?'lunge':'bite',dx:t<-.075?2*easeStep(t,-.34,-.1):-2,dy:0})
  }else if(a.kind==='volley'||a.kind==='talons'){
   const up=easeStep(s,.3,wyRise-.1),fly=wyPick('fly',6,s<wyRise?15:10.5),bob=2.2*calm*Math.sin(time*10.5*Math.PI/3+1)
   if(s<.3)p={f:s<.08?idle.f:'crouch',dx:0,dy:0}
@@ -7125,10 +7144,12 @@ function wyvernPose(o){
    const next=Math.min(...a.shots.map(x=>s<x.fire?x.fire:Infinity));if(next-s<.24)p.dx+=3*easeStep(s,next-.24,next-.06)
    if(o.spat<.12)p.dx+=2.4*(1-o.spat/.12)
   }else{
-   const at=a.passes.find(x=>s<x+.7)??a.passes[a.passes.length-1],t=s-at
+   const at=a.passes.find(x=>s<x+.7)??a.passes[a.passes.length-1],t=s-at,far=Math.abs(t)>.85
    if(s<wyRise+.55){const f=Math.min(1,(s-.3)/.95);p={f:fly,dx:150*f*f,dy:-70*f}}
+   // Laying fire he keeps his height, and the flames pour from his mouth.
+   else if(at===a.passes[a.fire]&&!far)p={f:wyPick('swoop',2,8),dx:wyStrafe-t*345,dy:-30-24*easeStep(t,-.2,.04)-34*Math.min(1,Math.abs(t)/.5)**1.7}
    // His claws catch on the shield, and he kicks off it and up over the knight.
-   else p=Math.abs(t)>.85?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-(t<0?t:t-.06*(1-Math.exp(-t/.07)))*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7-(t>0?30*(1-Math.exp(-t/.045)):0)}
+   else p=far?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-(t<0?t:t-.06*(1-Math.exp(-t/.07)))*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7-(t>0?30*(1-Math.exp(-t/.045)):0)}
   }
  }else if(a.kind==='land')p=wyvernLanding(a.t/1.05)
  else if(a.kind==='fallen'){
@@ -7174,7 +7195,7 @@ function drawWyvern(o){
  // The fire inside him shows: as he breathes in, before each shot, and all the time once enraged.
  const a=o.act,m=wyvernFrames[p.f][4];let heat=0
  if(o.hp&&a){
-  if(a.kind==='breath')heat=easeStep(a.t,.2,a.at)*(1-easeStep(a.t,a.end,a.end+.3))
+  if(a.kind==='breath')heat=easeStep(a.t,.2,a.at)*(1-easeStep(a.t,a.out,a.out+.3))
   if(a.kind==='volley'){const n=a.shots.find(s=>a.t<s.fire);if(n)heat=.7*easeStep(a.t,n.fire-.4,n.fire-.05)}
   if(a.kind==='roar')heat=easeStep(a.t,.2,.5)
   if(o.raged)heat=Math.max(heat,.34+(reduced.matches?0:.12*Math.sin(time*5)))
@@ -7253,7 +7274,9 @@ function drawWyvernFront(o){
  if(o.hp&&a&&!finished()){
   const mouth=wyvernMouth(o)
   if(a.kind==='bites')for(const b of a.bites)starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(b.at-.17))/.11,14)
-  if(a.kind==='talons')for(const at of a.passes){
+  if(a.kind==='breath')starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(a.snap-.17))/.11,14)
+  if(a.kind==='talons')for(const [i,at] of a.passes.entries()){
+   if(i===a.fire){drawStrafe(a.t-at,mouth);continue}
    starGlint(p.dx+84,floor-19+p.dy,1-Math.abs(a.t-(at-.17))/.11,18)
    const s=a.t-at
    if(s>-.4&&s<.3&&!reduced.matches)for(let k=0;k<7;k++){c.globalAlpha=.5*(1-Math.abs(s)/.4);const y=floor+p.dy-16-k*9;box(p.dx+128+k*3,y,26+k%3*14,1,'#d8c8d8')}
@@ -7281,6 +7304,22 @@ function drawWyvernFront(o){
  if(dazed)for(let i=0;i<4;i++){const q=t*4.6+i*Math.PI/2,x=round(57+14*Math.cos(q)),y=round(floor-(a.kind==='fallen'?27:34)+4*Math.sin(q)),n=Math.sin(q)>0?2:1;box(x-n,y,2*n+1,1,'#ffdf7a');box(x,y-n,1,2*n+1,'#ffdf7a');box(x,y,1,1,'#ffffff')}
  c.restore()
 }
+// One pass with his throat open. He shuts it well short of the knight, and the fire runs on
+// along the ground by itself, low enough to jump, guttering out behind.
+function drawStrafe(s,[mx,my]){
+ if(s<-.85||s>.6)return
+ // It lights the edge of the sky before he is in it.
+ const dawn=easeStep(s,-.85,-.5)*(1-easeStep(s,-.42,-.2));if(dawn>0)drawGlow(146,floor-52,34,'#ff8a2c',.9*dawn)
+ const front=player.x-s*345,t=reduced.matches?0:time
+ for(let k=0;k<17;k++){const x=Math.ceil(front/9)*9+k*9,fade=1-(x-front)/150;if(x>158||x<-8||fade<=0)continue;flameTongue(x,floor+1,10,5+11*fade,x/9,Math.min(1,fade*1.4))}
+ const shut=1-easeStep(s,-.27,-.17);if(s<-.5||mx>156||shut<=0)return
+ const ty=floor-3,L=Math.hypot(front-mx,ty-my),ux=(front-mx)/L,uy=(ty-my)/L
+ for(const [k,color] of [[1,'#a02418'],[.78,'#ea4a1a'],[.54,'#ff9a2c'],[.3,'#fff0b0']])for(let d=0;d<L;d+=2){
+  const f=d/L,w=(2.4+7.5*f**.8)*k*shut*(1+.2*Math.sin(d*.33-t*42)+.1*Math.sin(d*.8-t*61)),off=Math.sin(d*.18-t*30)*1.6*f
+  disk(round(mx+ux*d-uy*off),Math.min(floor-1,round(my+uy*d+ux*off)),Math.max(1,round(w)),color)
+ }
+ drawGlow(round(front),floor-8,18,'#ffb04c',.8*shut)
+}
 function drawBreath(o,a,[mx,my]){
  const u=player,t=reduced.matches?0:time
  if(a.t<a.at){
@@ -7290,7 +7329,7 @@ function drawBreath(o,a,[mx,my]){
   c.globalAlpha=1;disk(round(mx),round(my),round(1+3*f),'#ff9a2c');disk(round(mx),round(my),round(2*f),'#fff0b0')
   drawGlow(round(mx),round(my),16,'#ff9a2c',.8*f);return
  }
- const held=guardingNow(u),reach=easeStep(a.t,a.at,a.at+.09),die=1-easeStep(a.t,a.end-.02,a.end+.14);if(die<=0)return
+ const held=guardingNow(u),reach=easeStep(a.t,a.at,a.at+.09),die=1-easeStep(a.t,a.out-.02,a.out+.14);if(die<=0)return
  const tx=held?u.x+15:u.x-14,ty=held?floor-14:floor-9,len=Math.hypot(tx-mx,ty-my)*reach,ux=(tx-mx)/Math.hypot(tx-mx,ty-my),uy=(ty-my)/Math.hypot(tx-mx,ty-my)
  for(const [k,color] of [[1,'#a02418'],[.78,'#ea4a1a'],[.54,'#ff9a2c'],[.3,'#fff0b0']])for(let d=0;d<len;d+=2){
   const f=d/Math.max(1,Math.hypot(tx-mx,ty-my)),w=(2.4+9.5*f**.8)*k*die*(1+.2*Math.sin(d*.33-t*42)+.1*Math.sin(d*.8-t*61)),off=Math.sin(d*.18-t*30)*1.6*f
