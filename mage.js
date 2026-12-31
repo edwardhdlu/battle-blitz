@@ -116,8 +116,10 @@ let mageWaves=[]
 // Spells cut short, by the last crystal or by his death: they go back where they came from, harmless.
 let mageSpent=[]
 const waveX=t=>startX-t*134
-// The spell written on each page. A new one waits for the old one to fade.
-let magePages=[{a:0},{a:0}]
+// The spell written on each page, two to a book. A new one waits for the old one to fade.
+// With one book the pages share out whatever is in the air. Enraged, the first book holds
+// the first spell of a chain and the second book the second.
+let magePages=[0,1,2,3].map(()=>({a:0}))
 function updateMage(o,dt){
  for(const s of mageSmoke)s.age+=dt
  mageSmoke=mageSmoke.filter(s=>s.age<s.life)
@@ -127,7 +129,7 @@ function updateMage(o,dt){
  mageWaves=mageWaves.map(t=>t+dt).filter(t=>waveX(t)>-50)
  const casting=o.hp?castingSpells(o):[]
  magePages.forEach((page,i)=>{
-  const next=casting[Math.min(i,casting.length-1)]
+  const book=i>>1,mine=o.phaseTwo?o.attacks.filter(s=>s.height)[book]:book?null:casting[Math.min(i,casting.length-1)],next=casting.includes(mine)?mine:undefined
   if(page.spell!==next&&page.a>0)page.a=Math.max(0,page.a-dt/.18)
   else if(page.spell!==next)page.spell=next
   else if(next)page.a=Math.min(1,page.a+dt/.2)
@@ -243,20 +245,15 @@ const bookRunes={
  wave:['...RR','..R..','.R.R.','..R..','RR...'],
  collapse:['..R..','R.R.R','.RRR.','..R..','.R.R.']
 }
-let mageAura=null
+let mageAura=[]
 function drawBookGlow(){
- if(!mageAura)return
- const {x,y,color}=mageAura
- c.save()
  const pulse=reduced.matches?0:Math.sin(time*11)
- c.globalAlpha*=(.68+.16*pulse)*mageAura.a
- drawGlow(x,y,24,color,1)
- c.restore()
+ for(const {x,y,color,a} of mageAura){c.save();c.globalAlpha*=(.68+.16*pulse)*a;drawGlow(x,y,24,color,1);c.restore()}
 }
 // Drawn on a bigger frame than his moves are planned on. Measured from his hem, and set
 // back a little so the longer scythe still lands on the knight.
 const lichSize=1.28,lichPart=.85,lichBack=4
-const lichRobes=[['#150c24','#281440','#401f66','#5c2f92','#8450c4','#b688f0'],['#260a1c','#48122e','#741d42','#a82c50','#dc4c5c','#ff9478']]
+const lichCloth=['#150c24','#281440','#401f66','#5c2f92','#8450c4','#b688f0']
 const lichBone=['#5a4448','#9a8078','#d2bca4','#f4e6c8','#fffdf0'],lichWood=['#2a1a1c','#5a3a2c','#8c6440','#c09860'],lichSteel=['#2a3458','#5c70a4','#98acd8','#dce8ff','#ffffff']
 function lichRobe(R,stage,glow){
  const G=clayGold,L=clayHide,cut=stage*1.8,hem=[[18,-3],[16,1],[14,-5],[11,0],[8,-6],[5,2],[2,-4],[-1,1],[-4,-5],[-7,2],[-10,-4],[-13,1],[-15,-4],[-17,-1]].map(([x,y],i)=>[x,y-(i%2?0:cut)-(stage>1&&i%5===2?6:0)-(stage>2&&i%4===1?7:0)])
@@ -289,8 +286,9 @@ function lichHead(R,stage,glow){
  puff([[-2,9],[2,9],[3,13],[0,15],[-3,13]],clayGold,{R:3,spec:.3,soft:clayGold[0]});motif(['CW','CC'],0,11,{C:glow,W:'#fffdf0'})
 }
 function lichHand(){for(const [a,b] of [[-4,-4],[-5.4,-1.4],[-5,1.4],[-1.4,-5]])rod([[0,0,2],[a/2-.4,b/2-.4,1.8],[a,b,1.3]],lichBone.slice(1),{soft:lichBone[0]})}
-function lichBook(){
- slab([[-12,-6],[0,-4],[12,-6],[12,7],[0,9],[-12,7]],['#3a1418','#6a2424','#9a3c30','#c86a40'],{R:3})
+const bookCovers=[['#3a1418','#6a2424','#9a3c30','#c86a40'],['#0e1c38','#1c3a62','#2f6290','#62a4c4']]
+function lichBook(n){
+ slab([[-12,-6],[0,-4],[12,-6],[12,7],[0,9],[-12,7]],bookCovers[n],{R:3})
  for(const s of [-1,1]){
   const top=[2,4,6,8,10,11].map(t=>[s*t,-5-2.3*Math.sin(t/11*Math.PI)]),low=[10,8,6,4,2].map(t=>[s*t,5-2*Math.sin(t/11*Math.PI)])
   slab([[s*.6,-5],...top,[s*11,4.6],...low,[s*.6,6.4]],['#8a6a50','#c8a878','#f0dcae','#fff8dc'],{R:7,soft:'#5a3a34'})
@@ -298,25 +296,40 @@ function lichBook(){
  }
  crease([[0,-5],[0,7]],'#7a5040');clayShade(clayTube([[1,6,2],[1,13,1.4]]),plume.slice(1),{edge:false})
 }
-// With two spells in the air, each page carries its own rune in cast order.
-function drawSpellbook(x,y){
- const s=clayStamp('lichbook',lichPart,1,lichBook)
+// Shut, as it comes out from under his robe.
+function lichShutBook(){
+ slab([[-6,-8],[5,-8],[6,-7],[6,8],[-6,8]],bookCovers[1],{R:3,soft:bookCovers[1][0]});slab([[5,-6],[7,-6],[7,7],[5,7]],['#8a6a50','#c8a878','#f0dcae'],{R:2});crease([[-4,-7],[-4,7]],bookCovers[1][0])
+ for(const y of [-6,6])crease([[-6,y],[5,y]],clayGold[2]);motif(['.G.','GYG','.G.'],0,-1,{G:clayGold[2],Y:clayGold[4]})
+}
+function drawSpellbook(x,y,n=0){
+ const s=clayStamp('lichbook'+n,lichPart,1,()=>lichBook(n)),pages=magePages.slice(n*2,n*2+2)
  c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),x-s.ox,y-s.oy);c.restore()
  ;[-9,2].forEach((offset,i)=>{
-  const {spell,a}=magePages[i];if(!spell||!a)return
+  const {spell,a}=pages[i];if(!spell||!a)return
   const color=spell.color;c.save();c.globalAlpha*=a
   box(x+offset,y-5,8,9,ink);box(x+offset,y-5,8,9,color+'38');sprite(x+offset+2,y-3,bookRunes[spell.kind],{R:color});c.restore()
  })
- const lit=magePages[0].a>=magePages[1].a?magePages[0]:magePages[1]
- if(lit.spell&&lit.a)mageAura={x,y,color:lit.spell.color,a:lit.a}
+ const lit=pages[0].a>=pages[1].a?pages[0]:pages[1]
+ if(lit.spell&&lit.a)mageAura.push({x,y,color:lit.spell.color,a:lit.a})
+}
+// One book for each spell once he is enraged. The second comes out from under his robe,
+// shut, swings round to its place and falls open.
+const bookOut=.62
+function drawBooks(o,x,y,slump){
+ const bob=k=>reduced.matches?0:round(2*Math.sin(time*3+k)),low=v=>Math.min(v,floor-11),out=o.phaseTwo?easeStep(rageAge,.08,bookOut):0
+ drawSpellbook(x+27-round(out),low(y-22-round(8*out)+round(4*slump)+bob(0)))
+ if(!out)return
+ const to=[x+39,low(y+round(2-3*slump)+bob(2))],bx=round(x+5+(to[0]-x-5)*out),by=round(y-14+(to[1]-y+14)*out+9*Math.sin(Math.PI*out))
+ if(rageAge>=bookOut)return drawSpellbook(...to,1)
+ const s=clayStamp('lichshut',lichPart,1,lichShutBook);c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),bx-s.ox,Math.min(by,floor-9)-s.oy);c.restore()
 }
 function lichFrame(o){
  const p=magePose(o)
  return {p,x:round(o.x+lichBack+4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12),y:round(floor-1-o.lift+Math.sin(time*3)*1.4+(-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)*(o.lift?1:.5)+7*p.slump)}
 }
 function drawMage(o){
- mageAura=null
- const {p,y,...at}=lichFrame(o),shiver=!reduced.matches&&p.slump&&cycleTime-o.clock<.34&&cycleTime-o.clock>mageRise*.5?round(Math.sin(time*70)):0,x=at.x+shiver,casting=castingSpells(o),glow=casting.length?casting[0].color:p.slump>.5?'#3a8c86':'#68ffe4',look=o.phaseTwo?1:0,R=lichRobes[look],stage=wearStage(o.hp),key=look+'|'+stage+'|'+glow
+ mageAura=[]
+ const {p,y,...at}=lichFrame(o),shiver=!reduced.matches&&p.slump&&cycleTime-o.clock<.34&&cycleTime-o.clock>mageRise*.5?round(Math.sin(time*70)):0,x=at.x+shiver,casting=castingSpells(o),glow=casting.length?casting[0].color:p.slump>.5?'#3a8c86':'#68ffe4',R=lichCloth,stage=wearStage(o.hp),key=stage+'|'+glow
  if(!o.hp&&deathAge>=.09)return drawMageBones(x,y-39,deathAge-.09)
  clayBegin(lichSize)
  const scythe=lichScythe(x,y,p,glow)
@@ -326,7 +339,7 @@ function drawMage(o){
  scythe.arms(R)
  clayPress(clayStamp('lichhead'+key,lichPart,1,()=>lichHead(R,stage,glow)),-1.6+p.wind-2*p.sweep-3.4*p.slump,-31+p.thrust-p.raise+4.4*p.slump,R[0])
  scythe.front(R)
- drawSpellbook(at.x+27,y-22+round(4*p.slump)+(reduced.matches?0:round(2*Math.sin(time*3))))
+ drawBooks(o,at.x,y,p.slump)
  // His hem folds under him when he goes down.
  c.save();c.beginPath();c.rect(-60,-300,300,300+floor+1);c.clip();clayShow(x,y);c.restore();scythe.light()
 }
