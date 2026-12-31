@@ -79,7 +79,7 @@ function advanceCurtain(dt){
  if(gone||player.x>worldWidth-40)curtain=Math.min(1,curtain+dt/(player.hp?.18:.12))
  if(!gone||curtain<1)return
  if(!player.hp)reset()
- else if(level<lastLevel)reset(true,level+1)
+ else if(level!==lastLevel)reset(true,nextBoss())
  else reset(true,initialLevel)
 }
 

@@ -185,7 +185,11 @@ function guardingNow(u){
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
-const initialLevel=[2,3,4,5,6,7,8,9,10,11].includes(requestedLevel)?requestedLevel:1
+// Every boss keeps the number it was built with, which is what the code calls its level.
+// This is the order he meets them in. To move a boss, move its number.
+const bossOrder=[1,2,3,4,7,6,8,5,9,10,11]
+const placeOf=boss=>bossOrder.indexOf(boss)+1
+const initialLevel=bossOrder[requestedLevel-1]??1
 const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Treasure Chest']
 // Set to true to show the parry tip and the line of lore under READY?
 const introLines=false
@@ -202,7 +206,7 @@ const bossLore=[
  'The castle was his by the time it stopped burning',
  'The treasury has not been robbed in years'
 ]
-const lastLevel=bossNames.length
+const lastLevel=bossOrder[bossOrder.length-1],nextBoss=()=>bossOrder[placeOf(level)]
 let level=initialLevel,startX,bossMaxHP
 const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
@@ -211,9 +215,9 @@ function reset(walkIn=false,nextLevel=level){
  startX=level===11?mimicKnight:level===10?wyvernKnight:level===9?hermitKnight:level===8?gorgonKnight:level===7?djinnKnight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
  bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP,gorgonHP,hermitHP,wyvernHP,mimicHP][level-1]
  ui('bossName').textContent=name.toUpperCase()
- ui('stage').textContent='LEVEL '+level
+ ui('stage').textContent='LEVEL '+placeOf(level)
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
- canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
+ canvas.setAttribute('aria-label','Level '+placeOf(level)+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  leaving=false;stopTune()
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
@@ -797,8 +801,8 @@ function draw(){
  }else if(finished()&&!resultReady()){
   hint=''
  }else if(finished()){
-  hint=leaving?'':!u.hp?'Tap to retry Level '+level:
-    level<lastLevel?`Tap for Level ${level+1}  ·  ${bossNames[level]}`:'Tap to play again'
+  hint=leaving?'':!u.hp?'Tap to retry Level '+placeOf(level):
+    level!==lastLevel?`Tap for Level ${placeOf(level)+1}  ·  ${bossNames[nextBoss()-1]}`:'Tap to play again'
  }else if(state==='paused'){
   box(0,0,worldWidth,viewHeight,'#090c1bab')
   label('PAUSED',viewHeight*.5,ivory,17)
