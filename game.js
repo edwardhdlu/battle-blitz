@@ -424,6 +424,7 @@ function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
   const perfect=u.sharp&&u.guard>=guardWindow-perfectWindow
+  if(!perfect)u.metAt=time
   // A shield that met a blow is ready to parry the next one.
   u.guardAge=Infinity
   u.guard=0

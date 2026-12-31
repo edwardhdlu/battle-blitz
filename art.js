@@ -489,6 +489,12 @@ function hitRecoil(remaining){
  return Math.cos((.24-remaining)*24)*(remaining/.24)**2
 }
 const punchWindups=[.78,.36,.68]
+// How far forward his knuckles can go before they meet the knight, or the shield he holds
+// out in front of him. Nothing is in the way of a fist that passes under a jump.
+function ogreStop(o){
+ const u=player,up=u.shieldUp||0,wall=u.x+12+8.5*up+(u.clash>0?2*u.clash/.3:0)-2.5*shieldJolt(u)
+ return (o.x+ogreBack-wall)/ogreSize+40*Math.min(1,Math.max(0,(floor-u.y-8)/14))
+}
 function ogrePose(o,impact,dir,moveHit){
  const t=slamPhase(o)
  const clamp=x=>Math.max(0,Math.min(1,x))
@@ -524,7 +530,9 @@ function ogrePose(o,impact,dir,moveHit){
  if(slamBeats.length)guard*=1-ease((o.clock-slamTime+windup)/.17)*(1-ease((o.clock-openingStart)/.12))
  const loose=slamBeats.length||!comboTimes.length?0:ease((o.clock-comboTimes[0]+punchWindups[0])/.2)
  const twist=hand*(jab-.36*pull)
- const weight=round((heavy?10:7)*jab-(heavy?7:2)*pull-3*brace)
+ // Up close he keeps his weight back, so that the blow lands with the arm still driving.
+ const stop=ogreStop(o),close=clamp((34-stop)/16)
+ const weight=round((heavy?10:7)*jab*(1-.8*close)-(heavy?7:2)*pull-3*brace)
  const dx=weight+pose[6]+round(dir*o.dir*[4,3,6][moveHit]*recoil)
  const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-(heavy?-1.5:2)*pull-2*brace)
  const head=[10+dx+pose[6]*.4,round(pose[1]+breath*.85+dy-2*guard-(stunned(o)?3:0))]
@@ -546,13 +554,13 @@ function ogrePose(o,impact,dir,moveHit){
   if(near&&!heavy){
    // A haymaker: elbow hauled back behind him, then thrown straight through.
    up.root=blend(up.root,[-9+dx,h+1],wind);up.fist=blend(up.fist,[-15+dx,h+2],wind);up.hint=blend(up.hint,[-1,-.3],wind)
-   up.root=blend(up.root,[9,h-2],swing);up.fist=blend(up.fist,[34,14],swing);up.hint=blend(up.hint,[-.1,-1],swing)
+   up.root=blend(up.root,[9-7*close,h-2],swing);up.fist=blend(up.fist,[Math.min(34,stop),14-3*close],swing);up.hint=blend(up.hint,[-.1,-1],swing)
    up.fist[1]-=5*4*swing*(1-swing)
    up.root[0]-=4*off;up.fist[0]-=3*off;up.fist[1]+=off
   }else if(!near){
    // The far arm: a short pull, then a jab off the front shoulder.
    up.root=blend(up.root,[5+dx,h+1],wind);up.fist=blend(up.fist,[15+dx,h+2],wind);up.hint=blend(up.hint,[-.4,-1],wind)
-   up.root=blend(up.root,[14,h-1],swing);up.fist=blend(up.fist,[36,15],swing);up.hint=blend(up.hint,[0,-1],swing)
+   up.root=blend(up.root,[14-9*close,h-1],swing);up.fist=blend(up.fist,[Math.min(36,stop),15-3*close],swing);up.hint=blend(up.hint,[0,-1],swing)
    up.root[0]-=4*off;up.fist[0]-=2*off
   }
   root=blend(root,up.root,guard);fist=blend(fist,up.fist,guard);hint=blend(hint,up.hint,guard)
@@ -560,17 +568,19 @@ function ogrePose(o,impact,dir,moveHit){
    // The last one is a hammer. He draws the fist back under his chin to the shoulder and
    // cocks it up behind his head, elbow out, then brings it over at full stretch.
    const raise=ease((dt+load)/.42),creep=ease((dt+.28)/(.28-drive)),drop=clamp((dt+drive)/drive),fall=drop*drop*(1.6-.6*drop),sink=ease(dt/.07),follow=ease((dt-.025)/.19)
-   const turn=(mix(114+9*creep,-14,fall)-22*sink)*Math.PI/180,reach=mix(18-1.5*creep,27,ease(drop*2.2))
-   const base=[mix(-3+dx-3*raise,8,ease(drop*1.3)),h+mix(3*raise,-1,drop)]
+   const turn=(mix(114+9*creep,-14,fall)-22*sink*(1-close))*Math.PI/180,full=Math.min(27,(stop-8+7*close)/.97),reach=mix(18-1.5*creep,full,ease(drop*2.2))
+   const base=[mix(-3+dx-3*raise,8-7*close,ease(drop*1.3)),h+mix(3*raise,-1-5*close,drop)]
    let over=[base[0]+Math.cos(turn)*reach,base[1]+Math.sin(turn)*reach]
    if(raise<1){const q=1-raise,from=up.fist,via=[-12+dx,h-9];over=over.map((v,i)=>q*q*from[i]+2*q*raise*via[i]+raise*raise*v)}
    const own=1-follow,bend=drop?blend([-1,.2],[0,-1],ease(drop*2)):blend(up.hint,[-1,.2],ease(raise*1.6))
    root=blend(root,base,own*ease((dt+load)/.1));fist=blend(fist,over,own);hint=blend(hint,bend,own)
    if(drop>.1&&dt<.05)arc={base,turn,reach,fade:dt>0?1-dt/.05:1,length:Math.min(1.5,drop*1.7)}
   }
+  // Low enough to touch the knight, a hand rests against him and never slides behind.
+  if(o.hp&&!slamBeats.length)fist[0]-=Math.max(0,fist[0]-stop)*ease((34-fist[1])/8)
   const elbow=ogreElbow(root,fist,hint)
   arms.push({root,elbow,fist,side,lead})
-  const step=side===1?round((heavy?8:5)*jab):0
+  const step=side===1?round((heavy?8:5)*jab*(1-.6*close)):0
   feet.push({side,x:side===1?10+step:-9,up:side===1?round(8*jab*(1-jab)):0,knee:(side===1?12:-6)+round(weight*.56+pose[6]*.5)})
  }
  // Fold the lower arm over the belly so the ribs take the landing.

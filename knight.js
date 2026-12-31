@@ -102,6 +102,8 @@ function heroDeath(body){
  p.drape=easeStep(t,.9,1.4);p.wind=2.6*hop(heroKneel-.2,1,.14)+3*(1-easeStep(t,1.05,1.35))*gone;p.drift=1.6*hop(.28,1,.14)+2.4*hop(1.02,1,.16)
  p.flat=t>.94?7:0;return p
 }
+// A blow taken square on the shield knocks it back against him. It stays up through the hit.
+function shieldJolt(u){const age=time-(u.metAt??-9);return u.hp&&age>=0&&age<.2?1-easeStep(age,.03,.2):0}
 function knight(u,t){
  const cut=u.swing>0,heavy=u.combo===2,swing=cut?cutPose(u):null,calm=reduced.matches?0:1,k=heroSize
  const fade=cut?Math.min(1,Math.max(0,(moves[u.combo].length-u.swing-moves[u.combo].start-moves[u.combo].active)/.088)):0
@@ -109,11 +111,11 @@ function knight(u,t){
  const gait=u.floor?(u.gait||0):0,rush=u.rush||0,phase=u.phase||0
  const air=u.floor||!u.hp?0:Math.max(-1,Math.min(1,u.vy/jumpSpeed))*Math.min(1,(floor-u.y)/8)
  const flinch=u.hurt>0&&!cut?-(u.hurtPower>=20?3:2)*Math.min(1,u.hurt/.16)*u.hitFrom*u.dir:0
- const block=u.hp&&(guardingNow(u)||(!cut&&u.clash>.1)),dropped=!u.hp&&deathAge>.1
+ const jolt=shieldJolt(u),block=u.hp&&(guardingNow(u)||(!cut&&(u.clash>.1||jolt>0))),dropped=!u.hp&&deathAge>.1
  // The shield protects him from the moment it is asked for. The arm takes a few frames
  // to show it: out, round to face the blow, a touch too far, and settled.
  const lapse=Math.max(0,Math.min(.1,time-(u.shieldSeen??time)));u.shieldSeen=time
- u.shieldUp=u.clash>0&&block||!calm?+block:Math.max(0,Math.min(1,(u.shieldUp||0)+(block?lapse/.11:-lapse/.13)));if(cut)u.shieldUp=0
+ u.shieldUp=(u.clash>0||jolt>0)&&block||!calm?+block:Math.max(0,Math.min(1,(u.shieldUp||0)+(block?lapse/.11:-lapse/.13)));if(cut)u.shieldUp=0
  const up=u.shieldUp,brace=up*up*(3-2*up),over=block?Math.sin(Math.PI*Math.min(1,up))*1.6:0,struck=u.clash>0?u.clash/.3:0
  const lean=cut?swing.lean-recoil:gait+4*rush+flinch-air*.5-brace*(.4+2*struck)
  const breath=u.floor&&!cut&&calm?round(.5-.5*Math.cos(t*3.1))*(gait>.3?0:1):0
@@ -146,7 +148,7 @@ function knight(u,t){
  if(up>=.3){
   // The blade stands between his helmet and the shield, where both can be seen.
   c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()
-  clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over,dip/k-10.6-over*.7],true,u.clash>0?u.stunFlash?'stun':'lit':'plain',.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
+  clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over-2.6*jolt,dip/k-10.6-over*.7],true,u.clash>0?u.stunFlash?'stun':'lit':'plain',.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
  }
  // The scene holds nothing but him at this point.
  if(spriteFlash){c.globalCompositeOperation='source-atop';box(-60,-80,120,120,spriteFlash);c.globalCompositeOperation='source-over'}
