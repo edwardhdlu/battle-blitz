@@ -16,7 +16,7 @@ const wyVolleys=[
 // As high as the screen allows without his head going behind the health bar.
 const wyAloft=()=>[24,-Math.min(20,Math.max(5,viewHeight*.78-129))]
 const wyNeeded=[5,7]
-const passLead=1.75,passGap=1.7,talonsAt=-54
+const passLead=1.5,passGap=1.42,talonsAt=-54
 function startWyvern(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
  o.clock=0;o.act={kind:'arrive',t:0}
@@ -96,7 +96,7 @@ function advanceWyvern(o,dt){
   wyvernLift(o,crossed)
   if(crossed(wyRise+.12))noise(400,1500,.5,.25)
   for(const at of a.passes){
-   if(crossed(at-.95)){noise(200,900,.8,.32);beep(700,260,.6,.05,'sawtooth')}
+   if(crossed(at-.8)){noise(200,900,.66,.32);beep(700,260,.5,.05,'sawtooth')}
    if(crossed(at-.2))beep(980,1560,.1,.11)
    if(crossed(at)){
     u.clash=0;incoming(20,false,false);noise(2600,300,.16,.4)
@@ -256,9 +256,9 @@ function wyvernPose(o){
    const next=a.shots.find(x=>s<x.fire);if(next&&next.fire-s<.24)p.dx+=3*easeStep(s,next.fire-.24,next.fire-.06)
    if(o.spat<.12)p.dx+=2.4*(1-o.spat/.12)
   }else{
-   const at=a.passes.find(x=>s<x+.8)??a.passes[a.passes.length-1],t=s-at
+   const at=a.passes.find(x=>s<x+.7)??a.passes[a.passes.length-1],t=s-at
    if(s<wyRise+.55){const f=Math.min(1,(s-.3)/.95);p={f:fly,dx:150*f*f,dy:-70*f}}
-   else p=Math.abs(t)>.85?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-t*265,dy:-62*Math.min(1,Math.abs(t)/.62)**1.7}
+   else p=Math.abs(t)>.85?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-t*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7}
   }
  }else if(a.kind==='land')p=wyvernLanding(a.t/1.05)
  else if(a.kind==='fallen'){
