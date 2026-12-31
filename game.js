@@ -791,6 +791,7 @@ function draw(){
  else groundShadow(u.x-1,11+5*easeStep(deathAge,.8,heroSlump))
  landingDust(u);sprintDust(u)
  placeHero()
+ if(level===12)drawCrabGrip(enemy)
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
  else if(u.clash>0)parryFlash(u.x+u.dir*14,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
