@@ -5,18 +5,19 @@
 // only a frame and how far it has moved.
 const wyvernX=90,wyvernKnight=22,wyvernHP=650
 const wyvernTurns=[['bites','volley','breath','sweep','talons'],['volley','bites','sweep','breath','talons']]
-const wyvernBites=[[[0,.6,1.2],[0,.45,1.3]],[[0,.5,1,1.7],[0,.6,1.1,1.6]]]
-const wyBiteWind=.95,wySweepWind=1,wySweepGap=1.05,wyInhale=1.35,wyRise=1.05,wyArrive=1.55
-const stoneFlight=.68,flameFlight=.54,flameRun=.3,stoneBack=.32
+// Three sets he goes through in turn, so the rhythm is never the one just learned.
+const wyvernBites=[[[0,.55,1.1],[0,.42,1.25],[0,.8,1.22]],[[0,.45,.9,1.65],[0,.45,1.2,1.65],[0,.75,1.17,1.92]]]
+const wyBiteWind=.9,wySweepWind=1,wySweeps=[[0,1.05],[0,.95,2.15]],wyInhale=1.2,wyRise=1.05,wyArrive=1.55
+const stoneFlight=.66,flameFlight=.52,flameRun=.3,stoneBack=.32
 // When each one reaches the knight. s is a stone, f a fireball.
 const wyVolleys=[
- [[0,'s'],[.5,'s'],[1,'s'],[1.74,'f'],[2.46,'s'],[2.96,'s'],[3.7,'f'],[4.42,'s'],[4.92,'s']],
- [[0,'s'],[.45,'s'],[.9,'s'],[1.62,'f'],[2.34,'s'],[2.79,'s'],[3.24,'s'],[3.96,'f'],[4.68,'s'],[5.13,'s'],[5.85,'f'],[6.57,'s']]
+ [[0,'s'],[.45,'s'],[.9,'s'],[1.58,'f'],[2.26,'s'],[2.68,'s'],[3.36,'f'],[4.04,'s'],[4.46,'s'],[4.88,'s']],
+ [[0,'s'],[.44,'s'],[.88,'s'],[1.58,'f'],[2.28,'s'],[2.72,'s'],[3.42,'f'],[4.14,'f'],[4.84,'s'],[5.28,'s'],[5.98,'s'],[6.42,'s']]
 ]
 // As high as the screen allows without his head going behind the health bar.
 const wyAloft=()=>[24,-Math.min(20,Math.max(5,viewHeight*.78-129))]
-const wyNeeded=[5,7]
-const passLead=1.5,passGap=1.42,talonsAt=-54
+const wyNeeded=[6,7]
+const passLead=1.5,wyPasses=[[0],[0,1.42,2.66]],talonsAt=-54
 function startWyvern(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
  o.clock=0;o.act={kind:'arrive',t:0}
@@ -28,15 +29,17 @@ function nextWyvernAct(o){
  const r=o.raged?1:0,turns=wyvernTurns[r],kind=turns[o.turn%turns.length],n=Math.floor(o.turn/turns.length)
  o.turn++;o.shots=[]
  const a=o.act={kind,t:0}
- if(kind==='bites'){const beats=wyvernBites[r][n%2];a.bites=beats.map((b,i)=>({at:wyBiteWind+b,last:i===beats.length-1}));a.clean=0;a.end=wyBiteWind+beats[beats.length-1];a.rest=1.05}
- if(kind==='sweep'){a.sweeps=r?[wySweepWind,wySweepWind+wySweepGap]:[wySweepWind];a.end=a.sweeps[a.sweeps.length-1]+.42;a.rest=0}
- if(kind==='breath'){a.at=wyInhale;a.end=wyInhale+(r?1.4:1.15);a.rest=1.1;a.burn=0}
+ if(kind==='bites'){const beats=wyvernBites[r][n%3];a.bites=beats.map((b,i)=>({at:wyBiteWind+b,last:i===beats.length-1}));a.clean=0;a.end=wyBiteWind+beats[beats.length-1]
+  // Enraged, he goes straight from his teeth to his tail. Only parrying the set stops him.
+  a.rest=r?.1:.85}
+ if(kind==='sweep'){a.sweeps=wySweeps[r].map(t=>wySweepWind+t);a.end=a.sweeps[a.sweeps.length-1]+.42;a.rest=0}
+ if(kind==='breath'){a.at=wyInhale;a.end=wyInhale+(r?1.4:1.15);a.rest=r?.9:1;a.burn=0}
  if(kind==='volley'){
   a.hits=0;a.need=wyNeeded[r]
   a.shots=wyVolleys[r].map(([at,k])=>{const land=wyRise+1.35+at,flight=k==='s'?stoneFlight:flameFlight+flameRun;return {kind:k,land,fire:land-flight,flight}})
   a.end=a.shots[a.shots.length-1].land+.45
  }
- if(kind==='talons'){a.passes=Array.from({length:r?2:1},(_,i)=>wyRise+passLead+i*passGap);a.end=a.passes[a.passes.length-1]+.7}
+ if(kind==='talons'){a.passes=wyPasses[r].map(t=>wyRise+passLead+t);a.end=a.passes[a.passes.length-1]+.7}
 }
 function wyvernMouth(o){const p=wyvernPose(o),m=wyvernFrames[p.f][4];return [m[0]+p.dx,floor+m[1]+p.dy]}
 function fellWyvern(o,length,from){
@@ -60,7 +63,7 @@ function advanceWyvern(o,dt){
     u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
     if(u.clash>0)a.clean++
     // Only a parry for every bite in the set really hurts his pride.
-    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=2.1;a.dazed=true;note('STAGGERED',1.2)}
+    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=o.raged?1.9:2;a.dazed=true;note('STAGGERED',1.2)}
    }
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
