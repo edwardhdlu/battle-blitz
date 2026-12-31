@@ -505,30 +505,37 @@ function drawSword(angle,charged,t){
  box(tx,ty,1,1,'#fbffff')
 }
 // Key poses in pixels above the floor. Keep the feet planted through the slam.
-// Time, head height, shoulder height, elbow x and y, fist x and y, hip height.
-// The fists travel up the front of the body, meet overhead, then drop in front
-// of the face. Depth shortens the arms, so they never swing out sideways.
+// Time, head height, shoulder height, fist x and y, hip height. He dips, swings both
+// fists up the front of his body, locks them together overhead, and hammers them down.
 const windup=.82,dropTime=.11,waveStart=35,waveSpeed=156
 const waveHeight=16
 const slamPoses=[
- [-windup,47,31,23,23,18,12,12],
- [-.67,43,28,23,19,15,12,10],
- [-.50,45,31,24,27,14,29,12],
- [-.36,50,35,24,41,13,49,14],
- [-.24,52,37,21,46,9,59,15],
- [-dropTime,51,36,20,46,7,60,15],
- [-.07,49,34,23,42,13,52,13],
- [-.035,43,29,24,30,19,31,11],
- [0,36,24,24,16,25,6,9],
- [.13,36,24,24,16,25,6,9],
- [.26,39,25,24,18,24,7,10],
- [.48,44,29,24,20,19,10,11],
- [.68,47,31,23,23,18,12,12]
+ [-windup,47,31,18,13,12],
+ [-.67,42,28,18,7,10],
+ [-.52,45,31,16,20,12],
+ [-.38,49,35,12,44,14],
+ [-.26,51,37,5,59,15],
+ [-dropTime,50,37,4.4,61,15],
+ [-.07,48,34,11,53,13],
+ [-.035,43,29,21,31,11],
+ [0,36,24,24,7,9],
+ [.13,36,24,24,7,9],
+ [.26,39,25,23,8,10],
+ [.48,44,29,20,11,11],
+ [.68,47,31,18,13,12]
 ]
-// Articulate two rigid links. Only round to pixels when drawing.
-function armJoint([x,y],side,length,degrees){
- const a=degrees*Math.PI/180
- return [x+side*length*Math.cos(a),y+length*Math.sin(a)]
+// Shoulder and fist decide the pose. The elbow goes wherever two bones of this length
+// allow, on the side that the hint points to.
+const ogreBone=13
+function ogreElbow([sx,sy],hand,[u,v]){
+ let dx=hand[0]-sx,dy=hand[1]-sy,d=Math.hypot(dx,dy)||.01
+ const most=ogreBone*2.24
+ if(d>most){dx*=most/d;dy*=most/d;hand[0]=sx+dx;hand[1]=sy+dy;d=most}
+ const h=Math.sqrt(Math.max(1,(ogreBone*Math.max(1,d/(2*ogreBone)))**2-d*d/4)),l=Math.hypot(u,v)
+ // Straight across the line of the arm, except when the fist is up close to the
+ // shoulder. That line can spin round in a moment, so there the hint alone decides.
+ let px=-dy/d,py=dx/d;const lean=px*u/l+py*v/l,side=lean/Math.hypot(lean,.3),f=Math.min(1,d/14),w=f*f*(3-2*f)
+ return [sx+dx/2+h*(px*side*w+u/l*(1-w)),sy+dy/2+h*(py*side*w+v/l*(1-w))]
 }
 function hitRecoil(remaining){
  return Math.cos((.24-remaining)*24)*(remaining/.24)**2
@@ -572,68 +579,44 @@ function ogrePose(o,impact,dir,moveHit){
  const dx=weight+round(dir*o.dir*[4,3,6][moveHit]*recoil)
  const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-2*pull-2*brace)
  const head=[2+dx+round(4*guard),round(pose[1]+breath*.85+dy-2*guard-(stunned(o)?3:0))]
- const hip=round(pose[7]+3-jab-2*brace)
+ const hip=round(pose[5]+3-jab-2*brace)
  const shoulder=round(pose[2]+breath+dy)
  const arms=[],feet=[]
+ const h=shoulder,blend=(p,q,f)=>p.map((v,i)=>mix(v,q[i],f))
  for(const side of [-1,1]){
-  const lead=side===hand
-  // Project the shoulders in three-quarter view. Elbows stay below the
-  // guard, and the off hand protects the jaw through the follow-through.
-  const front=side===1
-  const swing=lead?jab:0,wind=lead?pull:0
-  const root=[side*15+dx,shoulder]
+  const lead=side===hand,near=side===1,swing=lead?jab:0,wind=lead?pull:0,off=lead?0:jab
   const sway=idle*Math.cos(o.clock*5+side)*.6
-  const elbow=[side*pose[3]+dx,pose[4]+breath+dy]
-  const fist=[side*(pose[5]+sway)+dx,pose[6]+breath+dy]
-  function project(point,x,y,endX,endY){
-   point[0]=mix(point[0],mix(x+dx,endX,swing),guard)
-   point[1]=mix(point[1],mix(y,endY,swing),guard)
+  // At his sides, or through the slam: elbows out.
+  let root=[side*(15-1.5*ease((pose[4]-30)/25))+dx,h],fist=[side*(pose[3]+sway)+dx,pose[4]+breath+dy],hint=[side,-.25]
+  // On guard: fists by the jaw, elbows tucked in under them.
+  const calm=index<0&&guard===1?breath*.8:0
+  let up=near?{root:[14+dx,h],fist:[18.5+dx,h+4-calm]}:{root:[-13+dx,h],fist:[-7.5+dx,h+3-calm]}
+  up.hint=near?[.25,-1]:[-.45,-1]
+  if(near&&!heavy){
+   // The near arm: a short cock of the elbow, then straight out from the shoulder.
+   up.root=blend(up.root,[12+dx,h+1],wind);up.fist=blend(up.fist,[10.5+dx,h],wind);up.hint=blend(up.hint,[-.5,-1],wind)
+   up.root=blend(up.root,[19,h-1],swing);up.fist=blend(up.fist,[37,14],swing);up.hint=blend(up.hint,[-.1,-1],swing)
+   // It gives way as the far shoulder comes through.
+   up.root[0]-=5*off;up.fist[0]-=2.5*off;up.fist[1]+=off
+  }else if(!near){
+   // The far arm: drawn right back past the ribs, then thrown across with the whole
+   // shoulder behind it. The fist dips under the chin on the way.
+   up.root=blend(up.root,[-15+dx,h-1],wind);up.fist=blend(up.fist,[-19+dx,h-3],wind);up.hint=blend(up.hint,[-1,-.45],wind)
+   up.root=blend(up.root,[5,h-2],swing);up.fist=blend(up.fist,[34,14],swing);up.hint=blend(up.hint,[-.2,-1],swing)
+   const pass=4*swing*(1-swing);up.fist[1]-=7*pass
+   up.root[0]-=3*off
   }
-  const h=shoulder
-  if(front&&heavy){
-   // Raise the fist above the helmet, then drive the elbow down first.
-   const raise=ease((dt+load)/.38)
-   const drop=ease((dt+drive)/drive)
-   const follow=ease((dt+.035)/.215)
-   const armBase=[mix(15+dx,17,drop),h+1+3*wind]
-   const joint=armJoint(armBase,1,11,mix(mix(-95,68,raise),-50,drop))
-   const knuckles=armJoint(joint,1,12,mix(mix(70,105,raise),-26,ease((dt+.125)/.125)))
-   for(const [rest,target] of [[root,armBase],[elbow,joint],[fist,knuckles]]){
-    for(let axis=0;axis<2;axis++)rest[axis]=mix(rest[axis],target[axis],1-follow)
-   }
-  }else if(front){
-   // The near glove stays by the jaw and dips to let the far arm pass over it.
-   const cover=lead?0:jab
-   project(root,15-3*wind-3*cover,h+1+wind,17,24)
-   project(elbow,14-4*wind-3*cover,h-9+wind-cover,24,16)
-   project(fist,18-3*wind-cover,h+1+2*wind-2*cover,33,12)
-   const arc=4*swing*(1-swing)*guard
-   fist[0]+=3*arc
-   fist[1]+=2*arc
-  }else{
-   // Rotate the far shoulder in behind the chin, then punch across the belt.
-   project(root,mix(-10,-13,wind)-(lead?0:jab*3),h-1+wind*2,-1,h-2)
-   project(elbow,mix(-9,-20,wind)-(lead?0:jab*2),h-9+3*wind,14,h-9)
-   project(fist,mix(-5,-17,wind),h+3+wind,33,13)
-   if(lead){
-    // Dip below the chin on the way out and back instead of crossing the face.
-    const pass=4*jab*(1-jab)*guard
-    fist[1]-=9*pass
-    elbow[1]-=4*pass
-   }
+  root=blend(root,up.root,guard);fist=blend(fist,up.fist,guard);hint=blend(hint,up.hint,guard)
+  if(near&&heavy){
+   // The last one is a hammer. Up past his ear, a beat of weight, and over in one arc.
+   const raise=ease((dt+load)/.38),drop=ease((dt+drive)/drive),follow=ease((dt+.035)/.215)
+   const base=[mix(15+dx,19,drop),h+mix(3*raise,-1,drop)]
+   const turn=mix(mix(-20,112,raise),-36,ease((dt+drive)/(drive*.96)))*Math.PI/180,reach=mix(mix(15,21,raise),25,drop)
+   const over=[base[0]+Math.cos(turn)*reach,base[1]+Math.sin(turn)*reach]
+   const own=ease((dt+load)/.16)*(1-follow)
+   root=blend(root,base,own);fist=blend(fist,over,own);hint=blend(hint,[1,mix(-.6,.35,raise)],own)
   }
-  // The chest rises on the inhale while the guard stays steady.
-  if(index<0&&guard===1){
-   elbow[1]-=breath*.45
-   fist[1]-=breath*.8
-  }
-  // Limit projected length as each arm turns toward the camera.
-  const stretch=!front&&lead?8*jab*guard:0
-  for(const [a,b,length] of [[root,elbow,11+stretch],[elbow,fist,12+stretch]]){
-   const scale=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1])/length)
-   b[0]=a[0]+(b[0]-a[0])/scale
-   b[1]=a[1]+(b[1]-a[1])/scale
-  }
+  const elbow=ogreElbow(root,fist,hint)
   arms.push({root,elbow,fist,side,lead})
   const step=side===1?round((heavy?8:5)*jab):0
   feet.push({side,x:side*12+step,up:side===1?round(8*jab*(1-jab)):0,knee:side*11+round(weight*.56)})
@@ -641,8 +624,8 @@ function ogrePose(o,impact,dir,moveHit){
  // Fold the lower arm over the belly so the ribs take the landing.
  if(!o.hp){
   head[0]=-4
-  Object.assign(arms[0],{root:[-8,30],elbow:[-5,20],fist:[5,18]})
-  Object.assign(arms[1],{root:[13,30],elbow:[17,21],fist:[12,11]})
+  Object.assign(arms[0],{root:[-8,30],elbow:[-9,18],fist:[4,17]})
+  Object.assign(arms[1],{root:[13,30],elbow:[20,19],fist:[13,8]})
   Object.assign(feet[0],{x:-8,knee:-8})
  }
  return {arms,feet,head,hip,shoulder,dx,t,twist,guard}

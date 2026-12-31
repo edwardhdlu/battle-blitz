@@ -8,7 +8,7 @@ function clayLayer(w,h,ox,oy){return {w,h,ox,oy,rgb:new Uint8ClampedArray(w*h*4)
 const clayStage=clayLayer(230,200,115,170),clayStamps={}
 let clay=clayStage,clayAt={k:1,x:0,y:0,flip:1,down:1}
 function clayBegin(k,flip=1){clay=clayStage;clay.rgb.fill(0);clay.ink.fill(0);clayAt={k,x:0,y:0,flip,down:1}}
-function clayPoint(x,y){const t=clayAt;return [t.x+x*t.k*t.flip,t.y+y*t.k*t.down]}
+function clayPoint(x,y){const t=clayAt;if(t.turn){const a=Math.cos(t.turn),b=Math.sin(t.turn);[x,y]=[x*a-y*b,x*b+y*a]}return [t.x+x*t.k*t.flip,t.y+y*t.k*t.down]}
 function claySet(i,[r,g,b],ink=0){const p=clay.rgb;p[i*4]=r;p[i*4+1]=g;p[i*4+2]=b;p[i*4+3]=255;clay.ink[i]=ink}
 // A closed curve through the points, and an open one.
 function clayRound(P,n=5){
@@ -102,9 +102,9 @@ function motif(rows,x,y,tones,way=1){
 }
 function spike(P,w,r){rod(P.map(([x,y],i)=>[x,y,Math.max(.8,w*(1-i/(P.length-1))**.8)]),r,{R:w/2})}
 // A part that never changes shape is worked out once for each way it can be turned.
-function clayStamp(key,k,flip,build,down=1){
- const name=key+'|'+flip+'|'+down;if(clayStamps[name])return clayStamps[name]
- const stage=clay,at=clayAt;clay=clayLayer(110,110,55,60);clayAt={k,x:0,y:0,flip,down}
+function clayStamp(key,k,flip,build,down=1,turn=0){
+ const name=key+'|'+flip+'|'+down+'|'+turn;if(clayStamps[name])return clayStamps[name]
+ const stage=clay,at=clayAt;clay=clayLayer(110,110,55,60);clayAt={k,x:0,y:0,flip,down,turn}
  build();const made=clay;clay=stage;clayAt=at;return clayStamps[name]=made
 }
 function clayPress(s,x,y,soft=null,shift=null){

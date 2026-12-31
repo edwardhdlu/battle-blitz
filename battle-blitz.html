@@ -727,30 +727,37 @@ function drawSword(angle,charged,t){
  box(tx,ty,1,1,'#fbffff')
 }
 // Key poses in pixels above the floor. Keep the feet planted through the slam.
-// Time, head height, shoulder height, elbow x and y, fist x and y, hip height.
-// The fists travel up the front of the body, meet overhead, then drop in front
-// of the face. Depth shortens the arms, so they never swing out sideways.
+// Time, head height, shoulder height, fist x and y, hip height. He dips, swings both
+// fists up the front of his body, locks them together overhead, and hammers them down.
 const windup=.82,dropTime=.11,waveStart=35,waveSpeed=156
 const waveHeight=16
 const slamPoses=[
- [-windup,47,31,23,23,18,12,12],
- [-.67,43,28,23,19,15,12,10],
- [-.50,45,31,24,27,14,29,12],
- [-.36,50,35,24,41,13,49,14],
- [-.24,52,37,21,46,9,59,15],
- [-dropTime,51,36,20,46,7,60,15],
- [-.07,49,34,23,42,13,52,13],
- [-.035,43,29,24,30,19,31,11],
- [0,36,24,24,16,25,6,9],
- [.13,36,24,24,16,25,6,9],
- [.26,39,25,24,18,24,7,10],
- [.48,44,29,24,20,19,10,11],
- [.68,47,31,23,23,18,12,12]
+ [-windup,47,31,18,13,12],
+ [-.67,42,28,18,7,10],
+ [-.52,45,31,16,20,12],
+ [-.38,49,35,12,44,14],
+ [-.26,51,37,5,59,15],
+ [-dropTime,50,37,4.4,61,15],
+ [-.07,48,34,11,53,13],
+ [-.035,43,29,21,31,11],
+ [0,36,24,24,7,9],
+ [.13,36,24,24,7,9],
+ [.26,39,25,23,8,10],
+ [.48,44,29,20,11,11],
+ [.68,47,31,18,13,12]
 ]
-// Articulate two rigid links. Only round to pixels when drawing.
-function armJoint([x,y],side,length,degrees){
- const a=degrees*Math.PI/180
- return [x+side*length*Math.cos(a),y+length*Math.sin(a)]
+// Shoulder and fist decide the pose. The elbow goes wherever two bones of this length
+// allow, on the side that the hint points to.
+const ogreBone=13
+function ogreElbow([sx,sy],hand,[u,v]){
+ let dx=hand[0]-sx,dy=hand[1]-sy,d=Math.hypot(dx,dy)||.01
+ const most=ogreBone*2.24
+ if(d>most){dx*=most/d;dy*=most/d;hand[0]=sx+dx;hand[1]=sy+dy;d=most}
+ const h=Math.sqrt(Math.max(1,(ogreBone*Math.max(1,d/(2*ogreBone)))**2-d*d/4)),l=Math.hypot(u,v)
+ // Straight across the line of the arm, except when the fist is up close to the
+ // shoulder. That line can spin round in a moment, so there the hint alone decides.
+ let px=-dy/d,py=dx/d;const lean=px*u/l+py*v/l,side=lean/Math.hypot(lean,.3),f=Math.min(1,d/14),w=f*f*(3-2*f)
+ return [sx+dx/2+h*(px*side*w+u/l*(1-w)),sy+dy/2+h*(py*side*w+v/l*(1-w))]
 }
 function hitRecoil(remaining){
  return Math.cos((.24-remaining)*24)*(remaining/.24)**2
@@ -794,68 +801,44 @@ function ogrePose(o,impact,dir,moveHit){
  const dx=weight+round(dir*o.dir*[4,3,6][moveHit]*recoil)
  const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-2*pull-2*brace)
  const head=[2+dx+round(4*guard),round(pose[1]+breath*.85+dy-2*guard-(stunned(o)?3:0))]
- const hip=round(pose[7]+3-jab-2*brace)
+ const hip=round(pose[5]+3-jab-2*brace)
  const shoulder=round(pose[2]+breath+dy)
  const arms=[],feet=[]
+ const h=shoulder,blend=(p,q,f)=>p.map((v,i)=>mix(v,q[i],f))
  for(const side of [-1,1]){
-  const lead=side===hand
-  // Project the shoulders in three-quarter view. Elbows stay below the
-  // guard, and the off hand protects the jaw through the follow-through.
-  const front=side===1
-  const swing=lead?jab:0,wind=lead?pull:0
-  const root=[side*15+dx,shoulder]
+  const lead=side===hand,near=side===1,swing=lead?jab:0,wind=lead?pull:0,off=lead?0:jab
   const sway=idle*Math.cos(o.clock*5+side)*.6
-  const elbow=[side*pose[3]+dx,pose[4]+breath+dy]
-  const fist=[side*(pose[5]+sway)+dx,pose[6]+breath+dy]
-  function project(point,x,y,endX,endY){
-   point[0]=mix(point[0],mix(x+dx,endX,swing),guard)
-   point[1]=mix(point[1],mix(y,endY,swing),guard)
+  // At his sides, or through the slam: elbows out.
+  let root=[side*(15-1.5*ease((pose[4]-30)/25))+dx,h],fist=[side*(pose[3]+sway)+dx,pose[4]+breath+dy],hint=[side,-.25]
+  // On guard: fists by the jaw, elbows tucked in under them.
+  const calm=index<0&&guard===1?breath*.8:0
+  let up=near?{root:[14+dx,h],fist:[18.5+dx,h+4-calm]}:{root:[-13+dx,h],fist:[-7.5+dx,h+3-calm]}
+  up.hint=near?[.25,-1]:[-.45,-1]
+  if(near&&!heavy){
+   // The near arm: a short cock of the elbow, then straight out from the shoulder.
+   up.root=blend(up.root,[12+dx,h+1],wind);up.fist=blend(up.fist,[10.5+dx,h],wind);up.hint=blend(up.hint,[-.5,-1],wind)
+   up.root=blend(up.root,[19,h-1],swing);up.fist=blend(up.fist,[37,14],swing);up.hint=blend(up.hint,[-.1,-1],swing)
+   // It gives way as the far shoulder comes through.
+   up.root[0]-=5*off;up.fist[0]-=2.5*off;up.fist[1]+=off
+  }else if(!near){
+   // The far arm: drawn right back past the ribs, then thrown across with the whole
+   // shoulder behind it. The fist dips under the chin on the way.
+   up.root=blend(up.root,[-15+dx,h-1],wind);up.fist=blend(up.fist,[-19+dx,h-3],wind);up.hint=blend(up.hint,[-1,-.45],wind)
+   up.root=blend(up.root,[5,h-2],swing);up.fist=blend(up.fist,[34,14],swing);up.hint=blend(up.hint,[-.2,-1],swing)
+   const pass=4*swing*(1-swing);up.fist[1]-=7*pass
+   up.root[0]-=3*off
   }
-  const h=shoulder
-  if(front&&heavy){
-   // Raise the fist above the helmet, then drive the elbow down first.
-   const raise=ease((dt+load)/.38)
-   const drop=ease((dt+drive)/drive)
-   const follow=ease((dt+.035)/.215)
-   const armBase=[mix(15+dx,17,drop),h+1+3*wind]
-   const joint=armJoint(armBase,1,11,mix(mix(-95,68,raise),-50,drop))
-   const knuckles=armJoint(joint,1,12,mix(mix(70,105,raise),-26,ease((dt+.125)/.125)))
-   for(const [rest,target] of [[root,armBase],[elbow,joint],[fist,knuckles]]){
-    for(let axis=0;axis<2;axis++)rest[axis]=mix(rest[axis],target[axis],1-follow)
-   }
-  }else if(front){
-   // The near glove stays by the jaw and dips to let the far arm pass over it.
-   const cover=lead?0:jab
-   project(root,15-3*wind-3*cover,h+1+wind,17,24)
-   project(elbow,14-4*wind-3*cover,h-9+wind-cover,24,16)
-   project(fist,18-3*wind-cover,h+1+2*wind-2*cover,33,12)
-   const arc=4*swing*(1-swing)*guard
-   fist[0]+=3*arc
-   fist[1]+=2*arc
-  }else{
-   // Rotate the far shoulder in behind the chin, then punch across the belt.
-   project(root,mix(-10,-13,wind)-(lead?0:jab*3),h-1+wind*2,-1,h-2)
-   project(elbow,mix(-9,-20,wind)-(lead?0:jab*2),h-9+3*wind,14,h-9)
-   project(fist,mix(-5,-17,wind),h+3+wind,33,13)
-   if(lead){
-    // Dip below the chin on the way out and back instead of crossing the face.
-    const pass=4*jab*(1-jab)*guard
-    fist[1]-=9*pass
-    elbow[1]-=4*pass
-   }
+  root=blend(root,up.root,guard);fist=blend(fist,up.fist,guard);hint=blend(hint,up.hint,guard)
+  if(near&&heavy){
+   // The last one is a hammer. Up past his ear, a beat of weight, and over in one arc.
+   const raise=ease((dt+load)/.38),drop=ease((dt+drive)/drive),follow=ease((dt+.035)/.215)
+   const base=[mix(15+dx,19,drop),h+mix(3*raise,-1,drop)]
+   const turn=mix(mix(-20,112,raise),-36,ease((dt+drive)/(drive*.96)))*Math.PI/180,reach=mix(mix(15,21,raise),25,drop)
+   const over=[base[0]+Math.cos(turn)*reach,base[1]+Math.sin(turn)*reach]
+   const own=ease((dt+load)/.16)*(1-follow)
+   root=blend(root,base,own);fist=blend(fist,over,own);hint=blend(hint,[1,mix(-.6,.35,raise)],own)
   }
-  // The chest rises on the inhale while the guard stays steady.
-  if(index<0&&guard===1){
-   elbow[1]-=breath*.45
-   fist[1]-=breath*.8
-  }
-  // Limit projected length as each arm turns toward the camera.
-  const stretch=!front&&lead?8*jab*guard:0
-  for(const [a,b,length] of [[root,elbow,11+stretch],[elbow,fist,12+stretch]]){
-   const scale=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1])/length)
-   b[0]=a[0]+(b[0]-a[0])/scale
-   b[1]=a[1]+(b[1]-a[1])/scale
-  }
+  const elbow=ogreElbow(root,fist,hint)
   arms.push({root,elbow,fist,side,lead})
   const step=side===1?round((heavy?8:5)*jab):0
   feet.push({side,x:side*12+step,up:side===1?round(8*jab*(1-jab)):0,knee:side*11+round(weight*.56)})
@@ -863,8 +846,8 @@ function ogrePose(o,impact,dir,moveHit){
  // Fold the lower arm over the belly so the ribs take the landing.
  if(!o.hp){
   head[0]=-4
-  Object.assign(arms[0],{root:[-8,30],elbow:[-5,20],fist:[5,18]})
-  Object.assign(arms[1],{root:[13,30],elbow:[17,21],fist:[12,11]})
+  Object.assign(arms[0],{root:[-8,30],elbow:[-9,18],fist:[4,17]})
+  Object.assign(arms[1],{root:[13,30],elbow:[20,19],fist:[13,8]})
   Object.assign(feet[0],{x:-8,knee:-8})
  }
  return {arms,feet,head,hip,shoulder,dx,t,twist,guard}
@@ -5443,7 +5426,7 @@ function clayLayer(w,h,ox,oy){return {w,h,ox,oy,rgb:new Uint8ClampedArray(w*h*4)
 const clayStage=clayLayer(230,200,115,170),clayStamps={}
 let clay=clayStage,clayAt={k:1,x:0,y:0,flip:1,down:1}
 function clayBegin(k,flip=1){clay=clayStage;clay.rgb.fill(0);clay.ink.fill(0);clayAt={k,x:0,y:0,flip,down:1}}
-function clayPoint(x,y){const t=clayAt;return [t.x+x*t.k*t.flip,t.y+y*t.k*t.down]}
+function clayPoint(x,y){const t=clayAt;if(t.turn){const a=Math.cos(t.turn),b=Math.sin(t.turn);[x,y]=[x*a-y*b,x*b+y*a]}return [t.x+x*t.k*t.flip,t.y+y*t.k*t.down]}
 function claySet(i,[r,g,b],ink=0){const p=clay.rgb;p[i*4]=r;p[i*4+1]=g;p[i*4+2]=b;p[i*4+3]=255;clay.ink[i]=ink}
 // A closed curve through the points, and an open one.
 function clayRound(P,n=5){
@@ -5537,9 +5520,9 @@ function motif(rows,x,y,tones,way=1){
 }
 function spike(P,w,r){rod(P.map(([x,y],i)=>[x,y,Math.max(.8,w*(1-i/(P.length-1))**.8)]),r,{R:w/2})}
 // A part that never changes shape is worked out once for each way it can be turned.
-function clayStamp(key,k,flip,build,down=1){
- const name=key+'|'+flip+'|'+down;if(clayStamps[name])return clayStamps[name]
- const stage=clay,at=clayAt;clay=clayLayer(110,110,55,60);clayAt={k,x:0,y:0,flip,down}
+function clayStamp(key,k,flip,build,down=1,turn=0){
+ const name=key+'|'+flip+'|'+down+'|'+turn;if(clayStamps[name])return clayStamps[name]
+ const stage=clay,at=clayAt;clay=clayLayer(110,110,55,60);clayAt={k,x:0,y:0,flip,down,turn}
  build();const made=clay;clay=stage;clayAt=at;return clayStamps[name]=made
 }
 function clayPress(s,x,y,soft=null,shift=null){
@@ -5595,11 +5578,15 @@ function ogrePlate(state){
   crease([[1,-8],[4,-4],[0,-1],[4,3],[2,8]],'#0b0d1b');crease([[4,-4],[8,-3]],'#0b0d1b');crease([[2,-8],[5,-4],[1,-1],[5,3]],st[4])
  }
 }
-function ogreGlove(dark){
- const st=dark?claySteel.slice(0,5):claySteel
- puff([[-7.4,3],[-7,-4],[-2,-6.6],[4,-6],[7,-2],[6.6,4],[0,6.4]],st,{R:6,spec:.4,soft:st[0]})
- for(let i=0;i<4;i++){const a=-5.4+i*3.5;rod([[a,-1.4,3.7],[a-.3,3,3.3]],st.slice(1),{soft:st[0]});markAt(a,-2.4,clayGold[3]);markAt(a+1,-1.8,clayGold[1])}
+// Drawn pointing up, and turned to follow the forearm. The knuckles always lead.
+function ogreGlove(hot){
+ const st=hot?ogreHotSteel:claySteel,go=clayGold
+ puff([[-5.4,8.6],[5.4,8.6],[6.6,3.6],[0,2.6],[-6.6,3.6]],st,{R:4,spec:.3,soft:claySteel[0]});crease([[-6,4.6],[0,3.6],[6,4.6]],go[2])
+ puff([[-7,3.6],[-7.6,-2],[-5.6,-6.4],[0,-7.6],[5.6,-6.4],[7.6,-2],[7,3.6],[0,5]],st,{R:7,spec:.45,bias:.1,soft:claySteel[0]})
+ for(let i=0;i<4;i++){const a=-5.3+i*3.5;rod([[a,-5,3.8],[a*.97,-.4,3.4]],st.slice(1),{bias:.16,soft:claySteel[0]});markAt(a-.4,-5.6,go[3]);markAt(a+.6,-5,go[1])}
+ rod([[-6.4,3,3.2],[-3.4,2.4,3.4],[.4,1.6,2.8]],st.slice(1),{bias:.12,soft:claySteel[0]})
 }
+const ogreHotSteel=['#4a1c1c','#8a3020','#cc5a2c','#ff9a48','#ffd48a','#fff6d8']
 function ogreHead(dead){
  const g=ogreSkins[ogreHot],dark='#0d1a20'
  puff([[11,-3],[17,-7],[23,-9],[19,-2],[13,3]],g.slice(0,5),{R:4,soft:g[0]});puff([[-10,-3],[-16,-6],[-21,-7],[-17,-1],[-11,3]],g,{R:4,soft:g[0]})
@@ -5632,7 +5619,7 @@ function drawOgre(o,impact,dir,moveHit){
  const damage=armorStage(o.hp),pose=ogrePose(o,impact,dir,moveHit),{arms,feet,head,hip,shoulder,dx,t,twist}=pose,flip=o.dir
  ogreHot=enraged(o)?1:0
  const g=ogreSkins[ogreHot],st=claySteel,go=clayGold,s=ogreSize,glow=t>-.31&&t<-dropTime&&Math.floor(o.clock*16)%2
- const stamp=(key,build,x,y,{f=1,down=1,soft=st[0]}={})=>clayPress(clayStamp('ogre'+key+ogreHot,ogrePart,flip*f,build,down),x,y,soft)
+ const stamp=(key,build,x,y,{f=1,turn=0,soft=st[0]}={})=>clayPress(clayStamp('ogre'+key+ogreHot,ogrePart,flip*f,build,1,turn),x,y,soft)
  c.save();c.translate(round(o.x)-ogreBack*flip,floor)
  if(o.hp&&rageAge<1.15){
   for(const side of [-1,1])for(let i=0;i<7;i++){
@@ -5648,7 +5635,6 @@ function drawOgre(o,impact,dir,moveHit){
   rod([[side*7+round(dx*.24),1-hip,13],[(side*7+knee)/2+side,-(hip+up+9)/2,12.4],[knee,-up-10,10.4]],side<0?g:g.slice(0,5),{soft:g[0]})
   stamp('boot',ogreBoot,x,-up,{f:-side})
  }
- for(const {root,elbow} of arms)rod([[root[0],-root[1],10.6],[(root[0]+elbow[0])/2,-(root[1]+elbow[1])/2,11],[elbow[0],-elbow[1],9]],g,{soft:g[0]})
  // The barrel of his body turns with the shoulders.
  const left=[],right=[],lip=[],top=shoulder+3
  for(let i=0;i<=6;i++){
@@ -5670,17 +5656,24 @@ function drawOgre(o,impact,dir,moveHit){
  }else{crease([[mid-9,-hip-13],[mid,-hip-10],[mid+9,-hip-13]],g[1]);crease([[mid,-hip-19],[mid,-hip-11]],g[1])}
  if(damage>=2)for(const u of [0,4]){crease([[mid+4+u,-hip-7],[mid+1+u,-hip-3.4]],'#7a2430');crease([[mid+5+u,-hip-7],[mid+2+u,-hip-3.4]],g[5])}
  stamp('belt',ogreBuckle,round(dx*.2),-hip+.6,{soft:clayHide[0]})
- for(const {root:[x,y],side} of arms)stamp('plate'+(damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0),()=>ogrePlate(damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0),x+side*1.4,-y-1,{f:side})
+ // Whichever arm is working comes in front of the other.
+ arms.sort((a,b)=>Number(a.lead)-Number(b.lead))
+ for(const {root,elbow,side} of arms){
+  const [x,y]=root,state=damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0,ax=(elbow[0]-x)*side,ay=elbow[1]-y
+  rod([[x,-y,10.4],[(x+elbow[0])/2,-(y+elbow[1])/2,11.4],[elbow[0],-elbow[1],9]],g,{soft:g[0]})
+  // The shoulder plate rides up as the arm does.
+  const lift=Math.max(0,Math.atan2(ay,Math.max(1,ax))+.5),turn=-round(Math.min(.9,lift*.62)*8)/8
+  stamp('plate'+state,()=>ogrePlate(state),x+side*(1.4-1.4*-turn),-y-1+turn*2,{f:side,turn})
+ }
  stamp('head'+!o.hp,()=>ogreHead(!o.hp),head[0]-1,-head[1]+7.4,{soft:g[0]})
  stamp('knot',ogreKnot,head[0]-.4-twist*2,-head[1]-3.4,{f:-1,soft:plume[0]})
- for(const {elbow,fist,lead} of arms.sort((a,b)=>Number(a.lead)-Number(b.lead))){
-  const [ex,ey]=[elbow[0],-elbow[1]],[x,y]=[fist[0],-fist[1]],ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,q=f=>[ex+ax*f,ey+ay*f],hot=glow?['#4a1c1c','#8a3020','#cc5a2c','#ff9a48','#ffd48a','#fff6d8']:st
-  rod([[ex,ey,9.6],[...q(.3),11.4],[...q(.85),9]],hot,{spec:.5,soft:st[0]})
-  if(l>5){
-   for(const [f,w] of [[.04,4.4],[.62,4.8]]){const [a,b]=q(f);crease([[a-uy*-w,b+ux*-w],[a+ux,b+uy],[a-uy*w,b+ux*w]],go[2])}
-   crease([q(.12),q(.52)],go[3]);const [a,b]=q(.32);rivet(a-uy*2.4,b+ux*2.4)
-  }
-  stamp('glove'+(y>ey+3),()=>ogreGlove(false),x,y,{down:y>ey+3?-1:1})
+ for(const {elbow,fist} of arms){
+  const ex=elbow[0],ey=-elbow[1],x=fist[0],y=-fist[1],ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,q=f=>[ex+ax*f,ey+ay*f],hot=glow?ogreHotSteel:st
+  rod([[ex-ux,ey-uy,9.4],[...q(.3),11.6],[...q(.68),8.6]],hot,{spec:.5,soft:st[0]})
+  if(l>6){for(const [f,w] of [[.03,4.2],[.36,5]]){const [a,b]=q(f);crease([[a+uy*w,b-ux*w],[a+ux,b+uy],[a-uy*w,b+ux*w]],go[2])}const [a,b]=q(.2);rivet(a,b)}
+  // Turned in steps of a sixteenth, so there are only so many to work out.
+  const turn=round((Math.atan2(uy,ux)+Math.PI/2)/(Math.PI/8))*(Math.PI/8)
+  stamp('glove'+!!glow,()=>ogreGlove(glow),x,y,{turn})
  }
  clayShow(0,0)
  if(o.hp&&stunned(o))for(let i=0;i<3;i++){
