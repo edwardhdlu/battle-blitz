@@ -8,7 +8,8 @@ const wyvernTurns=[['bites','volley','breath','sweep','talons'],['volley','bites
 // Three sets he goes through in turn, so the rhythm is never the one just learned.
 const wyvernBites=[[[0,.55,1.1],[0,.42,1.25],[0,.8,1.22]],[[0,.45,.9,1.65],[0,.42,1.2,1.62,2.04],[0,.75,1.17,1.92]]]
 const wyBiteWind=.9,wySweepWind=1,wySweeps=[[0,1.05],[0,.95,2.15]],wyInhale=1.2,wyRise=1.05,wyArrive=1.55
-const stoneFlight=.62,flameFlight=.52,flameRun=.3,stoneBack=.32
+// The first stone leaves his mouth almost as soon as he is up.
+const wyFirst=.75,stoneFlight=.62,flameFlight=.52,flameRun=.3,stoneBack=.32
 // When each stone reaches the knight. The fireballs keep a beat of their own right across
 // them, and never quite the same one twice: he has to jump with one hand and parry with
 // the other. No two arrive so close together that they cannot both be answered.
@@ -47,7 +48,7 @@ function nextWyvernAct(o){
  if(kind==='breath'){a.at=wyInhale;a.end=wyInhale+(r?1.4:1.15);a.rest=r?.8:.95;a.burn=0}
  if(kind==='volley'){
   a.hits=0;a.need=wyNeeded[r]
-  a.shots=wyVolley(r).map(([at,k])=>{const land=wyRise+1.35+at,flight=k==='s'?stoneFlight:flameFlight+flameRun;return {kind:k,land,fire:land-flight,flight}})
+  a.shots=wyVolley(r).map(([at,k])=>{const land=wyRise+wyFirst+at,flight=k==='s'?stoneFlight:flameFlight+flameRun;return {kind:k,land,fire:land-flight,flight}})
   a.shots.sort((p,q)=>p.land-q.land);a.end=a.shots[a.shots.length-1].land+.45
  }
  if(kind==='talons'){a.passes=wyPasses[r].map(t=>wyRise+passLead+t);a.end=a.passes[a.passes.length-1]+.7}
