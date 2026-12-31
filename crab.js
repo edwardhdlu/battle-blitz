@@ -45,7 +45,7 @@ function advanceCrab(o,dt){
     if(b.arm!=='p')sandBurst(u.x+14,8,18)
    }
   }
-  if(a.t>a.end+.1&&a.clean===a.beats.length&&u.hp)return dazeCrab(o,a.kind==='rush'?1.6:1.9)
+  if(a.t>a.end+.1&&a.clean===a.beats.length&&u.hp)return dazeCrab(o,a.kind==='rush'?1.4:1.5)
   if(a.t>late+.2)crabRest(o)
  }else if(a.kind==='sweep'){
   if(crossed(.12))crabClack(.24)
@@ -94,7 +94,7 @@ function clampShield(o,a,crossed,dt){
   if(crossed(when-crabLetGo[0])){beep(880,1320,.09,.1);noise(300,1100,.3,.24)}
   u.x=crabKnight+clampPull(o,a)
   if(!hold){
-   if(age>=a.heave-crabLetGo[0]-.03){u.guard=0;blockInputs.clear();u.x=crabKnight;o.act={kind:'tipped',t:0,length:o.raged?2:2.2};noise(500,1700,.24,.4);note('STAGGERED',1.2);crabClack(.4);return}
+   if(age>=a.heave-crabLetGo[0]-.03){u.guard=0;blockInputs.clear();u.x=crabKnight;o.act={kind:'tipped',t:0,length:o.raged?1.5:1.65};noise(500,1700,.24,.4);note('STAGGERED',1.2);crabClack(.4);return}
    u.guard=0;a.gone=t;u.x=crabKnight
    // Straight off again and it only slips. Later, it has the grip to make it hurt.
    if(age>.32){incoming(10,true,false);crabClack(.6);a.fail=1}else noise(2200,700,.1,.24)
