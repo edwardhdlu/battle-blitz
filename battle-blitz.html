@@ -1009,13 +1009,13 @@ const elfColors={X:ink,V:'#34224f',P:'#644197',L:'#a573dd',H:'#d7b7ff',
 function cloakDamage(a){
  return Math.min(3,Math.floor(4*(1-a.hp/bossMaxHP)))
 }
-// A throwing knife: leaf blade, gold collar, bound grip, and a strip of her scarf tied to
+// A throwing knife: leaf blade, gold collar, bound grip, and a strip of her cloak tied to
 // the ring. Drawn pointing along x, then turned to its line of flight.
 function throwingKnife(age,held){
  const wave=reduced.matches?0:age*46,S=elfBlade
  if(!held)for(const [y,n,w] of [[1.4,8,2],[-.6,11,2.7]]){
   const P=[];for(let i=0;i<=5;i++){const f=i/5;P.push([-4.8-n*f,y*f+Math.sin(wave-f*6+y)*2.4*f,Math.max(.8,w*(1-f**2.2))])}
-  clayShade(clayTube(P),elfScarf,{R:2,edge:y<0,soft:elfScarf[0]})
+  clayShade(clayTube(P),elfCloth.slice(1),{R:2,edge:y<0,soft:elfCloth[1]})
  }
  puff([[-6.2,0],[-4.8,-1.6],[-3.2,0],[-4.8,1.6]],clayGold,{R:2,soft:clayGold[0]})
  rod([[-3.6,0,2.5],[0,0,2.5]],clayHide,{soft:clayHide[0]});marks([[-2,-1],[-2,0]],clayHide[4])
