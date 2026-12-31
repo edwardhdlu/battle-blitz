@@ -5,7 +5,7 @@ Open battle-blitz.html for a standalone copy, or run `python3 -m http.server 801
 Tap Attack to begin. The knight starts with 100 HP and the ogre with 500 HP. The game pauses when the window loses focus. Tap a control to resume, or after a fight to return to the ready screen.
 
 - **Attack (J)** swings the sword. Chain three strikes for 10, 10 and 20 damage.
-- **Stamina** pays for everything: 5 for a swing, 10 for a jump and 10 for a blocked hit. It comes back at 10 every 1.5 seconds. A perfect parry gives 10 back, and so does breaking one of the mage's crystals. Without enough of it nothing happens and NO STAMINA pops up. Answering the hermit's bell is free.
+- **Stamina** pays for everything: 5 for a swing (nothing for a charged one), 10 for a jump and 10 for a blocked hit. It comes back at 10 every 1.5 seconds. A perfect parry gives 10 back, and so does breaking one of the mage's crystals. Without enough of it nothing happens and NO STAMINA pops up. Answering the hermit's bell is free.
 - **Block (K)** guards for 340 ms on a tap or continuously while held until stamina runs out. Only a fresh press can parry. A regular block spends one stamina tick (10 of 50 points). Successful blocks briefly shake the arena unless reduced motion is enabled. A block in the last 140 ms before impact restores one tick and banks one sword charge, up to three. Each successful hit uses one charge for 10 extra damage. Three charged strikes deal 20, 20 and 30 damage. Blocking requires at least 10 stamina and has a 180 ms cooldown. Pressing again within 300 ms of a block that met nothing still blocks but cannot parry. One point recovers every 0.3 seconds.
 - **Jump (Space)** clears a red slam. Land before jumping again.
 

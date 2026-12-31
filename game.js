@@ -158,10 +158,12 @@ function hud(){
  if(level===6)packHud()
  ui('hp').classList.toggle('low',player.hp>0&&player.hp<=30)
  // Only looks switched off, so that a tap can still say why it won't work.
- for(const [name,cost] of [['block',tick],['attack',swingCost],['jump',jumpCost]]){const spent=player.stamina<cost&&state==='play'&&!finished();ui(name).classList.toggle('spent',spent);ui(name).setAttribute('aria-disabled',spent)}
+ for(const [name,cost] of [['block',tick],['attack',swingPrice(player)],['jump',jumpCost]]){const spent=player.stamina<cost&&state==='play'&&!finished();ui(name).classList.toggle('spent',spent);ui(name).setAttribute('aria-disabled',spent)}
 }
 // Everything he does draws on the same stamina. A perfect parry gives ten back, and so
 // does breaking one of the mage's crystals.
+// A blow with a parry behind it swings itself.
+const swingPrice=u=>u.charges>0?0:swingCost
 let swingCost=5,jumpCost=10,regenTime=.15
 function spendStamina(u,cost){
  if(u.stamina<cost){
@@ -256,7 +258,7 @@ function sparks(x,y){
 function startSwing(u){
   u.attackQueued=false
   // Answering the hermit's bell is free.
-  if(!(level===9&&bellListening(enemy))&&!spendStamina(u,swingCost))return
+  if(!(level===9&&bellListening(enemy))&&!spendStamina(u,swingPrice(u)))return
   u.combo=u.chain>0?(u.combo+1)%3:0
   const move=moves[u.combo]
   u.chain=u.combo===2?0:.95
