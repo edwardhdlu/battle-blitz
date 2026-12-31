@@ -44,11 +44,6 @@ main{position:relative}
 #card b{font-weight:400;color:#fff4cf}#card .red{color:#ff8787}
 .a{--bg:#693545;--rim:#ff9974}.b{--bg:#214764;--rim:#86e5fa}.j{--bg:#383464;--rim:#c6b8ff}.s{--bg:#5c3a1c;--rim:#ffc45c}
 #card .parry{padding:3cqw;margin:0 -1.6cqw;background:#143049;box-shadow:inset 0 0 0 max(2px,.5cqw) #4fa9c8}
-#timing{grid-column:1/3;position:relative;height:5cqw;margin:2.4cqw 0 0;display:flex;font-size:3.9cqw;line-height:5cqw;text-align:center;color:#a9c4d8;background:#0c1c2e}
-#timing span{flex:59}#timing span+span{flex:41;background:#86e5fa;color:#0c1c2e}
-#timing i{position:absolute;top:-1cqw;bottom:-1cqw;left:0;width:max(3px,1cqw);background:#fff4cf;box-shadow:0 0 0 max(1px,.3cqw) #080b15;animation:timing 2.2s linear infinite}
-@keyframes timing{0%{left:0}62%,100%{left:calc(100% - 1cqw)}}
-@media(prefers-reduced-motion:reduce){#timing i{animation:none;left:88%}}
 #ready{display:block;width:100%;margin:4.6cqw 0 1.6cqw;padding:2.6cqw 0;font-size:6.4cqw;--bg:#693545;--rim:#ff9974}
 #ready:focus-visible,#help:focus-visible{outline:max(2px,.6cqw) solid #fff4cf;outline-offset:1.4cqw}
 </style>
@@ -69,12 +64,12 @@ main{position:relative}
 <dl>
 <div class="a"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><dt>ATTACK <kbd>J</kbd></dt><dd>Strike when the boss drops its guard. The third hit in a row is the strongest.</dd></div>
 <div class="b"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><dt>BLOCK <kbd>K</kbd></dt><dd>Stops a hit but costs stamina. Hold it to keep your shield up.</dd></div>
-<div class="b parry"><svg viewBox="0 0 20 20"><path d="M9 0h2v6h1v2h2v1h6v2h-6v1h-2v2h-1v6H9v-6H8v-2H6v-1H0V9h6V8h2V6h1z"/></svg><dt>PERFECT PARRY</dt><dd>Tap Block <b>just before the hit lands</b>. You get stamina back, and your next strike is free and hits harder.</dd><div id="timing" aria-hidden="true"><span>BLOCK</span><span>PARRY!</span><i></i></div></div>
+<div class="b parry"><svg viewBox="0 0 20 20"><path d="M9 0h2v6h1v2h2v1h6v2h-6v1h-2v2h-1v6H9v-6H8v-2H6v-1H0V9h6V8h2V6h1z"/></svg><dt>PERFECT PARRY</dt><dd>Tap Block <b>just before the hit lands</b>. You get stamina back, and your next strike is free and hits harder. Parry <b>every hit in a combo</b> to stagger the boss.</dd></div>
 <div class="j"><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><dt>JUMP <kbd>Space</kbd></dt><dd><b class="red">Glowing red</b> attacks can't be blocked. Jump over them.</dd></div>
 <div class="s"><svg viewBox="0 0 20 20"><path d="M11 0L3 11h5l-2 9 11-13h-6l3-7z"/></svg><dt>STAMINA</dt><dd>Attacking, blocking and jumping all use it. It refills over time.</dd></div>
 </dl>
 <button id="ready">GOT IT</button>
 </div></div>
 </main>
-<script src="light.js?v=mimic13"></script><script src="art.js?v=mimic13"></script><script src="assassin.js?v=mimic13"></script><script src="mage.js?v=mimic13"></script><script src="golem.js?v=mimic13"></script><script src="duelist.js?v=mimic13"></script><script src="wolves.js?v=mimic13"></script><script src="djinn.js?v=mimic13"></script><script src="gorgon.js?v=mimic13"></script><script src="clay.js?v=mimic13"></script><script src="ogre.js?v=mimic13"></script><script src="wear.js?v=mimic13"></script><script src="hermit.js?v=mimic13"></script><script src="wyvern.js?v=mimic13"></script><script src="mimic.js?v=mimic13"></script><script src="endings.js?v=mimic13"></script><script src="howto.js?v=mimic13"></script><script src="game.js?v=mimic13"></script>
+<script src="light.js?v=mimic15"></script><script src="art.js?v=mimic15"></script><script src="assassin.js?v=mimic15"></script><script src="mage.js?v=mimic15"></script><script src="golem.js?v=mimic15"></script><script src="duelist.js?v=mimic15"></script><script src="wolves.js?v=mimic15"></script><script src="djinn.js?v=mimic15"></script><script src="gorgon.js?v=mimic15"></script><script src="clay.js?v=mimic15"></script><script src="ogre.js?v=mimic15"></script><script src="wear.js?v=mimic15"></script><script src="hermit.js?v=mimic15"></script><script src="wyvern.js?v=mimic15"></script><script src="mimic.js?v=mimic15"></script><script src="endings.js?v=mimic15"></script><script src="howto.js?v=mimic15"></script><script src="game.js?v=mimic15"></script>
 </html>
