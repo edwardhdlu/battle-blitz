@@ -37,7 +37,7 @@ The assassin has 350 HP. She opens with dagger cuts or a knife volley and uses e
 
 Perfectly parry all three cuts or every knife in a volley to stun her and extend the opening by 0.65 seconds. The sword stores up to three charges.
 
-Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, djinn.js, gorgon.js, hermit.js, wear.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
+Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duelist.js, wolves.js, djinn.js, gorgon.js, hermit.js, knight.js, wear.js and endings.js for development. light.js holds the shared lighting, shadows, ledge and canvas scaling. Run `python3 standalone.py` to update the offline copy. Jersey 10 is distributed under the bundled license.
 
 ## Level 3 · Skeletal Mage
 

@@ -361,83 +361,25 @@ const shield=[
 const shieldEdge=['.KKGKK.','KGLMSGK','KGLMTGK','KGLMTGK','KGLCTGK','KGLMTGK','KGLMTGK','.KGMSGK','.KGLGK.','..KGK..','...K...']
 const stunShield={...plate,G:gold,C:ivory,T:'#ffd463',M:'#bc653f',L:'#fffddd'}
 const litShield={...plate,G:sky,C:'#ffffff',T:'#197faa',M:'#369ed9',L:'#ddffff'}
-function knight(u,t,run,pose=playerSprite){
- const cut=u.swing>0,heavy=u.combo===2,swing=cut?cutPose(u):null
- const fade=cut?Math.min(1,Math.max(0,(moves[u.combo].length-u.swing-moves[u.combo].start-moves[u.combo].active)/.088)):0
- const recoil=u.hit&&impact>0?round((heavy?3:2)*Math.sin((.24-impact)*32)*Math.pow(impact/.24,2)):0
- const gait=u.floor?(u.gait||0):0
- // Rising and falling speed drive the airborne pose, easing in off the floor.
- const air=u.floor||!u.hp?0:Math.max(-1,Math.min(1,u.vy/jumpSpeed))*Math.min(1,(floor-u.y)/8)
- // Rock back from a blow with the same decay as the shove in draw().
- const flinch=u.hurt>0&&!cut?-(u.hurtPower>=20?3:2)*Math.min(1,u.hurt/.16)*u.hitFrom*u.dir:0
- const lean=snapPose(cut?swing.lean-recoil:gait+3*(u.rush||0)+flinch-air*.5)
- c.save();c.translate(round(u.x*arenaScale)/arenaScale,round(u.y*arenaScale)/arenaScale);c.scale(u.dir*knightScale,knightScale)
- const stride=u.floor?(run?round(2*Math.sin(t*21)):0):2
- // Move the upper plates together. Knees compress at foot contact.
- const rest=u.floor&&!cut&&!reduced.matches?breathing(t)*(1-gait):0
- const compression=u.floor&&u.landAge<.16?3*u.landForce*Math.sin(Math.PI*Math.sqrt(u.landAge/.16)):0
- // Two footfalls per cycle. Let the armor settle just after each contact.
- const bob=pose===warden&&!reduced.matches?.8*gait*Math.cos(4*Math.PI*((u.phase||0)-.055)):0
- const dip=snapPose((cut?swing.dip:rest+gait*.6+bob+air*.8)+compression)
- const guarding=guardingNow(u)||(!cut&&u.clash>.1)
- const angle=cut?swing.angle:guarding?-1.35:guardAngle+.7*(u.rush||0)-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*(u.phase||0))
- // During a cut the hand rides the same circle as the blade.
- const hold=cut?swing.reach:0
- const gripX=7+(swordCentre[0]+swordHand*Math.cos(angle)-7)*hold
- const gripY=-8-air*1.2+(swordCentre[1]+swordHand*Math.sin(angle)+8)*hold
- const lift=cut&&gripY<-11
- const dropped=!u.hp&&deathAge>.1
- if(pose===warden){
-  drawWarden(u,lean,dip,lift,dropped?8:gripX,dropped?-6:gripY,cut?swing.lunge:0,air)
- }else{
-  for(const a of [-1,1]){
-   const x=a*(4+Math.abs(stride))+round(lean*.55),y=Math.min(0,a*stride)
-   sprite(x-3,y-8,greave,plate)
+function drawSwordTrail(u,swing,fade,heavy,t){
+ c.save();c.translate(...swordCentre)
+ const fiery=u.boost||u.charges>0
+ const [start,,end]=cuts[u.combo],{progress}=swing
+ const radiusAt=q=>bladeLength+swordHand+(heavy?4:1)*Math.sin(q*Math.PI)
+ if(fiery)flameArc(start,end,progress,fade,heavy,t,radiusAt)
+ // The smear is widest just behind the blade and thins toward its origin.
+ const steps=128
+ for(let i=0;i<steps*progress;i++){
+  const q=i/steps
+  if(q<fade*.86*progress)continue
+  const rad=start+(end-start)*q
+  const width=1+round((heavy?7:4)*(q/progress)**1.5*(1-fade))
+  for(let j=0;j<width;j++){
+   const radius=radiusAt(q)-j
+   const tint=heavy?gold:sky
+   const col=fiery?(fade>.7?'#3678ff':j<2?'#efffff':sky):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint
+   box(Math.cos(rad)*radius,Math.sin(rad)*radius,1,1,col)
   }
-  c.save();c.translate(lean,dip)
-  sprite(-9,-22,pose,plate);c.restore()
- }
- c.save()
- c.translate(lean,dip)
- if(guarding){
-  const shove=u.clash>0?round(2*u.clash/.24):0
-  line(-7,-9,-2,-12,plate.S)
-  sprite(-6+shove,-17,shield,u.clash>0?(u.stunFlash?stunShield:litShield):plate)
-  if(u.clash>0&&!u.stunFlash){
-   const radius=round(7+(.24-u.clash)*35)
-   for(let i=0;i<16;i++){
-    const a=i*Math.PI/8
-    box(1+radius*Math.cos(a),-12+radius*Math.sin(a),2,1,sky)
-   }
-  }
- }else sprite(-11-(cut?swing.lunge:0),-13-round(air*1.6),shieldEdge,plate)
- if(cut&&swing.trail&&fade<1){
-  c.save();c.translate(...swordCentre)
-  const fiery=u.boost||u.charges>0
-  const [start,,end]=cuts[u.combo],{progress}=swing
-  const radiusAt=q=>bladeLength+swordHand+(heavy?4:1)*Math.sin(q*Math.PI)
-  if(fiery)flameArc(start,end,progress,fade,heavy,t,radiusAt)
-  // The smear is widest just behind the blade and thins toward its origin.
-  const steps=128
-  for(let i=0;i<steps*progress;i++){
-   const q=i/steps
-   if(q<fade*.86*progress)continue
-   const rad=start+(end-start)*q
-   const width=1+round((heavy?7:4)*(q/progress)**1.5*(1-fade))
-   for(let j=0;j<width;j++){
-    const radius=radiusAt(q)-j
-    const tint=heavy?gold:sky
-    const col=fiery?(fade>.7?'#3678ff':j<2?'#efffff':sky):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint
-    box(Math.cos(rad)*radius,Math.sin(rad)*radius,1,1,col)
-   }
-  }
-  c.restore()
- }
- c.restore()
- if(!dropped){
-  c.translate(lean+snapPose(gripX),dip+snapPose(gripY))
-  drawSword(angle,u.charges>0||(cut&&u.boost),t)
-  box(-1,-1,3,3,plate.T);box(-1,-1,2,2,plate.L)
  }
  c.restore()
 }
