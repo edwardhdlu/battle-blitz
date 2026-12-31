@@ -531,7 +531,8 @@ function step(dt){
   const before=endAge()
   deathAge+=dt
   if(before<0&&endAge()>=0)beginEnding()
-  impact=Math.max(0,impact-dt)
+  // The pause on the last blow has to run out too, or whatever waits on it never moves.
+  impact=Math.max(0,impact-dt);freeze=Math.max(0,freeze-dt)
   player.hurt-=dt;player.clash-=dt;player.swing-=dt
   if((player.hp||level===8)&&!player.floor){
    player.vy+=fallGravity*dt;player.y=Math.min(floor,player.y+player.vy*dt)
