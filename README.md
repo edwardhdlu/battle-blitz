@@ -139,7 +139,7 @@ Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. The 
 
 At half health it swallows the hoard behind it and comes back enraged, crusted in the gold, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins** spat one after another, which can be parried straight back. Return them all and it chokes.
 
-When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 20 follow from that: the coin is a pirate's, and the sea wants it back.
+When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 15 follow from that: the coin is a pirate captain's, and the sea wants it back.
 
 ## Level 12 · Reef Crab
 
@@ -150,3 +150,13 @@ Beat the Hungry Mimic or open http://localhost:8010/?level=12. It has 620 HP and
 - **Clamp:** the big claw opens wide and closes on the shield. Hold Block. When it heaves back, with a white flash, let go and it goes over backwards. Let go too early and it costs 10 damage. Hold on too long and it costs 20. Letting go straight away slips free, but earns nothing.
 
 At half health it bursts out of the boat, faster and softer, and adds a **rush**: it backs away, drums its claws and charges in for 20 damage.
+
+## Level 13 · Drowned Bosun
+
+Beat the Reef Crab or open http://localhost:8010/?level=13. The captain's right-hand man has 640 HP and fights with the anchor of the captain's boat, still chained to it. He can be hit for about a second after each attack.
+
+- **Throw and drag:** parry the anchor on its way out (15 damage). It lands behind the knight. When the chain goes tight, with a red outline, jump: it is dragged back along the sand for 20. A longer throw takes longer to come back.
+- **Swing:** he whirls the anchor for three hits (10 each), and the last can come late.
+- **Slam:** red outline, 20 damage. Jump it.
+
+Parry everything in a throw or a swing, and jump the drag, to stagger him. At half health he tears the chain out of the boat. Parried throws are now yanked straight back for one or two more hits, slams come in pairs, and he can **bite** while the anchor is still out.

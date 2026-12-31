@@ -3,6 +3,7 @@ const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){
+ if(level===13)return startBosun(enemy)
  if(level===12)return startCrab(enemy)
  if(level===11)return startMimic(enemy)
  if(level===10)return startWyvern(enemy)
@@ -112,6 +113,7 @@ function updateEffects(dt){
  watchWear(enemy)
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
+ if(level===13)updateBosun(enemy,dt)
  if(level===12)updateCrab(enemy,dt)
  if(level===11)updateMimic(enemy,dt)
  if(level===10)updateWyvern(enemy,dt)
@@ -189,10 +191,10 @@ function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 // Every boss keeps the number it was built with, which is what the code calls its level.
 // This is the order he meets them in. To move a boss, move its number.
-const bossOrder=[1,2,3,4,7,6,8,5,9,10,11,12]
+const bossOrder=[1,2,3,4,7,6,8,5,9,10,11,12,13]
 const placeOf=boss=>bossOrder.indexOf(boss)+1
 const initialLevel=bossOrder[requestedLevel-1]??1
-const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Treasure Chest','Reef Crab']
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Treasure Chest','Reef Crab','Drowned Bosun']
 // Set to true to show the parry tip and the line of lore under READY?
 const introLines=false
 const bossLore=[
@@ -207,7 +209,8 @@ const bossLore=[
  'He answers the bell so nobody else has to',
  'The castle was his by the time it stopped burning',
  'The treasury has not been robbed in years',
- 'It is wearing what the last thief left in'
+ 'It is wearing what the last thief left in',
+ 'He was told to wait with the boat'
 ]
 const lastLevel=bossOrder[bossOrder.length-1],nextBoss=()=>bossOrder[placeOf(level)]
 let level=initialLevel,startX,bossMaxHP
@@ -215,8 +218,8 @@ const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
- startX=level===12?crabKnight:level===11?mimicKnight:level===10?wyvernKnight:level===9?hermitKnight:level===8?gorgonKnight:level===7?djinnKnight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
- bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP,gorgonHP,hermitHP,wyvernHP,mimicHP,crabHP][level-1]
+ startX=level===13?bosunKnight:level===12?crabKnight:level===11?mimicKnight:level===10?wyvernKnight:level===9?hermitKnight:level===8?gorgonKnight:level===7?djinnKnight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP,gorgonHP,hermitHP,wyvernHP,mimicHP,crabHP,bosunHP][level-1]
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+placeOf(level)
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
@@ -230,6 +233,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===13)Object.assign(enemy,{x:bosunX,act:null,raged:false,bag:[],last:'',throws:0,swings:0,was:null,wasAnchor:null,jolt:9,surge:9,hitAt:[0,0]})
  if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,face:1,side:1,duels:0,gloats:0,prised:0,bag:[],last:'grab',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
  if(level===11)Object.assign(enemy,{x:mimicX,act:null,raged:false,bag:[],last:'gold',sets:0,shots:[],flown:[],jolt:9,snap:9,knock:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===10)Object.assign(enemy,{x:wyvernX,turn:0,act:null,raged:false,shots:[],born:time,jolt:9,surge:9,spat:9,hitAt:[0,0]})
@@ -364,7 +368,10 @@ function hitEffects(x,y,dir,value,contactX,contactY){
 function strike(u){
  u.hit=true
  if(warded(enemy))return turnAside(enemy)
- if(level===12){
+ if(level===13){
+  if(!bosunContact(u,enemy)){u.hit=false;return}
+  bosunStruck()
+ }else if(level===12){
   const met=crabContact(u,enemy)
   if(met==='shut')return crabClang(enemy)
   if(met!=='open'){u.hit=false;return}
@@ -408,6 +415,7 @@ function strike(u){
  if(level===3&&!enemy.hp)cutSpells(enemy)
  if(level===10&&!enemy.hp)endWyvern(enemy)
  if(level===11&&!enemy.hp)endMimic(enemy)
+ if(level===13&&!enemy.hp)endBosun(enemy)
  if(level===12&&!enemy.hp)endCrab(enemy)
  const melting=level===4&&enemy.hp&&enemy.hp<=meltHP&&!enemy.molten
  if(melting)meltGolem(enemy)
@@ -578,7 +586,8 @@ function step(dt){
    u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
- if(level===12)advanceCrab(enemy,dt)
+ if(level===13)advanceBosun(enemy,dt)
+ else if(level===12)advanceCrab(enemy,dt)
  else if(level===11)advanceMimic(enemy,dt)
  else if(level===10)advanceWyvern(enemy,dt)
  else if(level===9)advanceHermit(enemy,dt)
@@ -594,6 +603,7 @@ function step(dt){
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
 }
 function redAttack(){
+ if(level===13)return bosunDanger(enemy)
  if(level===12)return crabDanger(enemy)
  if(level===11)return mimicDanger(enemy)
  if(level===10)return wyvernDanger(enemy)
@@ -725,7 +735,8 @@ function draw(){
  }
  c.restore()
  captureHero(!!spriteFlash);spriteFlash=null
- if(level===12){drawCrab(enemy);if(enemy.loot?.back===undefined)drawCrabLoot(enemy)}
+ if(level===13)drawBosun(enemy)
+ else if(level===12){drawCrab(enemy);if(enemy.loot?.back===undefined)drawCrabLoot(enemy)}
  else if(level===11)drawMimic(enemy)
  else if(level===10)drawWyvern(enemy)
  else if(level===9)drawHermit(enemy)
@@ -748,7 +759,8 @@ function draw(){
  c.globalCompositeOperation='destination-over'
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
- if(level===12)crabShadow(enemy)
+ if(level===13)bosunShadow(enemy)
+ else if(level===12)crabShadow(enemy)
  else if(level===11)mimicShadow(enemy)
  else if(level===10)wyvernShadow(enemy)
  else if(level===9)groundShadow(enemy.x+3,36)
@@ -763,6 +775,7 @@ function draw(){
  // Her shadow spreads into a pool, then drains away after her.
  else if(deathAge<1)groundShadow(enemy.x,(10+8*Math.sin(Math.PI*Math.min(1,deathAge/.8)))*(1-easeStep(deathAge,.55,1)))
  if(level===2)drawCistern(time)
+ else if(level===13)drawMooring(time,enemy)
  else if(level===12)drawBeach(time)
  else if(level===11)drawVault(time,enemy)
  else if(level===10)drawKeep(time,enemy)
@@ -778,7 +791,8 @@ function draw(){
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
- }else if(level===12)drawCrabFront(enemy)
+ }else if(level===13)drawBosunFront(enemy)
+ else if(level===12)drawCrabFront(enemy)
  else if(level===11)drawMimicFront(enemy)
  else if(level===10)drawWyvernFront(enemy)
  else if(level===9)drawHermitFront(enemy)
