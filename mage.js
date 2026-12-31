@@ -1,6 +1,6 @@
 // Breaking the last crystal always plays out the same way: his spells go out, he hangs for
 // a beat, drops, and is down for one full combo and a little over, never two.
-const mageCrystalCount=5,mageStun=1.5,mageHang=.12,mageFall=.44,mageRise=.26
+const mageCrystalCount=5,mageStun=.95,mageHang=.12,mageFall=.44,mageRise=.26
 const mageAttacks={
  spikes:{name:'Bone Spikes',color:'#ffe39c',damage:20,height:16,duration:.09},
  wave:{name:'Necrotic Wave',color:'#68ffae',damage:10,height:12,duration:.06},
@@ -113,6 +113,8 @@ let mageSmoke=[]
 // Once a wave has reached the knight it belongs to nobody, and rolls on until it is out of
 // sight. Each entry is the time since it arrived.
 let mageWaves=[]
+// Spells cut short with the last crystal: they go back where they came from, harmless.
+let mageSpent=[]
 const waveX=t=>startX-t*134
 // The spell written on each page. A new one waits for the old one to fade.
 let magePages=[{a:0},{a:0}]
@@ -120,6 +122,8 @@ function updateMage(o,dt){
  for(const s of mageSmoke)s.age+=dt
  mageSmoke=mageSmoke.filter(s=>s.age<s.life)
  if(freeze>0)return
+ for(const q of mageSpent){q.age+=dt;q.t=q.t<0?Math.min(-.05,q.t+dt*.5):q.t+dt}
+ mageSpent=mageSpent.filter(q=>q.age<.3)
  mageWaves=mageWaves.map(t=>t+dt).filter(t=>waveX(t)>-50)
  const casting=o.hp?castingSpells(o):[]
  magePages.forEach((page,i)=>{
@@ -148,7 +152,11 @@ function breakCrystal(o){
  beep(1200,2100,.13,.09)
  if(!o.crystals){
   o.broken={at:o.clock,lift:o.lift,pose:magePose(o)}
-  for(const s of castingSpells(o))if(s.at>o.clock)fizzle(o,s)
+  for(const s of castingSpells(o)){
+   const t=o.clock-s.at
+   if(t<0){fizzle(o,s);mageSpent.push({s,t,age:0})}
+   else if(s.kind!=='wave')mageSpent.push({s,t:Math.max(t,s.duration),age:0})
+  }
   o.attacks=[]
   openingStart=o.clock+mageFall
   openingLength=mageStun
@@ -158,7 +166,8 @@ function breakCrystal(o){
  }
 }
 function mageContact(u,o){
- if(openingAt(o.clock))return u.y>=floor-24
+ // From the moment the last crystal goes he can be cut, all the way down.
+ if(mageStunned(o))return o.clock<cycleTime
  if(!aerialReach(u,o))return false
  breakCrystal(o)
  return true
@@ -387,7 +396,8 @@ function drawMagic(o){
  if(!o.hp)return
  drawCrystals(o)
  for(const t of mageWaves)drawNecroticWave(waveX(t),mageAttacks.wave.color)
- for(const s of castingSpells(o))drawSpell(o,s)
+ for(const q of mageSpent)drawSpell(q.s,q.t,1-easeStep(q.age,0,.3))
+ for(const s of castingSpells(o))drawSpell(s,o.clock-s.at)
 }
 // Bones for the spells, each worked out once and pushed up through the floor.
 const waveTones=['#0a2a34','#125060','#1d8c7c','#3ccf8c','#9cffc0','#f0fff0']
@@ -412,12 +422,12 @@ function fissure(x,grow,glow,seed){
   box(x+d*i,y-1,1,3,'#0a0a14');box(x+d*i,y,1,1,i<reach*.7?glow:'#7a4a3a')
  }
 }
-function drawSpell(o,s){
- const t=o.clock-s.at,x=startX,still=reduced.matches?0:time
+function drawSpell(s,t,keep=1){
+ const x=startX,still=reduced.matches?0:time
  if(t<-.72||s.kind==='strike')return
- if(s.kind==='wave')return t<0?drawNecroticWave(waveX(t),s.color,easeStep(t,-.72,-.54)):undefined
+ if(s.kind==='wave')return t<0?drawNecroticWave(waveX(t),s.color,easeStep(t,-.72,-.54)*keep):undefined
  const collapse=s.kind==='collapse',left=collapse?4:x-21,right=collapse?worldWidth:x+22,gap=collapse?11:7
- const grow=easeStep(t,-.72,-.14),spots=[];for(let i=left,n=0;i<=right;i+=gap,n++)spots.push([round(i),n])
+ const grow=easeStep(t,-.72,-.14)*keep,spots=[];for(let i=left,n=0;i<=right;i+=gap,n++)spots.push([round(i),n])
  drawGlow(collapse?72:x,floor+1,collapse?66:26,s.color,(collapse?.4:.5)*grow*(1-easeStep(t,s.duration,s.duration+.14)))
  for(const [i,n] of spots)fissure(i,grow,s.color,n*2.1)
  // Pebbles jump, more of them the closer it gets.
