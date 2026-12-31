@@ -124,3 +124,14 @@ Beat the Hermit Troll or open http://localhost:8010/?level=10. He has 650 HP and
 He always repeats bites, volley, breath, tail, talons. Below half health he roars once he is back on his feet, and ENRAGED flashes up. He then repeats volley, bites, tail, breath, talons, with four bites, a longer volley that takes four stones to end, two tail sweeps and two passes with his talons.
 
 His wings tear, a horn snaps and the blade of his tail breaks as he weakens. His frames are one indexed picture in `wyvern.js`, with only the changes stored for each stage of damage.
+
+## Level 11 · Hungry Mimic
+
+Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. It is a chest in a vault that does nothing until it is hit, or until seven seconds have gone by. Shut, it cannot be hurt. Every opening starts with a rattle and a crack of the lid, and the crack says what is coming:
+
+- **Gold:** warm light and the chink of coins. A real opening.
+- **Teeth:** a creak and a pair of eyes. Bites to parry; parry them all perfectly and the lid jams open.
+- **Tongue:** red outline, then a whip along the floor. Jump it, then cut the tongue while it lies there.
+
+At half health it swallows the hoard behind it and comes back enraged, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins** spat one after another, which can be parried straight back. Return them all and it chokes.
+

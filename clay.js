@@ -102,9 +102,9 @@ function motif(rows,x,y,tones,way=1){
 }
 function spike(P,w,r){rod(P.map(([x,y],i)=>[x,y,Math.max(.8,w*(1-i/(P.length-1))**.8)]),r,{R:w/2})}
 // A part that never changes shape is worked out once for each way it can be turned.
-function clayStamp(key,k,flip,build,down=1,turn=0){
+function clayStamp(key,k,flip,build,down=1,turn=0,sheet=[110,110,55,60]){
  const name=key+'|'+flip+'|'+down+'|'+turn;if(clayStamps[name])return clayStamps[name]
- const stage=clay,at=clayAt;clay=clayLayer(110,110,55,60);clayAt={k,x:0,y:0,flip,down,turn}
+ const stage=clay,at=clayAt;clay=clayLayer(...sheet);clayAt={k,x:0,y:0,flip,down,turn}
  build();const made=clay;clay=stage;clayAt=at;return clayStamps[name]=made
 }
 function clayPress(s,x,y,soft=null,shift=null){

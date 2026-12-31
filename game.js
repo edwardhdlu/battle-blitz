@@ -3,6 +3,7 @@ const comboWindow=.65,slamWindow=.95
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){
+ if(level===11)return startMimic(enemy)
  if(level===10)return startWyvern(enemy)
  if(level===9)return startHermit(enemy)
  if(level===8)return startGorgon(enemy)
@@ -109,6 +110,7 @@ function updateEffects(dt){
  watchWear(enemy)
  impactAge+=dt;player.hurtAge+=dt
  player.rush=Math.max(0,player.rush-dt/.1)
+ if(level===11)updateMimic(enemy,dt)
  if(level===10)updateWyvern(enemy,dt)
  if(level===9)updateHermit(enemy,dt)
  if(level===8)updateGorgon(enemy,dt)
@@ -176,8 +178,8 @@ function guardingNow(u){
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
-const initialLevel=[2,3,4,5,6,7,8,9,10].includes(requestedLevel)?requestedLevel:1
-const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern']
+const initialLevel=[2,3,4,5,6,7,8,9,10,11].includes(requestedLevel)?requestedLevel:1
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Hungry Mimic']
 // Set to true to show the parry tip and the line of lore under READY?
 const introLines=false
 const bossLore=[
@@ -190,7 +192,8 @@ const bossLore=[
  'He broke his chains and kept the storm',
  'Every statue here once carried a sword',
  'He answers the bell so nobody else has to',
- 'The castle was his by the time it stopped burning'
+ 'The castle was his by the time it stopped burning',
+ 'The treasury has not been robbed in years'
 ]
 const lastLevel=bossNames.length
 let level=initialLevel,startX,bossMaxHP
@@ -198,14 +201,14 @@ const entryX=-26,walkSpeed=58,sprintSpeed=270
 function reset(walkIn=false,nextLevel=level){
  level=nextLevel
  const name=bossNames[level-1]
- startX=level===10?wyvernKnight:level===9?hermitKnight:level===8?gorgonKnight:level===7?djinnKnight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
- bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP,gorgonHP,hermitHP,wyvernHP][level-1]
+ startX=level===11?mimicKnight:level===10?wyvernKnight:level===9?hermitKnight:level===8?gorgonKnight:level===7?djinnKnight:level===6?62:level===5?38:level===4?38:level===3?54:level===2?(worldWidth-assassinGap)/2:44
+ bossMaxHP=[500,350,400,600,550,2*wolfHP,djinnHP,gorgonHP,hermitHP,wyvernHP,mimicHP][level-1]
  ui('bossName').textContent=name.toUpperCase()
  ui('stage').textContent='LEVEL '+level
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  leaving=false;stopTune()
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mageSmoke=[];gorgonRuin=null;stoneKnight=null
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];mageSmoke=[];gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
@@ -213,6 +216,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[]})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
+ if(level===11)Object.assign(enemy,{x:mimicX,act:null,raged:false,bag:[],last:'gold',sets:0,shots:[],flown:[],jolt:9,snap:9,knock:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===10)Object.assign(enemy,{x:wyvernX,turn:0,act:null,raged:false,shots:[],born:time,jolt:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===9)Object.assign(enemy,{x:hermitX,turn:0,act:null,raged:false,cracks:0,rings:[],bellHit:9,jolt:9,hitAt:[0,0]})
  if(level===8)Object.assign(enemy,{x:gorgonX,turn:0,act:null,raged:false,stone:Array(8).fill(0),setAge:Array(8).fill(9),grown:0,sprout:0,trail:0,jolt:9,hitAt:[0,0]})
@@ -341,7 +345,12 @@ function hitEffects(x,y,dir,value,contactX,contactY){
 function strike(u){
  u.hit=true
  if(warded(enemy))return turnAside(enemy)
- if(level===10){
+ if(level===11){
+  const met=mimicContact(u,enemy)
+  if(met==='shut')return mimicClang(enemy)
+  if(met!=='open'){u.hit=false;return}
+  mimicStruck(enemy)
+ }else if(level===10){
   if(!wyvernContact(u,enemy)){u.hit=false;return}
  }else if(level===9){
   if(!hermitContact(u,enemy))return hermitClank(enemy)
@@ -373,6 +382,7 @@ function strike(u){
  enemy.hp-=power;hud()
  if(level===4&&!enemy.hp)dropBoulder(enemy)
  if(level===10&&!enemy.hp)endWyvern(enemy)
+ if(level===11&&!enemy.hp)endMimic(enemy)
  const melting=level===4&&enemy.hp&&enemy.hp<=meltHP&&!enemy.molten
  if(melting)meltGolem(enemy)
  const roused=level===5?enemy.hp&&rouseDuelist(enemy):level===6?bereave(enemy):enemy.hp&&(level===8?rouseGorgon(enemy):level===7&&rouseDjinn(enemy))
@@ -538,7 +548,8 @@ function step(dt){
    u.jumping=false;u.floor=true;u.vy=0;u.y=floor
   }
  }
- if(level===10)advanceWyvern(enemy,dt)
+ if(level===11)advanceMimic(enemy,dt)
+ else if(level===10)advanceWyvern(enemy,dt)
  else if(level===9)advanceHermit(enemy,dt)
  else if(level===8)advanceGorgon(enemy,dt)
  else if(level===7)advanceDjinn(enemy,dt)
@@ -552,6 +563,7 @@ function step(dt){
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
 }
 function redAttack(){
+ if(level===11)return mimicDanger(enemy)
  if(level===10)return wyvernDanger(enemy)
  if(level===9)return hermitDanger(enemy)
  if(level===8)return gorgonDanger(enemy)
@@ -750,7 +762,8 @@ function draw(){
  }
  c.restore()
  captureHero(!!spriteFlash);spriteFlash=null
- if(level===10)drawWyvern(enemy)
+ if(level===11)drawMimic(enemy)
+ else if(level===10)drawWyvern(enemy)
  else if(level===9)drawHermit(enemy)
  else if(level===8)drawGorgon(enemy)
  else if(level===7)drawDjinn(enemy)
@@ -761,7 +774,7 @@ function draw(){
  else if(level===2)!enemy.hp&&deathAge>=dissolveStart?drawShadowDeath(enemy):drawAssassin(enemy)
  else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
  else drawOgre(enemy,impact,hitDir,moveHit)
- if(level!==6&&level!==10&&(enemy.hp||(level!==2&&level!==4&&!duelistAsh)))lightEnemy()
+ if(level!==6&&level<10&&(enemy.hp||(level!==2&&level!==4&&!duelistAsh)))lightEnemy()
  if(level!==6&&impactAge<(u.boost?.04:.055)){
   c.globalCompositeOperation='source-atop'
   box(0,0,worldWidth,floor,u.boost?sky:ivory)
@@ -771,7 +784,8 @@ function draw(){
  c.globalCompositeOperation='destination-over'
  if(level===2)drawShadows(enemy)
  const fell=enemy.hp?0:Math.min(1,deathAge/.6)
- if(level===10)wyvernShadow(enemy)
+ if(level===11)mimicShadow(enemy)
+ else if(level===10)wyvernShadow(enemy)
  else if(level===9)groundShadow(enemy.x+3,36)
  else if(level===8)groundShadow(enemy.x+4,34)
  else if(level===7){const p=djinnPose(enemy);if(enemy.hp||deathAge<.8)groundShadow(enemy.x+p.dx,24*djinnSize*(enemy.hp?1:1-deathAge/.8),Math.max(0,-p.dy))}
@@ -784,6 +798,7 @@ function draw(){
  // Her shadow spreads into a pool, then drains away after her.
  else if(deathAge<1)groundShadow(enemy.x,(10+8*Math.sin(Math.PI*Math.min(1,deathAge/.8)))*(1-easeStep(deathAge,.55,1)))
  if(level===2)drawCistern(time)
+ else if(level===11)drawVault(time,enemy)
  else if(level===10)drawKeep(time,enemy)
  else if(level===9)drawMarsh(time,enemy)
  else if(level===8)drawTemple(time,enemy)
@@ -797,7 +812,8 @@ function draw(){
  if(level===1){
   if(!finished()||deathAge<.09)drawSlam(slamAge)
   drawLooseArmor(enemy)
- }else if(level===10)drawWyvernFront(enemy)
+ }else if(level===11)drawMimicFront(enemy)
+ else if(level===10)drawWyvernFront(enemy)
  else if(level===9)drawHermitFront(enemy)
  else if(level===8)drawGorgonFront(enemy)
  else if(level===7){rainfall(time,true);drawDjinnFront(enemy)}
