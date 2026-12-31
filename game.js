@@ -182,7 +182,7 @@ function spendStamina(u,cost){
 }
 const blockInputs=new Set()
 function guardingNow(u){
- return u.stamina>=tick&&(u.guard>0||blockInputs.size>0)
+ return u.stamina>=tick&&u.lost!=='shield'&&(u.guard>0||blockInputs.size>0)
 }
 function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
@@ -226,7 +226,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
- if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,bag:[],last:'clamp',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
+ if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,duels:0,gloats:0,prised:0,bag:[],last:'clamp',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
  if(level===11)Object.assign(enemy,{x:mimicX,act:null,raged:false,bag:[],last:'gold',sets:0,shots:[],flown:[],jolt:9,snap:9,knock:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===10)Object.assign(enemy,{x:wyvernX,turn:0,act:null,raged:false,shots:[],born:time,jolt:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===9)Object.assign(enemy,{x:hermitX,turn:0,act:null,raged:false,cracks:0,rings:[],bellHit:9,jolt:9,hitAt:[0,0]})
@@ -299,6 +299,10 @@ function press(key,source){
   return
  }
  const u=player
+ if(key==='k'&&u.lost==='shield'||key==='j'&&u.lost==='sword'){
+  if(messageTime<=0||message!=='ENRAGED')note(u.lost==='shield'?'NO SHIELD':'NO SWORD',.6)
+  beep(150,95,.1,.12);return
+ }
  if(key==='k'&&u.stamina<tick){
   if(messageTime<=0||message!=='ENRAGED')note('NO STAMINA',.6)
   beep(150,95,.1,.12)
@@ -684,6 +688,7 @@ function parryFlash(x,y,f){
 function draw(){
  ui('attack').classList.toggle('aerial',level===3&&state==='play'&&!finished()&&aerialReach(player,enemy)&&player.cool<=0&&!guardingNow(player))
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
+ ui('attack').classList.toggle('lost',player.lost==='sword');ui('block').classList.toggle('lost',player.lost==='shield')
  ui('block').classList.toggle('cooling',player.guardCool>0&&!finished())
  const u=player,t=enemy.clock,red=redAttack(),f=red?Math.sin(t*14)**2:0
  c.clearRect(0,0,worldWidth,viewHeight)

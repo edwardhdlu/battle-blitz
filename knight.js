@@ -39,7 +39,7 @@ function drawHeroBody(u,p){
  // The far arm carries the shield, whichever way it is held.
  const hold=[p.sling[0]-.6+(5.4+p.shove-p.sling[0])*p.raise,p.sling[1]+(-11-p.sling[1])*p.raise],[ax,ay]=q([[2,-14.4]])[0],[bx,by]=q([hold])[0],al=Math.hypot(bx-ax,by-ay),ab=Math.sqrt(Math.max(0,5**2-(al/2)**2))
  rod([[ax,ay,4.6],[(ax+bx)/2-(by-ay)/(al||1)*ab*.3,(ay+by)/2+ab*.8,4.2],[bx,by,3.4]],heroFar,{soft:S[0]})
- if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
+ if(u.lost==='shield');else if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
  else if(p.raise<.3)drawHeroShield(q([[p.sling[0]+3*p.raise,p.sling[1]-6*p.raise]])[0],false)
  drawHeroLeg(q([[-1.6,-9]])[0],feet[0],true,p.toe[0],p.knees&&p.knees[0])
  puff(q([[-5,-8.4],[-5.6,-13],[-3.4,-17],[2,-17.4],[4.8,-14.6],[5,-10],[3.8,-8]]),S,{R:5,gain:1.05,spec:.35,soft:S[0]})
@@ -144,14 +144,14 @@ function knight(u,t){
  drawHeroBody(u,u.hp?body:heroDeath(body));clayShow(0,0)
  if(up>=.3){
   // The blade stands between his helmet and the shield, where both can be seen.
-  if(!dropped){c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()}
+  if(!dropped&&u.lost!=='sword'){c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()}
   clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over-2.6*jolt,dip/k-10.6-over*.7],true,.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
  }
  // The scene holds nothing but him at this point.
  if(spriteFlash){c.globalCompositeOperation='source-atop';box(-60,-80,120,120,spriteFlash);c.globalCompositeOperation='source-over'}
  if(block&&u.clash>0&&!u.stunFlash){const radius=round(7+(.24-u.clash)*35);for(let i=0;i<16;i++){const a=i*Math.PI/8;box(4+radius*Math.cos(a),-11+radius*Math.sin(a),2,1,sky)}}
  c.save();c.translate(lean,dip);if(cut&&swing.trail&&fade<1)drawHeroTrail(u,swing,fade,heavy,t);c.restore()
- if(!dropped&&up<.3){
+ if(!dropped&&up<.3&&u.lost!=='sword'){
   c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0||(cut&&u.boost),t)
   box(-2,-2,4,4,heroTrim[0]);box(-1,-1,3,3,heroTrim[1]);box(-1,-1,2,1,heroTrim[3])
  }

@@ -2,12 +2,16 @@
 // Its own trick is the clamp: a claw closes on the shield and will not let go. Whoever is
 // still holding on when it crabHeaves gets thrown. Whoever lets go at that moment sends it
 // over backwards. Half beaten, it leaves the boat behind.
+// It is a thief as well. Hang on to the shield too long and it keeps it, and its small claw
+// is quick enough to pluck the sword out of his hand. Each is won back with the other: hit
+// it hard enough and it drops the shield, parry his own sword and it loses its grip.
 const crabX=99,crabKnight=42,crabHP=620
 const crabSets=[
  [[['p',1],['p',1.42],['c',2.2]],[['p',1],['c',1.72]],[['c',1.1],['p',1.8],['p',2.14]]],
  [[['p',.85],['p',1.17],['p',1.49],['c',2.15]],[['c',.95],['p',1.55],['p',1.87],['c',2.5]],[['p',.85],['c',1.5],['p',2.12],['p',2.44]]]
 ]
-const crabBags=[['snips','clamp','sweep'],['snips','rush','clamp','sweep']]
+const crabBags=[['snips','clamp','sweep','snatch'],['snips','rush','clamp','sweep','snatch']]
+const snatchAt=[1.3,1.15],crabDuels=[[[1.05],[1.05,1.75]],[[.95,1.45],[.9,1.6,2.05]]],crabPrise=2
 const clampAt=1.2,crabHeaves=[[1.05,1.5],[.95,1.6]],crabLetGo=[.2,.32],crabWhip=1.12,crabWhipGap=.95,rushAt=1.65,shellOff=.95,crabOpenFor=[1.1,.95]
 function startCrab(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
@@ -15,14 +19,18 @@ function startCrab(o){
 }
 function nextCrabAct(o){
  player.x=crabKnight
- if(!o.raged&&o.hp<=bossMaxHP/2){o.act={kind:'break',t:0};o.bag=[];return}
- if(!o.bag.length){
+ if(!o.raged&&o.hp<=bossMaxHP/2){crabGiveBack(o);o.act={kind:'break',t:0};o.bag=[];return}
+ // With something of his in its claw it only does what he can still answer.
+ const held=player.lost&&o.loot?.back===undefined?player.lost:null,swings=held==='sword'&&o.gloats++%3<2
+ if(!held&&!o.bag.length){
   const bag=[...crabBags[o.raged?1:0]];o.bag=[]
   while(bag.length)o.bag.push(...bag.splice(Math.floor(Math.random()*bag.length),1))
   if(o.bag[0]===o.last)o.bag.push(o.bag.shift())
  }
- const kind=o.last=o.bag.shift(),r=o.raged?1:0,a=o.act={kind,t:0,clean:0}
+ const kind=held?swings?'duel':'sweep':o.last=o.bag.shift(),r=o.raged?1:0,a=o.act={kind,t:0,clean:0}
  if(kind==='snips'){const set=crabSets[r];a.beats=set[o.sets++%set.length].map(([arm,at])=>({arm,at}));a.end=a.beats[a.beats.length-1].at}
+ if(kind==='snatch'){a.beats=[{arm:'p',at:snatchAt[r]}];a.end=snatchAt[r]}
+ if(kind==='duel'){a.beats=crabDuels[r][o.duels++%2].map(at=>({arm:'p',at}));a.end=a.beats[a.beats.length-1].at}
  if(kind==='rush'){a.beats=[{arm:'both',at:rushAt}];a.end=rushAt}
  if(kind==='sweep'){a.whips=r?[crabWhip-.05,crabWhip-.05+crabWhipGap]:[crabWhip];a.end=a.whips[a.whips.length-1]}
  if(kind==='clamp'){a.heave=crabHeaves[r][Math.floor(Math.random()*2)];a.end=Infinity}
@@ -47,6 +55,25 @@ function advanceCrab(o,dt){
   }
   if(a.t>a.end+.1&&a.clean===a.beats.length&&u.hp)return dazeCrab(o,a.kind==='rush'?1.4:1.5)
   if(a.t>late+.2)crabRest(o)
+ }else if(a.kind==='snatch'){
+  if(crossed(.4)||crossed(.62)||crossed(.84)){crabClack(.3);beep(990,1480,.06,.05)}
+  if(crossed(a.end-.2))beep(880,1320,.09,.09)
+  if(crossed(a.end)&&u.y>floor-20){
+   const met=guardingNow(u);u.clash=0;incoming(10,false,false);crabClack(.5)
+   if(u.clash>0)return dazeCrab(o,1.3)
+   if(!met&&u.hp){a.took=true;crabSteal(o,'sword')}
+  }
+  if(a.t>(a.took?a.end+.55:late+.2))crabRest(o)
+ }else if(a.kind==='duel'){
+  for(const b of a.beats){
+   if(crossed(b.at-.2))beep(880,1320,.09,.09)
+   if(crossed(b.at-.1))noise(2900,520,.12,.26)
+   if(crossed(b.at)&&u.y>floor-24){
+    u.clash=0;incoming(15,false,false)
+    if(u.clash>0){crabGiveBack(o);return dazeCrab(o,1.15)}
+   }
+  }
+  if(a.t>a.end+.5)crabRest(o)
  }else if(a.kind==='sweep'){
   if(crossed(.12))crabClack(.24)
   for(const at of a.whips){
@@ -75,6 +102,30 @@ function advanceCrab(o,dt){
  if(o.act===a)return
 }
 function crabRest(o){o.act={kind:'idle',t:0,len:o.raged?.22:.32}}
+// What it has taken goes to the small claw, and flies back to him when it is made to let go.
+function crabSteal(o,kind){
+ const u=player;u.lost=kind;u.swing=0;u.shieldUp=kind==='shield'?0:u.shieldUp;u.boost=false;u.attackQueued=false;u.guard=0;blockInputs.clear()
+ o.loot={kind,age:0,from:[u.x+(kind==='sword'?16:11),floor-14]};o.prised=0;o.gloats=0
+ noise(4200,1300,.12,.34);beep(620,210,.22,.12,'square')
+}
+function crabGiveBack(o){
+ if(!o.loot||o.loot.back!==undefined)return
+ o.loot.from=crabLootAt(o);o.loot.back=0;ringSteel();noise(3000,900,.1,.3)
+}
+const lootBack=.28
+function crabLootAt(o){
+ const l=o.loot,p=crabPose(o),w=p.small,[x,y]=crabTurn([25,-3],w[2]),hand=[o.x-p.dx-w[0]-x,floor+p.dy+w[1]+y],mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f)
+ if(l.back!==undefined){const f=Math.min(1,l.back/lootBack),q=mix(l.from,[player.x+12,player.y-14],f);q[1]-=26*Math.sin(Math.PI*f);return q}
+ return mix(l.from,hand,easeStep(l.age,0,.3))
+}
+function drawCrabLoot(o){
+ const l=o.loot;if(!l)return
+ const [x,y]=crabLootAt(o),turn=l.back!==undefined&&!reduced.matches?l.back/lootBack*Math.PI*2:0
+ c.save();c.translate(round(x),round(y))
+ if(l.kind==='sword'){const a=crabPose(o).small[2];drawSword((l.back!==undefined?guardAngle:Math.atan2(Math.sin(a)-.25,-Math.cos(a)))-turn,player.charges>0,time)}
+ else{clayBegin(heroSize,-1);drawHeroShield([0,0],true,l.back!==undefined&&!reduced.matches?Math.max(.3,Math.abs(Math.cos(turn))):1);clayShow(0,0)}
+ c.restore()
+}
 // The clamp. Once it has hold, only the shield hand matters.
 function clampShield(o,a,crossed,dt){
  const u=player,t=a.t
@@ -99,7 +150,7 @@ function clampShield(o,a,crossed,dt){
    // Straight off again and it only slips. Later, it has the grip to make it hurt.
    if(age>.32){incoming(10,true,false);crabClack(.6);a.fail=1}else noise(2200,700,.1,.24)
   }else if(age>a.heave+crabLetGo[1]){
-   u.guard=0;blockInputs.clear();a.gone=t;a.fail=2;u.x=crabKnight;incoming(20,true,false);noise(1300,160,.26,.5);beep(130,40,.2,.28);sandBurst(u.x,14,30);shakeAge=0;shakeStrength=3.4
+   u.guard=0;blockInputs.clear();a.gone=t;a.fail=2;u.x=crabKnight;incoming(10,true,false);if(u.hp)crabSteal(o,'shield');noise(1300,160,.26,.5);beep(130,40,.2,.28);sandBurst(u.x,14,30);shakeAge=0;shakeStrength=3.4
   }
  }
  if(a.gone!==undefined&&t>a.gone+(a.fail?.75:.6))crabRest(o)
@@ -110,20 +161,21 @@ function clampPull(o,a){
 }
 function crabContact(u,o){
  const a=o.act,s=a.t;let open=false
- if(a.kind==='snips'||a.kind==='rush'||a.kind==='sweep')open=s>a.end+.12&&s<a.end+crabOpenFor[o.raged?1:0]+.03
+ if(a.kind==='snips'||a.kind==='rush'||a.kind==='sweep'||a.kind==='snatch'&&!a.took)open=s>a.end+.12&&s<a.end+crabOpenFor[o.raged?1:0]+.03
  if(a.kind==='tipped')open=s>.16&&s<a.length+.1
  if(a.kind==='dazed')open=s<a.length+.04
  if(open){o.hitAt=[u.x+27,a.kind==='tipped'?26:16];return 'open'}
  return a.kind==='idle'||(a.kind==='snips'||a.kind==='sweep')&&s<.45?'shut':'busy'
 }
 function crabClang(o){sparks(o.x-31,floor-20);noise(3400,900,.09,.24);beep(260,180,.09,.1,'square');note('GUARDED',.26);o.knock=0}
-function crabStruck(o){noise(1500,300,.08,.3);for(let i=0;i<5;i++)crabBit(player.x+28,floor-16,20+Math.random()*50,-20-Math.random()*50,i%2?'#f0904c':'#9c3226','sand')}
-function endCrab(o){player.x=crabKnight;o.end=crabPose({...o,hp:1})}
+function crabStruck(o){if(player.lost==='shield'&&++o.prised>=crabPrise)crabGiveBack(o);noise(1500,300,.08,.3);for(let i=0;i<5;i++)crabBit(player.x+28,floor-16,20+Math.random()*50,-20-Math.random()*50,i%2?'#f0904c':'#9c3226','sand')}
+function endCrab(o){player.x=crabKnight;crabGiveBack(o);o.end=crabPose({...o,hp:1})}
 function crabDanger(o){const a=o.act;return a?.kind==='sweep'&&a.whips.some(w=>a.t>w-.62&&a.t<w)}
 let crabBits=[]
 function crabBit(x,y,vx,vy,color,kind){if(crabBits.length<200)crabBits.push({x,y,vx,vy,color,kind,spin:Math.random()*6,life:kind==='plank'?1.1+Math.random()*.8:kind==='bubble'?1+Math.random():.3+Math.random()*.4})}
 function updateCrab(o,dt){
  for(const k of ['jolt','knock','surge'])o[k]+=dt
+ if(o.loot){o.loot.age+=dt;if(o.loot.back!==undefined&&(o.loot.back+=dt)>=lootBack){o.loot=null;player.lost=null;beep(740,1480,.1,.08)}}
  for(const s of crabBits){
   s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt
   if(s.kind==='bubble'){s.vx*=1-2*dt;s.vy=-9}else s.vy+=280*dt
@@ -140,6 +192,7 @@ function updateCrab(o,dt){
 }
 const crabArms={guard:{big:[23,-13,-1.2,.05],small:[27,-21,-1.35,.05]},open:{big:[18,-6,.3,.2],small:[23,-9,.35,.25]},wind:{big:[7,-37,-1.15,1],small:[12,-37,-1.4,.9]},hit:{big:[9,-13,.05,0],small:[18,-14,.02,0]},
  gape:{big:[12,-24,-.3,1],small:[14,-34,-1.5,.5]},grip:{big:[14,-9,.02,.42],small:[18,-33,-1.3,.5]},drag:{big:[6,-7,.5,.25],small:[20,-31,-1.3,.2]},low:{big:[21,-4,.12,0],small:[20,-29,-1.2,.2]},stuck:{big:[21,-3,.45,.1],small:[22,-10,.4,.3]},
+ lure:{big:[14,-5,.35,.1],small:[31,-39,-.75,1]},pluck:{big:[12,-5,.35,.1],small:[20,-17,.02,0]},raise:{big:[14,-5,.35,.1],small:[25,-41,-1.75,.1]},slash:{big:[12,-5,.35,.1],small:[3,-20,.1,.1]},
  roar:{big:[17,-42,-1.35,.8],small:[9,-46,-1.7,.8]},flung:{big:[24,-44,-1.1,.7],small:[4,-56,-2.1,.7]},limp:{big:[22,-4,.2,.35],small:[27,-5,.12,.4]}}
 const crabMix=(p,q,f)=>p.map((v,i)=>v+(q[i]-v)*f)
 function crabPose(o){
@@ -154,8 +207,8 @@ function crabPose(o){
  }
  if(!a)return p
  if(a.kind==='idle'){p.stir=calm*.5;p.walk=s*2.2}
- else if(a.kind==='snips'||a.kind==='rush'){
-  const rush=a.kind==='rush',close=a.end+crabOpenFor[o.raged?1:0]
+ else if(a.kind==='snips'||a.kind==='rush'||a.kind==='snatch'||a.kind==='duel'){
+  const snatch=a.kind==='snatch',duel=a.kind==='duel',rush=a.kind==='rush',close=a.end+crabOpenFor[o.raged?1:0]
   if(rush){
    // Back up, drum the claws, and then come in all at once.
    const back=E(.02,.5)*(1-E(rushAt-.42,rushAt-.02));p.dx=-27*back;p.walk=s*3.4;p.stir=calm*(E(0,.1)*(1-E(.5,.6))+E(rushAt-.45,rushAt-.38)*(1-E(rushAt,rushAt+.08)))
@@ -163,13 +216,14 @@ function crabPose(o){
    p.plant=1-back
   }
   a.beats.forEach((b,i)=>{
-   const d=s-b.at,wait=Math.min(.46,i?b.at-a.beats[i-1].at-.12:.46),which=b.arm==='p'?'s':b.arm==='c'?'b':'bs'
+   const d=s-b.at,slow=snatch?1.05:duel?.65:.46,wait=i?Math.min(slow,b.at-a.beats[i-1].at-.12):slow,which=b.arm==='p'?'s':b.arm==='c'?'b':'bs'
    if(d<-wait||d>.4)return
-   const wind=easeStep(d,-wait,-Math.min(.2,wait*.5)),go=easeStep(d,-.1,0),back=easeStep(d,.1,.32)
-   arms('wind',wind*(1-go),which);arms('hit',go*(1-back),which)
+   const wind=easeStep(d,-wait,-(snatch?.75:Math.min(.2,wait*.5))),go=easeStep(d,-.1,0),back=easeStep(d,.1,.32)
+   const both=snatch||duel?'bs':which;arms(snatch?'lure':duel?'raise':'wind',wind*(1-go),both);arms(snatch?'pluck':duel?'slash':'hit',go*(1-back),both)
+   if(snatch&&d<0)for(const k of [.4,.62,.84])p.small[3]*=1-.75*Math.max(0,1-Math.abs(s-k)/.07)
    const heavy=b.arm==='p'?.45:1;p.tilt+=heavy*(-.13*wind*(1-go)+.1*go*(1-back));p.dx+=heavy*(-3*wind*(1-go)+3*go*(1-back));p.dy-=heavy*2*wind*(1-go)
   })
-  const f=E(a.end+.1,a.end+.3)*(1-E(close-.06,close+.12));arms('open',f);p.tilt+=.07*f;p.dx+=5*f;p.dy+=2*f;p.droop=.3*f
+  const f=duel||a.took?0:E(a.end+.1,a.end+.3)*(1-E(close-.06,close+.12));arms('open',f);p.tilt+=.07*f;p.dx+=5*f;p.dy+=2*f;p.droop=.3*f
  }else if(a.kind==='sweep'){
   const w=a.whips.find(x=>s<x+.26)??a.end,d=s-w,again=w!==a.whips[0],close=a.end+crabOpenFor[o.raged?1:0]
   const wind=easeStep(d,again?-.6:-.72,-.3)*(1-easeStep(d,-.13,-.02)),go=easeStep(d,-.13,0)
@@ -199,6 +253,7 @@ function crabPose(o){
   const n=E(0,.12)*(1-E(shellOff-.02,shellOff+.04));p.shake=calm*n*Math.sin(s*70)*1.8;p.dy+=5*n;p.tilt=.06*n;arms('open',.6*n)
   const up=E(shellOff,shellOff+.14)*(1-E(1.8,2.1));arms('roar',up);p.dy-=5*up;p.tilt-=.2*up;for(const k of [1.25,1.45,1.65]){const f=Math.max(0,1-Math.abs(s-k)/.08);p.big[3]*=1-f;p.small[3]*=1-f}
  }
+ if(o.loot&&o.loot.back===undefined)p.small[3]=Math.min(p.small[3],.1)
  if(o.knock<.16){p.dx-=2*(1-o.knock/.16)}
  if(o.jolt<.18){p.dx-=3.5*(1-o.jolt/.18)**2;p.tilt-=.05*(1-o.jolt/.18)}
  return p
@@ -219,6 +274,7 @@ function drawCrabHull(o){
 }
 function drawCrabFront(o){
  const a=o.act;c.save()
+ if(o.loot?.back===undefined)drawCrabLoot(o)
  if(o.hp&&a&&!finished()){
   const p=crabPose(o)
   if(a.beats)for(const b of a.beats){const f=1-Math.abs(a.t-(b.at-.17))/.11;if(f>0){const w=b.arm==='p'?p.small:p.big,l=b.arm==='p'?22:28,[x,y]=crabTurn([l,-4],w[2]);starGlint(o.x-p.dx-w[0]-x,floor+p.dy+w[1]+y,f,b.arm==='p'?14:17)}}
@@ -346,6 +402,7 @@ function drawCrab(o){
 }
 // The claw once more, over the knight's shield: jaws in front, shield between them.
 function drawCrabGrip(o){
+ if(o.loot?.back!==undefined)drawCrabLoot(o)
  const act=o.act;if(!o.hp||!player.hp||act?.kind!=='clamp'||!act.held||act.gone!==undefined)return
  const p=crabPose(o),a=p.big,stage=wearStage(o.hp)>1?1:0,g=Math.round(a[3]*5)/5,turn=Math.round(a[2]*30/Math.PI)*Math.PI/30
  c.save();c.beginPath();c.rect(player.x+4,-100,60,100+floor);c.clip();clayBegin(1,-1)

@@ -385,7 +385,7 @@ function drawSwordTrail(u,swing,fade,heavy,t){
 }
 // The sword leaves the hand, turns over once and rings off the floor.
 function drawDroppedSword(u){
- if(u.hp||deathAge<=.1)return
+ if(u.hp||deathAge<=.1||u.lost==='sword')return
  const f=Math.min(1,(deathAge-.1)/.36),bounce=Math.max(0,1-((deathAge-.54)/.08)**2)
  const x=u.x+u.dir*(8+3*f),y=u.y+(floor-u.y)*f*f-2-13*(1-f)-34*f*(1-f)-3*bounce
  c.save();c.translate(round(x),round(y));c.scale(u.dir,1)
