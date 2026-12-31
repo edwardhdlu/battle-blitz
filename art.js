@@ -361,83 +361,25 @@ const shield=[
 const shieldEdge=['.KKGKK.','KGLMSGK','KGLMTGK','KGLMTGK','KGLCTGK','KGLMTGK','KGLMTGK','.KGMSGK','.KGLGK.','..KGK..','...K...']
 const stunShield={...plate,G:gold,C:ivory,T:'#ffd463',M:'#bc653f',L:'#fffddd'}
 const litShield={...plate,G:sky,C:'#ffffff',T:'#197faa',M:'#369ed9',L:'#ddffff'}
-function knight(u,t,run,pose=playerSprite){
- const cut=u.swing>0,heavy=u.combo===2,swing=cut?cutPose(u):null
- const fade=cut?Math.min(1,Math.max(0,(moves[u.combo].length-u.swing-moves[u.combo].start-moves[u.combo].active)/.088)):0
- const recoil=u.hit&&impact>0?round((heavy?3:2)*Math.sin((.24-impact)*32)*Math.pow(impact/.24,2)):0
- const gait=u.floor?(u.gait||0):0
- // Rising and falling speed drive the airborne pose, easing in off the floor.
- const air=u.floor||!u.hp?0:Math.max(-1,Math.min(1,u.vy/jumpSpeed))*Math.min(1,(floor-u.y)/8)
- // Rock back from a blow with the same decay as the shove in draw().
- const flinch=u.hurt>0&&!cut?-(u.hurtPower>=20?3:2)*Math.min(1,u.hurt/.16)*u.hitFrom*u.dir:0
- const lean=snapPose(cut?swing.lean-recoil:gait+3*(u.rush||0)+flinch-air*.5)
- c.save();c.translate(round(u.x*arenaScale)/arenaScale,round(u.y*arenaScale)/arenaScale);c.scale(u.dir*knightScale,knightScale)
- const stride=u.floor?(run?round(2*Math.sin(t*21)):0):2
- // Move the upper plates together. Knees compress at foot contact.
- const rest=u.floor&&!cut&&!reduced.matches?breathing(t)*(1-gait):0
- const compression=u.floor&&u.landAge<.16?3*u.landForce*Math.sin(Math.PI*Math.sqrt(u.landAge/.16)):0
- // Two footfalls per cycle. Let the armor settle just after each contact.
- const bob=pose===warden&&!reduced.matches?.8*gait*Math.cos(4*Math.PI*((u.phase||0)-.055)):0
- const dip=snapPose((cut?swing.dip:rest+gait*.6+bob+air*.8)+compression)
- const guarding=guardingNow(u)||(!cut&&u.clash>.1)
- const angle=cut?swing.angle:guarding?-1.35:guardAngle+.7*(u.rush||0)-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*(u.phase||0))
- // During a cut the hand rides the same circle as the blade.
- const hold=cut?swing.reach:0
- const gripX=7+(swordCentre[0]+swordHand*Math.cos(angle)-7)*hold
- const gripY=-8-air*1.2+(swordCentre[1]+swordHand*Math.sin(angle)+8)*hold
- const lift=cut&&gripY<-11
- const dropped=!u.hp&&deathAge>.1
- if(pose===warden){
-  drawWarden(u,lean,dip,lift,dropped?8:gripX,dropped?-6:gripY,cut?swing.lunge:0,air)
- }else{
-  for(const a of [-1,1]){
-   const x=a*(4+Math.abs(stride))+round(lean*.55),y=Math.min(0,a*stride)
-   sprite(x-3,y-8,greave,plate)
+function drawSwordTrail(u,swing,fade,heavy,t){
+ c.save();c.translate(...swordCentre)
+ const fiery=u.boost||u.charges>0
+ const [start,,end]=cuts[u.combo],{progress}=swing
+ const radiusAt=q=>bladeLength+swordHand+(heavy?4:1)*Math.sin(q*Math.PI)
+ if(fiery)flameArc(start,end,progress,fade,heavy,t,radiusAt)
+ // The smear is widest just behind the blade and thins toward its origin.
+ const steps=128
+ for(let i=0;i<steps*progress;i++){
+  const q=i/steps
+  if(q<fade*.86*progress)continue
+  const rad=start+(end-start)*q
+  const width=1+round((heavy?7:4)*(q/progress)**1.5*(1-fade))
+  for(let j=0;j<width;j++){
+   const radius=radiusAt(q)-j
+   const tint=heavy?gold:sky
+   const col=fiery?(fade>.7?'#3678ff':j<2?'#efffff':sky):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint
+   box(Math.cos(rad)*radius,Math.sin(rad)*radius,1,1,col)
   }
-  c.save();c.translate(lean,dip)
-  sprite(-9,-22,pose,plate);c.restore()
- }
- c.save()
- c.translate(lean,dip)
- if(guarding){
-  const shove=u.clash>0?round(2*u.clash/.24):0
-  line(-7,-9,-2,-12,plate.S)
-  sprite(-6+shove,-17,shield,u.clash>0?(u.stunFlash?stunShield:litShield):plate)
-  if(u.clash>0&&!u.stunFlash){
-   const radius=round(7+(.24-u.clash)*35)
-   for(let i=0;i<16;i++){
-    const a=i*Math.PI/8
-    box(1+radius*Math.cos(a),-12+radius*Math.sin(a),2,1,sky)
-   }
-  }
- }else sprite(-11-(cut?swing.lunge:0),-13-round(air*1.6),shieldEdge,plate)
- if(cut&&swing.trail&&fade<1){
-  c.save();c.translate(...swordCentre)
-  const fiery=u.boost||u.charges>0
-  const [start,,end]=cuts[u.combo],{progress}=swing
-  const radiusAt=q=>bladeLength+swordHand+(heavy?4:1)*Math.sin(q*Math.PI)
-  if(fiery)flameArc(start,end,progress,fade,heavy,t,radiusAt)
-  // The smear is widest just behind the blade and thins toward its origin.
-  const steps=128
-  for(let i=0;i<steps*progress;i++){
-   const q=i/steps
-   if(q<fade*.86*progress)continue
-   const rad=start+(end-start)*q
-   const width=1+round((heavy?7:4)*(q/progress)**1.5*(1-fade))
-   for(let j=0;j<width;j++){
-    const radius=radiusAt(q)-j
-    const tint=heavy?gold:sky
-    const col=fiery?(fade>.7?'#3678ff':j<2?'#efffff':sky):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint
-    box(Math.cos(rad)*radius,Math.sin(rad)*radius,1,1,col)
-   }
-  }
-  c.restore()
- }
- c.restore()
- if(!dropped){
-  c.translate(lean+snapPose(gripX),dip+snapPose(gripY))
-  drawSword(angle,u.charges>0||(cut&&u.boost),t)
-  box(-1,-1,3,3,plate.T);box(-1,-1,2,2,plate.L)
  }
  c.restore()
 }
@@ -478,8 +420,13 @@ function drawSword(angle,charged,t){
  const dx=Math.cos(angle),dy=Math.sin(angle)
  const tx=round(dx*bladeLength),ty=round(dy*bladeLength)
  if(charged){
-  c.save();c.globalAlpha*=.32
-  for(let i=5;i<=bladeLength;i+=2)box(dx*i-2,dy*i-2,5,5,'#16caff')
+  // The glow hugs the blade and thins toward its point, whichever way it is held.
+  c.save();const full=c.globalAlpha
+  for(let y=Math.min(0,ty)-5;y<=Math.max(0,ty)+5;y++)for(let x=Math.min(0,tx)-5;x<=Math.max(0,tx)+5;x++){
+   const along=x*dx+y*dy,wide=3.6*Math.min(1,(bladeLength+3-along)/7,(along-2)/3),edge=Math.abs(y*dx-x*dy)
+   if(along<3||edge>=wide)continue
+   c.globalAlpha=full*(edge<wide-1.4?.6:.28);box(x,y,1,1,'#16caff')
+  }
   c.restore()
   const glint=5+(t*20)%12
   box(dx*glint-2,dy*glint,5,1,sky);box(dx*glint,dy*glint-2,1,5,ivory)
@@ -542,6 +489,12 @@ function hitRecoil(remaining){
  return Math.cos((.24-remaining)*24)*(remaining/.24)**2
 }
 const punchWindups=[.78,.36,.68]
+// How far forward his knuckles can go before they meet the knight, or the shield he holds
+// out in front of him. Nothing is in the way of a fist that passes under a jump.
+function ogreStop(o){
+ const u=player,up=u.shieldUp||0,wall=u.x+12+8.5*up+(u.clash>0?2*u.clash/.3:0)-2.5*shieldJolt(u)
+ return (o.x+ogreBack-wall)/ogreSize+40*Math.min(1,Math.max(0,(floor-u.y-8)/14))
+}
 function ogrePose(o,impact,dir,moveHit){
  const t=slamPhase(o)
  const clamp=x=>Math.max(0,Math.min(1,x))
@@ -557,6 +510,11 @@ function ogrePose(o,impact,dir,moveHit){
   // Hold the high guard, accelerate through impact, ease up from the floor.
   const weight=t>-dropTime&&t<=0?f:f*f*(3-2*f)
   pose=a.map((v,i)=>mix(v,b[i],weight))
+ }
+ // Coming up from the first blow, his arms arrive exactly where the second lift begins.
+ if(between){
+  const f=clamp((o.clock-slamTime-.13)/(slamGap-.67-.13)),w=f*f*(3-2*f)
+  pose=pose.map((v,i)=>mix(v,slamPoses[1][i],w))
  }
  const idle=clamp(Math.max(-windup-t,t-.68)*4)
  const breath=reduced.matches?0:Math.sin(time*2.4)*idle
@@ -577,7 +535,9 @@ function ogrePose(o,impact,dir,moveHit){
  if(slamBeats.length)guard*=1-ease((o.clock-slamTime+windup)/.17)*(1-ease((o.clock-openingStart)/.12))
  const loose=slamBeats.length||!comboTimes.length?0:ease((o.clock-comboTimes[0]+punchWindups[0])/.2)
  const twist=hand*(jab-.36*pull)
- const weight=round((heavy?10:7)*jab-(heavy?7:2)*pull-3*brace)
+ // Up close he keeps his weight back, so that the blow lands with the arm still driving.
+ const stop=ogreStop(o),close=clamp((34-stop)/16)
+ const weight=round((heavy?10:7)*jab*(1-.8*close)-(heavy?7:2)*pull-3*brace)
  const dx=weight+pose[6]+round(dir*o.dir*[4,3,6][moveHit]*recoil)
  const dy=round([1,3,-2][moveHit]*recoil-(heavy?9:6)*jab-(heavy?-1.5:2)*pull-2*brace)
  const head=[10+dx+pose[6]*.4,round(pose[1]+breath*.85+dy-2*guard-(stunned(o)?3:0))]
@@ -599,13 +559,13 @@ function ogrePose(o,impact,dir,moveHit){
   if(near&&!heavy){
    // A haymaker: elbow hauled back behind him, then thrown straight through.
    up.root=blend(up.root,[-9+dx,h+1],wind);up.fist=blend(up.fist,[-15+dx,h+2],wind);up.hint=blend(up.hint,[-1,-.3],wind)
-   up.root=blend(up.root,[9,h-2],swing);up.fist=blend(up.fist,[34,14],swing);up.hint=blend(up.hint,[-.1,-1],swing)
+   up.root=blend(up.root,[9-7*close,h-2],swing);up.fist=blend(up.fist,[Math.min(34,stop),14-3*close],swing);up.hint=blend(up.hint,[-.1,-1],swing)
    up.fist[1]-=5*4*swing*(1-swing)
    up.root[0]-=4*off;up.fist[0]-=3*off;up.fist[1]+=off
   }else if(!near){
    // The far arm: a short pull, then a jab off the front shoulder.
    up.root=blend(up.root,[5+dx,h+1],wind);up.fist=blend(up.fist,[15+dx,h+2],wind);up.hint=blend(up.hint,[-.4,-1],wind)
-   up.root=blend(up.root,[14,h-1],swing);up.fist=blend(up.fist,[36,15],swing);up.hint=blend(up.hint,[0,-1],swing)
+   up.root=blend(up.root,[14-9*close,h-1],swing);up.fist=blend(up.fist,[Math.min(36,stop),15-3*close],swing);up.hint=blend(up.hint,[0,-1],swing)
    up.root[0]-=4*off;up.fist[0]-=2*off
   }
   root=blend(root,up.root,guard);fist=blend(fist,up.fist,guard);hint=blend(hint,up.hint,guard)
@@ -613,17 +573,19 @@ function ogrePose(o,impact,dir,moveHit){
    // The last one is a hammer. He draws the fist back under his chin to the shoulder and
    // cocks it up behind his head, elbow out, then brings it over at full stretch.
    const raise=ease((dt+load)/.42),creep=ease((dt+.28)/(.28-drive)),drop=clamp((dt+drive)/drive),fall=drop*drop*(1.6-.6*drop),sink=ease(dt/.07),follow=ease((dt-.025)/.19)
-   const turn=(mix(114+9*creep,-14,fall)-22*sink)*Math.PI/180,reach=mix(18-1.5*creep,27,ease(drop*2.2))
-   const base=[mix(-3+dx-3*raise,8,ease(drop*1.3)),h+mix(3*raise,-1,drop)]
+   const turn=(mix(114+9*creep,-14,fall)-22*sink*(1-close))*Math.PI/180,full=Math.min(27,(stop-8+7*close)/.97),reach=mix(18-1.5*creep,full,ease(drop*2.2))
+   const base=[mix(-3+dx-3*raise,8-7*close,ease(drop*1.3)),h+mix(3*raise,-1-5*close,drop)]
    let over=[base[0]+Math.cos(turn)*reach,base[1]+Math.sin(turn)*reach]
    if(raise<1){const q=1-raise,from=up.fist,via=[-12+dx,h-9];over=over.map((v,i)=>q*q*from[i]+2*q*raise*via[i]+raise*raise*v)}
    const own=1-follow,bend=drop?blend([-1,.2],[0,-1],ease(drop*2)):blend(up.hint,[-1,.2],ease(raise*1.6))
    root=blend(root,base,own*ease((dt+load)/.1));fist=blend(fist,over,own);hint=blend(hint,bend,own)
    if(drop>.1&&dt<.05)arc={base,turn,reach,fade:dt>0?1-dt/.05:1,length:Math.min(1.5,drop*1.7)}
   }
+  // Low enough to touch the knight, a hand rests against him and never slides behind.
+  if(o.hp&&!slamBeats.length)fist[0]-=Math.max(0,fist[0]-stop)*ease((34-fist[1])/8)
   const elbow=ogreElbow(root,fist,hint)
   arms.push({root,elbow,fist,side,lead})
-  const step=side===1?round((heavy?8:5)*jab):0
+  const step=side===1?round((heavy?8:5)*jab*(1-.6*close)):0
   feet.push({side,x:side===1?10+step:-9,up:side===1?round(8*jab*(1-jab)):0,knee:(side===1?12:-6)+round(weight*.56+pose[6]*.5)})
  }
  // Fold the lower arm over the belly so the ribs take the landing.

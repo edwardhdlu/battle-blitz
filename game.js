@@ -434,6 +434,7 @@ function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
   const perfect=u.sharp&&u.guard>=guardWindow-perfectWindow
+  if(!perfect)u.metAt=time
   // A shield that met a blow is ready to parry the next one.
   u.guardAge=Infinity
   u.guard=0
@@ -534,12 +535,14 @@ function step(dt){
   if(!player.hp&&level!==8&&deathAge<.43&&deathAge+dt>=.43){
    shakeAge=0;shakeStrength=1.4
    noise(2800,90,.17,.34)
-   sparks(player.x-12,floor-2)
+   sparks(player.x+2,floor-2)
   }
+  if(!player.hp&&level!==8&&deathAge<heroSlump&&deathAge+dt>=heroSlump){shakeAge=0;shakeStrength=1.8;noise(1500,80,.2,.3);beep(120,46,.14,.14)}
   const before=endAge()
   deathAge+=dt
   if(before<0&&endAge()>=0)beginEnding()
-  impact=Math.max(0,impact-dt)
+  // The pause on the last blow has to run out too, or whatever waits on it never moves.
+  impact=Math.max(0,impact-dt);freeze=Math.max(0,freeze-dt)
   player.hurt-=dt;player.clash-=dt;player.swing-=dt
   if((player.hp||level===8)&&!player.floor){
    player.vy+=fallGravity*dt;player.y=Math.min(floor,player.y+player.vy*dt)
@@ -638,14 +641,9 @@ function burst(x,y,f){
 function shieldBurst(u,f){
  const shove=round(2*u.clash/.24)
  c.save()
- c.translate(round(u.x+u.dir*(shove-.5)*knightScale),round(u.y-12*knightScale))
+ c.translate(round(u.x+u.dir*(11+shove)),round(u.y-12*knightScale))
  const fade=1-f
  const radius=reduced.matches?10:9+17*(1-fade**3)
- // A warm pulse expands from the shield boss, distinct from cyan parries.
- for(const r of [16,12,8]){
-  c.globalAlpha=fade*(reduced.matches?.07:.18)
-  disk(0,0,r,gold)
- }
  c.globalAlpha=fade
  for(let i=0;i<96;i++){
   const a=i*Math.PI/48
@@ -664,10 +662,10 @@ function shieldBurst(u,f){
  if(!reduced.matches)disk(0,0,round(4*fade**3),ivory)
  c.restore()
 }
+// Bursts where the blow lands, on the outer edge of the shield. Nothing is laid over the
+// shield itself, so it keeps its own colours.
 function parryFlash(x,y,f){
  c.save();c.translate(round(x),round(y))
- c.globalAlpha=(1-f)**2*(reduced.matches?.12:.42)
- disk(0,0,18,sky)
  c.globalAlpha=1-f*f
  const radius=8+Math.sqrt(f)*15
  for(let i=-24;i<=24;i++){
@@ -682,32 +680,6 @@ function parryFlash(x,y,f){
  }
  c.restore()
  burst(x,y,f)
-}
-function fall(x,y){
- const duration=.43,dir=-1
- const t=Math.min(1,Math.max(0,(deathAge-.07)/(duration-.07)))
- const bounce=Math.max(0,1-Math.abs(deathAge-duration-.07)/.07)
- const tilt=t*t-.075*Math.sin(Math.PI*t)-bounce*.06
- const lift=9*t*t+6*Math.sin(Math.PI*t)+3*bounce
- c.translate(round(x+dir*12*t),round(y+(floor-y)*t-lift))
- c.rotate(dir*tilt*Math.PI/2)
- c.translate(-x,-y)
-}
-// Turn the finished sprite as one picture. Rotating it piece by piece leaves
-// hairline seams between the pixels.
-const fallLayer=document.createElement('canvas'),fc=fallLayer.getContext('2d')
-function drawFallingKnight(u){
- const {e,f}=c.getTransform()
- knight(u,time,false)
- if(fallLayer.width!==scene.width||fallLayer.height!==scene.height){
-  fallLayer.width=scene.width;fallLayer.height=scene.height
- }
- fc.globalCompositeOperation='copy';fc.drawImage(scene,0,0)
- c.save();c.resetTransform();c.clearRect(0,0,scene.width,scene.height);c.restore()
- c.save();c.imageSmoothingEnabled=false
- fall(u.x,u.y)
- c.drawImage(fallLayer,-e/arenaScale,-f/arenaScale,worldWidth,viewHeight)
- c.restore()
 }
 function draw(){
  ui('attack').classList.toggle('aerial',level===3&&state==='play'&&!finished()&&aerialReach(player,enemy)&&player.cool<=0&&!guardingNow(player))
@@ -725,7 +697,6 @@ function draw(){
 
  if(u.stoned>0)spriteFlash='#a9b2a8'
  if(u.hurtAge<.055)spriteFlash=ivory
- if(u.clash>.26&&!u.stunFlash)spriteFlash=sky
  c.save()
  if(u.hurt>0){
   const recoil=hitRecoil(u.hurt)
@@ -740,7 +711,7 @@ function draw(){
  if(u.hp)knight(u,time,u.gait>0)
  else if(level===8)drawStoneKnight(u)
  else{
-  drawFallingKnight(u)
+  knight(u,time)
   c.restore();c.save();drawDroppedSword(u)
  }
  c.restore()
@@ -817,11 +788,11 @@ function draw(){
  }
  if(level===11&&!enemy.hp)drawSeaCoin(u)
  if(u.hp||level===8)groundShadow(u.x,11,floor-u.y)
- else groundShadow(u.x-15*Math.min(1,deathAge/.43),15)
+ else groundShadow(u.x-1,11+5*easeStep(deathAge,.8,heroSlump))
  landingDust(u);sprintDust(u)
  placeHero()
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
- else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
+ else if(u.clash>0)parryFlash(u.x+u.dir*14,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()
