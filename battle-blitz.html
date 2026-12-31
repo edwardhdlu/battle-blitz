@@ -6559,12 +6559,14 @@ const wyvernX=90,wyvernKnight=22,wyvernHP=650
 const wyvernTurns=[['bites','volley','breath','sweep','talons'],['volley','bites','sweep','breath','talons']]
 const wyvernBites=[[[0,.6,1.2],[0,.45,1.3]],[[0,.5,1,1.7],[0,.6,1.1,1.6]]]
 const wyBiteWind=.95,wySweepWind=1,wySweepGap=1.05,wyInhale=1.35,wyRise=1.05,wyArrive=1.55
-const wyAloft=[24,-20],stoneFlight=.8,flameFlight=.62,flameRun=.34,stoneBack=.32
+const stoneFlight=.8,flameFlight=.62,flameRun=.34,stoneBack=.32
 // When each one reaches the knight. s is a stone, f a fireball.
 const wyVolleys=[
  [[0,'s'],[.6,'s'],[1.45,'f'],[2.25,'s'],[2.85,'s'],[3.7,'f'],[4.5,'s']],
  [[0,'s'],[.55,'s'],[1.1,'s'],[1.95,'f'],[2.75,'s'],[3.3,'s'],[4.15,'f'],[4.95,'s'],[5.5,'s']]
 ]
+// As high as the screen allows without his head going behind the health bar.
+const wyAloft=()=>[24,-Math.min(20,Math.max(5,viewHeight*.78-129))]
 const wyNeeded=[3,4]
 const passLead=1.75,passGap=1.7,talonsAt=-54
 function startWyvern(o){
@@ -6723,7 +6725,7 @@ function hitByStone(o,s){
  noise(1300,120,.24,.5);beep(200,60,.18,.24);shakeAge=0;shakeStrength=2.6;freeze=.05;impactAge=0;o.jolt=0
  const loss=Math.min(o.hp,10);o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
  if(!o.hp){endWyvern(o);return true}
- if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,2.5,[...wyAloft]);return true}
+ if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,2.5,wyAloft());return true}
  return false
 }
 function scorch(u,amount){
@@ -6802,7 +6804,7 @@ function wyvernPose(o){
   const up=easeStep(s,.3,wyRise-.1),fly=wyPick('fly',6,s<wyRise?15:10.5),bob=2.2*calm*Math.sin(time*10.5*Math.PI/3+1)
   if(s<.3)p={f:s<.08?idle.f:'crouch',dx:0,dy:0}
   else if(a.kind==='volley'){
-   p={f:o.spat<.17?fly.replace('fly','spit'):fly,dx:wyAloft[0]*up,dy:wyAloft[1]*up+bob*up}
+   p={f:o.spat<.17?fly.replace('fly','spit'):fly,dx:wyAloft()[0]*up,dy:wyAloft()[1]*up+bob*up}
    const next=a.shots.find(x=>s<x.fire);if(next&&next.fire-s<.24)p.dx+=3*easeStep(s,next.fire-.24,next.fire-.06)
    if(o.spat<.12)p.dx+=2.4*(1-o.spat/.12)
   }else{
