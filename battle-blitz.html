@@ -6708,7 +6708,7 @@ function nextWyvernAct(o){
  o.turn++;o.shots=[]
  const a=o.act={kind,t:0}
  if(kind==='bites'){const beats=wyvernBites[r][n%2];a.bites=beats.map((b,i)=>({at:wyBiteWind+b,last:i===beats.length-1}));a.clean=0;a.end=wyBiteWind+beats[beats.length-1];a.rest=1.45}
- if(kind==='sweep'){a.sweeps=r?[wySweepWind,wySweepWind+wySweepGap]:[wySweepWind];a.end=a.sweeps[a.sweeps.length-1]+.42;a.rest=1.05}
+ if(kind==='sweep'){a.sweeps=r?[wySweepWind,wySweepWind+wySweepGap]:[wySweepWind];a.end=a.sweeps[a.sweeps.length-1]+.42;a.rest=0}
  if(kind==='breath'){a.at=wyInhale;a.end=wyInhale+(r?1.4:1.15);a.rest=1.5;a.burn=0}
  if(kind==='volley'){
   a.hits=0;a.need=wyNeeded[r]
@@ -6919,10 +6919,10 @@ function wyvernPose(o){
    if(t>=-.075)p.dx=-2
   }
  }else if(a.kind==='sweep'){
-  p=resting()
-  if(!p||s<a.end+.12){
+  // A swipe does not wind him. He comes straight back up.
+  {
    const i=a.sweeps.findIndex(x=>s<x+.45),t=s-a.sweeps[i<0?a.sweeps.length-1:i]
-   p={f:t<-.8?idle.f:t<-.64?'low':t<-.14?'coil':t<-.07?'sweep0':t<0?'sweep1':t<.2?'sweep2':t<.29?'sweep1':t<.38?'sweep0':'low',dx:0,dy:0}
+   p={f:t<-.8?idle.f:t<-.64?'low':t<-.14?'coil':t<-.07?'sweep0':t<0?'sweep1':t<.2?'sweep2':t<.29?'sweep1':t<.38?'sweep0':idle.f,dx:0,dy:0}
    if(p.f==='coil')p.dx=calm*Math.sin(s*60)*.4+1
   }
  }else if(a.kind==='breath'){

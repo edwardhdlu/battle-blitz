@@ -122,7 +122,7 @@ Beat the Hermit Troll or open http://localhost:8010/?level=10. He has 650 HP and
 - Bites: three in a row for 10 damage each, in one of two rhythms. His muzzle flashes 0.2 seconds before each. Afterwards he is winded for about 1.4 seconds. Parry every bite in the set and he is staggered for longer.
 - Volley: he takes off and rains down stones and fireballs. A perfect parry knocks a stone back at him for 10 damage, and three in one volley bring him down for 2.5 seconds. Fireballs run on along the ground, so jump them. His outline turns red before he spits one.
 - Fire breath: he breathes in, then breathes fire for just over a second. Hold the shield up the whole time. It drains about 20 stamina, and every moment unguarded burns. He is out of breath afterwards.
-- Tail: jump the red outline to avoid 20 damage.
+- Tail: jump the red outline to avoid 20 damage. He is straight back on his feet afterwards, so there is no opening.
 - Talons: he flies off, then swoops back across the screen for 20 damage. His talons flash 0.2 seconds before. A perfect parry knocks him out of the air for 1.5 seconds.
 
 He always repeats bites, volley, breath, tail, talons. Below half health he roars once he is back on his feet, and ENRAGED flashes up. He then repeats volley, bites, tail, breath, talons, with four bites, a longer volley that takes four stones to end, two tail sweeps and two passes with his talons.
