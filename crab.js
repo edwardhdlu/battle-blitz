@@ -190,12 +190,21 @@ function updateCrab(o,dt){
   if(deathAge>1.2&&deathAge<2.4&&Math.random()<dt*6)crabBit(o.x-25,floor-8,-4,-9,'#cfeaf0','bubble')
  }
 }
-const crabArms={guard:{big:[23,-13,-1.2,.05],small:[27,-21,-1.35,.05]},open:{big:[18,-6,.3,.2],small:[23,-9,.35,.25]},wind:{big:[7,-37,-1.15,1],small:[12,-37,-1.4,.9]},hit:{big:[9,-13,.05,0],small:[18,-14,.02,0]},
- gape:{big:[12,-24,-.3,1],small:[14,-34,-1.5,.5]},grip:{big:[14,-9,.02,.42],small:[18,-33,-1.3,.5]},drag:{big:[6,-7,.5,.25],small:[20,-31,-1.3,.2]},low:{big:[21,-4,.12,0],small:[20,-29,-1.2,.2]},stuck:{big:[21,-3,.45,.1],small:[22,-10,.4,.3]},
- lure:{big:[14,-5,.35,.1],small:[31,-39,-.75,1]},pluck:{big:[12,-5,.35,.1],small:[20,-17,.02,0]},raise:{big:[14,-5,.35,.1],small:[25,-41,-1.75,.1]},slash:{big:[12,-5,.35,.1],small:[3,-20,.1,.1]},
- roar:{big:[17,-42,-1.35,.8],small:[9,-46,-1.7,.8]},flung:{big:[24,-44,-1.1,.7],small:[4,-56,-2.1,.7]},limp:{big:[22,-4,.2,.35],small:[27,-5,.12,.4]}}
+const crabArms={guard:{big:[14,-5,-.4,.15],small:[29,-27,-.75,.2]},open:{big:[18,-6,.3,.2],small:[23,-9,.35,.25]},wind:{big:[30,-31,-1,1],small:[30,-36,-1.2,.9]},hit:{big:[10,-8,.02,0],small:[18,-14,.02,0]},
+ gape:{big:[14,-8,-.25,1],small:[26,-37,-1.5,.5]},grip:{big:[14,-9,.02,.42],small:[27,-35,-1.3,.5]},drag:{big:[6,-7,.5,.25],small:[28,-33,-1.2,.2]},low:{big:[21,-4,.12,0],small:[28,-32,-1.1,.2]},stuck:{big:[21,-3,.45,.1],small:[22,-10,.4,.3]},
+ lure:{big:[14,-5,.35,.1],small:[31,-39,-.75,1]},pluck:{big:[12,-5,.35,.1],small:[20,-17,.02,0]},raise:{big:[14,-5,.35,.1],small:[30,-37,-1.45,.1]},slash:{big:[12,-5,.35,.1],small:[9,-24,.25,.1]},
+ roar:{big:[33,-28,-.95,.85],small:[20,-42,-1.75,.85]},flung:{big:[24,-44,-1.1,.7],small:[4,-56,-2.1,.7]},limp:{big:[22,-4,.2,.35],small:[27,-5,.12,.4]}}
 const crabMix=(p,q,f)=>p.map((v,i)=>v+(q[i]-v)*f)
+// No claw is ever held further out than its arm can reach.
 function crabPose(o){
+ const p=crabStance(o)
+ for(const [i,k] of [[0,'big'],[1,'small']]){
+  const r=crabRoots[i],[x,y]=crabTurn([r[0]-crabMid[0],r[1]-crabMid[1]],p.tilt),s=[x+crabMid[0],y+crabMid[1]],vx=p[k][0]-s[0],vy=p[k][1]-s[1],d=Math.hypot(vx,vy),most=2*crabArm[i]-1.5
+  if(d>most){p[k][0]=s[0]+vx*most/d;p[k][1]=s[1]+vy*most/d}
+ }
+ return p
+}
+function crabStance(o){
  const calm=reduced.matches?0:1,a=o.act,s=a?.t||0,G=crabArms,E=(x,y)=>easeStep(s,x,y),breath=calm*Math.sin(time*2.2)
  const p={dx:0,dy:breath*.7,tilt:0,shake:0,legs:0,plant:1,walk:0,stir:0,kick:0,flail:0,curl:0,look:0,droop:0,shut:0,bare:o.raged,big:[...G.guard.big],small:[...G.guard.small]}
  const arms=(name,f,which='bs')=>{if(f<=0)return;if(which.includes('b'))p.big=crabMix(p.big,G[name].big,f);if(which.includes('s'))p.small=crabMix(p.small,G[name].small,f)}
@@ -219,7 +228,7 @@ function crabPose(o){
    const d=s-b.at,slow=snatch?1.05:duel?.65:.46,wait=i?Math.min(slow,b.at-a.beats[i-1].at-.12):slow,which=b.arm==='p'?'s':b.arm==='c'?'b':'bs'
    if(d<-wait||d>.4)return
    const wind=easeStep(d,-wait,-(snatch?.75:Math.min(.2,wait*.5))),go=easeStep(d,-.1,0),back=easeStep(d,.1,.32)
-   const both=snatch||duel?'bs':which;arms(snatch?'lure':duel?'raise':'wind',wind*(1-go),both);arms(snatch?'pluck':duel?'slash':'hit',go*(1-back),both)
+   const both=snatch||duel?'bs':which;arms(snatch?'lure':duel?'raise':'wind',wind*(1-go),both);arms(snatch?'pluck':duel?'slash':'hit',go*(1-back),both);if(b.arm!=='c'&&go*(1-back)>.25)p.lead=true
    if(snatch&&d<0)for(const k of [.4,.62,.84])p.small[3]*=1-.75*Math.max(0,1-Math.abs(s-k)/.07)
    const heavy=b.arm==='p'?.45:1;p.tilt+=heavy*(-.13*wind*(1-go)+.1*go*(1-back));p.dx+=heavy*(-3*wind*(1-go)+3*go*(1-back));p.dy-=heavy*2*wind*(1-go)
   })
@@ -303,7 +312,10 @@ function drawBeach(t){
  if(beachArt.complete)c.drawImage(beachArt,-8,-120)
  c.restore()
 }
-const crabShellTones=['#2a0c16','#5e1a22','#9c3226','#d05a32','#f0904c','#ffd292'],crabPale=['#5a2c2c','#a8685a','#dca088','#f6d2b0','#fff2da'],crabDim=['#1c0a14','#44141e','#742620','#9c4028','#bc6638']
+const crabShellTones=['#2a0c16','#5e1a22','#9c3226','#d05a32','#f0904c','#ffd292'],crabPale=['#5a2c2c','#a8685a','#dca088','#f6d2b0','#fff2da'],crabDim=['#1c0a14','#5a1c20','#8c3024','#b84c2c','#d87840']
+// The claws are the bright part. Shell and legs are dark, and the face is pale, so that each
+// can be told from the others at a glance.
+const crabCoat=['#160a1c','#34142e','#5c2244','#8a3854','#b85c66','#eaa08c'],crabLegs=['#160a1c','#2e1230','#4c1e40','#6e3050','#94485c'],crabFar=['#120818','#241026','#3a1834','#522644','#6a3650'],crabFace=['#3a2c38','#786a5c','#b2a47e','#dccf9c','#f8f0cc']
 const wreckWood=['#12131c','#2a2832','#48403f','#6a5a4a','#8c7858','#b4a078'],wreckPaint=['#10242c','#1c4048','#2c6464','#4c8c80','#84b49c'],barnacle=['#4a4a50','#8c8c84','#ccc8b0','#f4f0d8'],softPink=['#4a1a30','#8c3a50','#c86a74','#eca094','#ffd4bc']
 // Everything on the crab is measured from the middle of its body, so that all of it can be
 // tipped together. Forward, toward the knight, is positive.
@@ -337,16 +349,28 @@ function crabTail(stage){
  if(stage>2)for(const L of [[[-14,-26],[-18,-21],[-15,-17]],[[-26,-22],[-29,-17]]])crease(q(L),'#5a0c20')
 }
 function crabBody(stage,belly){
- const q=crabFrom,R=crabShellTones
+ const q=crabFrom,R=crabCoat
  puff(q([[21,-13],[23,-20],[18,-28],[7,-32],[-8,-31],[-17,-23],[-15,-12],[-2,-7],[13,-8]]),R,{R:12,gain:1.04,spec:.25,tex:[2,.1],soft:R[0]})
  puff(q([[20,-12.6],[14,-14.4],[2,-13],[-11,-13.6],[-13,-10],[-2,-6.6],[13,-7.6]]),crabPale,{R:4,edge:false});for(const x of [-6,1,8])crease(q([[x,-13],[x+1,-10],[x,-7]]),crabPale[1])
  crease(q([[17,-26],[6,-27.4],[-7,-26],[-14,-20]]),R[1]);crease(q([[17,-27],[6,-28.4],[-7,-27]]),R[5],3)
  for(const [x,y] of [[2,-22],[-5,-20],[8,-19],[-1,-17],[11,-23],[-10,-24]]){markAt(...q([[x,y]])[0],R[5]);markAt(...q([[x+1,y+1]])[0],R[1])}
- for(const L of [[[20,-25],[24,-28],[26,-31]],[[22,-21],[26,-22.6],[29,-24]],[[13,-30],[15,-33.4],[16,-37]]])spike(q(L),4,crabPale)
+ for(const L of [[[4,-31],[4,-34.6],[2,-38]],[[-6,-30.6],[-8,-34],[-11,-37]]])spike(q(L),4,crabPale)
  if(stage>1){for(const L of [[[4,-31],[2,-26],[6,-22],[3,-17]],[[2,-26],[-4,-24]]]){crease(q(L),'#16060c');crease(q(L).map(([x,y])=>[x+1,y]),R[5])}}
  if(stage>2){for(const L of [[[14,-28],[11,-23],[15,-18]],[[-9,-30],[-6,-25],[-10,-19]]]){crease(q(L),'#16060c');crease(q(L).map(([x,y])=>[x-1,y]),R[5])}slab(q([[-1,-32],[5,-32],[3,-28],[0,-28.6]]),softPink,{R:2})}
- // Mouth: two rows of little plates that never stop working.
- for(const [x,y] of [[20.6,-15],[17.4,-14]])puff(q([[x-2,y-3],[x+1.6,y-3.4],[x+2.4,y+3],[x-1,y+4]]),crabPale,{R:2.4,soft:R[0]});crease(q([[19,-18],[19.4,-14],[18.6,-10]]),'#16060c')
+}
+// The head, measured from its own middle: a pale mask, a heavy brow, and a mouth of plates.
+function crabHead(stage){
+ const F=crabFace,R=crabCoat
+ for(const L of [[[6,-3],[13,-9],[20,-10],[25,-6]],[[6,-1],[14,-4],[20,-2],[23,3]]])rod(L.map(([x,y],i)=>[x,y,1.9-i*.35]),crabShellTones.slice(1),{soft:R[0]})
+ puff([[-10,-3],[-7,-9],[1,-10.6],[8,-7.6],[11,-1],[9,6],[2,9],[-6,7.4],[-10,3]],F,{R:8,gain:1.03,spec:.3,soft:R[0]})
+ puff([[-11,-2],[-8,-10],[1,-12],[9,-8.6],[11.4,-3.4],[5,-5.4],[-3,-5.4],[-8,-1]],R,{R:4,spec:.3,soft:R[0]})
+ crease([[-5,-9],[1,-10.4],[7,-8]],R[5])
+ // The mouth stands open sideways: dark, fringed with teeth, and a feeler to either side.
+ slab([[1,2],[10.6,.4],[10,4.6],[6,7],[2,6.4]],['#12060e','#2c0c1c'],{R:3,edge:false})
+ for(const x of [3.6,7.6])spike([[x,1],[x+.2,3],[x+.3,5]],3,clayIvory)
+ for(const L of [[[9,3],[11.6,6],[10,10.6]],[[1,6],[1.6,9.6],[4,12]]])rod(L.map(([x,y],i)=>[x,y,3-i*.7]),crabShellTones,{soft:R[0]})
+ for(const [x,y] of [[-6,1],[-4,4],[-7,-1.6]])markAt(x,y,F[1])
+ if(stage>1){crease([[-6,-8],[-3,-3],[-6,2]],'#16060c');crease([[-5,-8],[-2,-3]],F[4])}
 }
 // Wrist at the middle, pointing forward.
 function crabClaw(big,gape,chip){
@@ -363,7 +387,8 @@ function crabClaw(big,gape,chip){
  if(big){for(const [x,y,r] of [[-.4,5.6,2],[3.4,7.6,1.7]])puff(q([[x-r,y+r],[x,y-r],[x+r,y+r]]),barnacle,{R:2,soft:R[0]})}
  if(chip){crease(q([[15,-9],[11,-4],[14,1],[10,6]]),'#16060c');crease(q([[14,-9],[10,-4],[13,1]]),R[5]);if(big)slab(q([[1,-9],[6,-10.6],[6,-7],[3,-6]]),softPink,{R:2})}
 }
-const crabSheets={hull:[160,160,80,100],body:[90,80,45,42],claw:[100,100,50,50]}
+const crabRoots=[[17,-15],[17,-23]],crabArm=[11,10]
+const crabSheets={hull:[160,160,80,100],body:[90,80,45,42],head:[80,60,34,30],claw:[100,100,50,50]}
 function drawCrab(o){
  const p=crabPose(o),stage=o.hp?wearStage(o.hp):3,bare=p.bare,flip=-1,R=crabShellTones,snap=(v,n=30)=>Math.round(v*n/Math.PI)*Math.PI/n
  const tilt=snap(p.tilt),rest=bare?[[-14,11],[-20,9],[-34,-3],[-26,-15],[12,7],[18,-12]]:[[-55,1],[-43,2],[13,7],[-57,-16],[-34,-44],[-20,-49]]
@@ -376,28 +401,34 @@ function drawCrab(o){
   // Three on each side. Planted feet stay put while the body moves over them.
   const root=T([10-i*9+(near?0:3),-12]),f=p.legs,sway=Math.sin(p.walk*6.283+i*2.1+(near?0:3.1)),plant=[(near?19:23)-i*15+p.dx*(1-p.plant)+sway*4*p.stir+(p.splay||0)*(i===0?9:i===1?-7:-13),-Math.max(0,Math.cos(p.walk*6.283+i*2.1+(near?0:3.1)))*4*p.stir]
   const loose=T([13-i*11+(near?0:4)+Math.sin(p.kick*9+i*1.7)*4*p.flail,8+2*Math.cos(p.kick*11+i)*p.flail-p.curl*13]),foot=[plant[0]+(loose[0]-plant[0])*f,plant[1]+(loose[1]-plant[1])*f]
-  const m=[(root[0]+foot[0])/2,(root[1]+foot[1])/2],out=crabTurn([(i===0?5:i===1?-2:-8),-12+(near?0:-2)],tilt*f),knee=[m[0]+out[0]*(1-.3*p.curl),m[1]+out[1]*(1-.3*p.curl)],S=near?R:crabDim
+  const m=[(root[0]+foot[0])/2,(root[1]+foot[1])/2],out=crabTurn([(i===0?5:i===1?-2:-8),-12+(near?0:-2)],tilt*f),knee=[m[0]+out[0]*(1-.3*p.curl),m[1]+out[1]*(1-.3*p.curl)],S=near?crabLegs:crabFar
   rod([[root[0],root[1],6],[(root[0]+knee[0])/2,(root[1]+knee[1])/2-1,6.6],[knee[0],knee[1],4.8]],S,{soft:R[0]});rod([[knee[0],knee[1],5],[(knee[0]+foot[0])/2+(i?-1:1),(knee[1]+foot[1])/2,4],[foot[0],Math.min(0,foot[1]),1.2]],S,{soft:R[0]})
  }
  function arm(a,big){
-  const s=T(big?[17,-15]:[14,-21]),h=[a[0]+p.dx,a[1]+p.dy],S=big?R:crabDim,turn=snap(a[2]),g=Math.round(a[3]*5)/5,mx=(s[0]+h[0])/2,my=(s[1]+h[1])/2,d=Math.hypot(h[0]-s[0],h[1]-s[1]),b=Math.sqrt(Math.max(0,(big?22:20)**2-d*d))/2*(big?1:.8)
-  const e=[mx-(h[1]-s[1])/(d||1)*b*.2,my+b];rod([[s[0],s[1],8],[e[0],Math.min(-4,e[1]),big?9:7],[h[0],h[1],big?7:5.6]],S,{soft:R[0]})
+  // Two stiff lengths of shell and an elbow. It bends; it never stretches.
+  const s=T(big?crabRoots[0]:crabRoots[1]),h=[a[0]+p.dx,a[1]+p.dy],S=big?crabLegs:crabFar,turn=snap(a[2]),g=Math.round(a[3]*5)/5,l=big?crabArm[0]:crabArm[1],vx=h[0]-s[0],vy=h[1]-s[1],d=Math.max(.1,Math.hypot(vx,vy)),b=Math.sqrt(Math.max(0,l*l-d*d/4)),side=vx>=0?1:-1
+  const e=[(s[0]+h[0])/2-vy/d*b*side,Math.min(-4,(s[1]+h[1])/2+vx/d*b*side)],w=big?1:.78
+  rod([[s[0],s[1],7*w],[(s[0]+e[0])/2,(s[1]+e[1])/2,8.4*w],[e[0],e[1],6*w]],S,{soft:crabCoat[0]});rod([[e[0],e[1],6*w],[(e[0]+h[0])/2,(e[1]+h[1])/2,8*w],[h[0],h[1],5.6*w]],S,{soft:crabCoat[0]})
+  puff([[e[0]-4*w,e[1]],[e[0],e[1]-4*w],[e[0]+4*w,e[1]],[e[0],e[1]+4*w]],big?R:crabDim,{R:3,spec:.3,soft:crabCoat[0]})
   stamp('claw'+(big?1:0)+g+(stage>1?1:0),()=>crabClaw(big,g,stage>1),h,turn,crabSheets.claw,R[0])
  }
  for(let i=2;i>=0;i--)leg(i,false)
- arm(p.small,false)
+ if(!p.lead)arm(p.small,false)
  if(!bare)slab([[9,-20],[11,-36],[4,-48],[-6,-40],[-10,-18]].map(T),['#08080e','#14101a'],{R:4})
  if(bare)stamp('tail'+stage,()=>crabTail(stage),mid,tilt,crabSheets.body,R[0])
  stamp('body'+stage,()=>crabBody(stage),mid,tilt,crabSheets.body,R[0])
  if(!bare)stamp('hull'+stage,()=>crabHull(stage),T([crabMid[0]-7,crabMid[1]-2]).map((v,i)=>i?v:v+p.shake),tilt,crabSheets.hull,wreckWood[0])
- for(const [a,b,r] of [[[20,-25],[27+p.look*2,-36+p.droop*12],3],[[15,-28],[18+p.look*2,-41+p.droop*16],3.6]]){
-  // Eyes on stalks. One goes blind before the end.
-  const [u,v]=[T(a),T(b)];rod([[u[0],u[1],4.4],[(u[0]+v[0])/2,(u[1]+v[1])/2,3.4],[v[0],v[1],3.4]],R,{soft:R[0]})
-  const blind=stage>2&&r===3,E=p.shut||blind?['#5a2c2c','#a8685a','#c88870']:p.bare?['#a8301c','#ff6a3c','#ffb060','#fff0c0']:['#8a5a1c','#f0b030','#ffe070','#fffbe0']
-  puff([[v[0]-r,v[1]],[v[0],v[1]-r],[v[0]+r,v[1]],[v[0],v[1]+r]],E,{R:3,spec:.4,soft:R[0]});if(p.shut||blind)crease([[v[0]-2,v[1]],[v[0]+2,v[1]]],'#2a0c16');else for(const j of [-1,0,1])markAt(v[0]+1.2,v[1]+j,'#14060c')
- }
  for(let i=2;i>=0;i--)leg(i,true)
  arm(p.big,true)
+ // His face is never hidden: whatever the claws are doing, it is in front.
+ stamp('head'+stage,()=>crabHead(stage),T([20,-25+p.droop*5]),tilt,crabSheets.head,crabCoat[0])
+ for(const [a,b,r] of [[[17,-34+p.droop*5],[17+p.look*2,-41+p.droop*13],3.4],[[9,-33+p.droop*5],[6+p.look*2,-45+p.droop*16],4.2]]){
+  // Eyes on stalks. One goes blind before the end.
+  const [u,v]=[T(a),T(b)];rod([[u[0],u[1],4.4],[(u[0]+v[0])/2,(u[1]+v[1])/2,3.4],[v[0],v[1],3.4]],crabCoat.slice(1),{soft:crabCoat[0]})
+  const blind=stage>2&&r===3.4,E=p.shut||blind?['#5a2c2c','#a8685a','#c88870']:p.bare?['#a8301c','#ff6a3c','#ffb060','#fff0c0']:['#8a5a1c','#f0b030','#ffe070','#fffbe0']
+  puff([[v[0]-r,v[1]],[v[0],v[1]-r],[v[0]+r,v[1]],[v[0],v[1]+r]],E,{R:3,spec:.4,soft:R[0]});if(p.shut||blind)crease([[v[0]-2,v[1]],[v[0]+2,v[1]]],'#2a0c16');else for(const j of [-1,0,1])markAt(v[0]+1.2,v[1]+j,'#14060c')
+ }
+ if(p.lead)arm(p.small,false)
  clayShow(o.x,floor);c.restore()
 }
 // The claw once more, over the knight's shield: jaws in front, shield between them.
