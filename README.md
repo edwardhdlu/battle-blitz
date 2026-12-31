@@ -135,5 +135,5 @@ Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. It i
 - **Teeth:** a creak and a pair of eyes. Bites to parry; parry them all perfectly and the lid jams open.
 - **Tongue:** red outline, then a whip along the floor. Jump it, then cut the tongue while it lies there.
 
-At half health it swallows the hoard behind it and comes back enraged, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins** spat one after another, which can be parried straight back. Return them all and it chokes.
+At half health it swallows the hoard behind it and comes back enraged, crusted in the gold, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins** spat one after another, which can be parried straight back. Return them all and it chokes.
 

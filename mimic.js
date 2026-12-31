@@ -1,7 +1,7 @@
 // The Hungry Mimic. A chest in a vault that does nothing at all until it is hit. Shut, it
 // cannot be hurt. It opens for one of two reasons, and the crack of the lid says which:
 // warm light and the chink of coins, or a creak and a pair of eyes. Half beaten, it
-// swallows the hoard behind it and bursts open again as something far grander.
+// swallows the hoard behind it, and bursts open again caked in the stuff.
 const mimicX=92,mimicKnight=36,mimicHP=600
 const mimicBites=[[[0,.6],[0,.42,1.12]],[[0,.4,1.05,1.45],[0,.65,1.02,1.39]]]
 const mimicBags=[['gold','teeth','tongue'],['gold','trick','teeth','tongue','spit']]
@@ -178,7 +178,7 @@ const mimicPaths={
 }
 const mimicMix=(p,q,f)=>p.map((v,i)=>v.map((n,j)=>n+(q[i][j]-n)*f))
 function mimicPose(o){
- const calm=reduced.matches?0:1,a=o.act,s=a?.t||0,p={lid:0,tilt:0,dx:0,dy:0,teeth:1,eyes:0,gold:0,tongue:null,grand:o.raged,swell:0,hoard:o.raged?0:1}
+ const calm=reduced.matches?0:1,a=o.act,s=a?.t||0,p={lid:0,tilt:0,dx:0,dy:0,teeth:1,eyes:0,gold:0,tongue:null,grand:o.raged||a?.kind==='gulp'&&s>1.82,swell:0,hoard:o.raged?0:1}
  const rattle=(from,to)=>s>from&&s<to?calm*Math.sin(s*70)*1.1:0,E=(x,y)=>easeStep(s,x,y)
  if(!o.hp)return mimicDeath(o,p)
  // Having eaten, it goes back to being a chest.
@@ -242,10 +242,22 @@ function mimicMouth(o){const p=mimicPose(o);return [o.x-22+p.dx,floor-28+p.dy-p.
 
 const mimicLooks=[
  {wood:['#1e1216','#3a201c','#5c3424','#824c2c','#a86a38','#cc9450'],iron:['#14161f','#2a2f3e','#465064','#6c7a90','#a0aebe','#dfe8ee'],tooth:['#6a5a50','#b8a488','#efe2bc','#fffdf0'],tongue:['#4a1028','#842040','#b83c54','#e0707a','#ffb0a8'],eye:'#ffb52c'},
- {wood:['#22080f','#4a101c','#7c1c28','#a83030','#d0503c','#f08050'],iron:['#4a2818','#8c5424','#cc8a30','#f4c050','#fff0b0','#fffbe0'],tooth:['#7a4a18','#d09030','#ffd86a','#fffbe0'],tongue:['#2c0c3a','#5a1c6c','#8c3a9c','#c070c4','#f0b8e8'],eye:'#7cf0d8'}
+ {wood:['#1e1216','#3a201c','#5c3424','#824c2c','#a86a38','#cc9450'],iron:['#14161f','#2a2f3e','#465064','#6c7a90','#a0aebe','#dfe8ee'],tooth:['#6a5a50','#b8a488','#efe2bc','#fffdf0'],tongue:['#4a1028','#842040','#b83c54','#e0707a','#ffb0a8'],eye:'#ffe45c'}
 ]
 const mimicGold=['#4a2818','#8c5424','#cc8a30','#f4c050','#fff0b0'],mimicGems=[['#5a0c18','#b82030','#ff6a5a','#ffe0d0'],['#2a1050','#6a30b0','#b070f0','#f0d8ff']]
 const stud=(x,y,k)=>{markAt(x,y,k[5]);markAt(x+1,y+1,k[0])}
+// What it swallowed comes back out through the seams and sets there: runs of melted gold
+// with whole coins stuck in them.
+const goldTooth=['#7a4a18','#d09030','#ffd86a','#fffbe0']
+const crust=P=>puff(P,mimicGold,{R:4,tex:[6,.16],spec:.4,soft:mimicGold[0]})
+const coinTones={O:'#4a2818',D:'#8c5424',G:'#cc8a30',Y:'#f4c050',W:'#fff0b0'}
+// Face on, half turned, or on its edge.
+const coinFaces=[['.OOOOO.','OYWWWYO','OWYDYGO','OWYDYGO','OWYDYGO','OYGGGYO','.OOOOO.'],['.OOO.','OWWYO','OWDGO','OWDGO','OWDGO','OYGGO','.OOO.'],['OOOOOOO','OWYYYGO','OOOOOOO']]
+// Pinned by the middle, so that they stay put however the lid is turned.
+function stuckCoin(x,y,kind=0){
+ const F=coinFaces[kind],[a,b]=clayPoint(x,y),X=round(a)-(F[0].length>>1)+clay.ox,Y=round(b)-(F.length>>1)+clay.oy
+ F.forEach((r,j)=>[...r].forEach((ch,i)=>{if(coinTones[ch])claySet((Y+j)*clay.w+X+i,clayTone(coinTones[ch]))}))
+}
 function gem(x,y,r,k){puff([[x-r*1.8,y],[x,y-r*1.8],[x+r*1.8,y],[x,y+r*1.8]],mimicGold,{R:3,soft:mimicGold[0]});puff([[x-r,y],[x,y-r],[x+r,y],[x,y+r]],mimicGems[k],{R:2,soft:mimicGold[0]})}
 // The box, measured from its back corner on the floor.
 function mimicBox(grand,teeth,stage){
@@ -256,21 +268,28 @@ function mimicBox(grand,teeth,stage){
  if(stage>0){for(const P of [[[-12,-19],[-9,-15],[-12,-11],[-9,-6]],[[-9,-15],[-5,-13]]]){crease(q(P),'#0b0d1b');crease(q(P.map(([x,y])=>[x+1,y])),W[4])}}
  if(stage>1)for(const P of [[[8,-19],[5,-13],[9,-9],[6,-5]],[[5,-13],[1,-12]]]){crease(q(P),'#0b0d1b');crease(q(P.map(([x,y])=>[x+1,y])),W[4])}
  if(stage>2){slab(q([[14,-13],[19,-14],[20,-9],[16,-7],[13,-9]]),['#0b0608','#1c080e'],{R:3,edge:false});crease(q([[13,-9],[14,-13],[19,-14]]),W[4])}
- if(grand)for(const [x,y,k,s] of [[-9,-12.6,0,2],[4,-12.6,1,3],[16,-12.6,0,3]])stage<s||x===4&&stage<4?gem(x-26,y,1.9,k):puff(q([[x-3,y],[x,y-3],[x+3,y],[x,y+3]]),mimicGold.slice(0,3),{R:3,soft:mimicGold[0]})
  band([[fr,-4],[bk,-4],[bk,0],[fr,0]]);band([[far,-7],[fr,-3.6],[fr,0],[far,-4]]);for(const x of [fr,bk-4])band([[x,-21],[x+4,-21],[x+4,0],[x,0]]);band([[far,-24.6],[far+3.4,-23.4],[far+3.4,-2.8],[far,-4]])
  for(const x of [fr+2,bk-2])for(const y of [-18,-10,-2])stud(x-26,y,I)
  for(const x of [-9,2,13])stud(x-26,-2,I)
  band([[fr-.4,-22.4],[bk,-22.4],[bk,-19.4],[fr,-19.4]]);band([[far,-26],[fr,-22.4],[fr,-19.4],[far,-23]])
  if(teeth)for(let i=0;i<8;i++){
   if(stage>0&&i===4||stage>1&&i===2||stage>2&&i===5)continue
-  const x=fr+1.6+i*5.2-26,h=(i===0||i===3?8.5:i%2?5.6:6.8)*(1-.05*i);spike([[x,-21],[x+.2,-22-h*.5],[x+(i%2?1:-.6),-22-h]],4.6,L.tooth)
+  const x=fr+1.6+i*5.2-26,h=(i===0||i===3?8.5:i%2?5.6:6.8)*(1-.05*i);spike([[x,-21],[x+.2,-22-h*.5],[x+(i%2?1:-.6),-22-h]],4.6,grand&&i%3!==1?goldTooth:L.tooth)
  }
+ if(!grand)return
+ // Each stage of damage knocks a piece of it off.
+ crust(q([[-20.6,-23],[26.6,-23],[26.6,-18],[24,-17.6],[22.6,-12],[20.4,-12],[19.4,-18],[12,-18.6],[10.6,-10.4],[7.6,-9.6],[6,-17.8],[-3,-18.8],[-5,-14.4],[-7,-18.4],[-14.6,-18],[-16.6,-11],[-18.4,-11.6],[-20.6,-17.4]]))
+ crust(q([[-31,-26.4],[-20,-22.4],[-20,-16],[-22,-10.4],[-24,-17.6],[-27,-15.4],[-28.6,-19.6],[-31,-18.6]]))
+ if(stage<3)crust(q([[12,.6],[14,-2.6],[19,-4],[22,-7.6],[25,-8],[27.4,-5],[27.4,.6]]))
+ crust(q([[-21.6,.8],[-21.6,-5],[-18.4,-6.4],[-15,-3.4],[-11,-2.4],[-9,.8]]))
+ for(const [x,y,k,upto] of [[-12.4,-20.4,0,4],[1.4,-20.6,2,3],[15.6,-19.6,0,3],[22,-5.4,1,3],[16,-1.6,2,3],[-17.4,-3.4,1,4],[-3.6,-6.4,0,2]])if(stage<upto)stuckCoin(...q([[x,y]])[0],k)
+ if(stage<3)gem(...q([[8.8,-13]])[0],1.3,0)
 }
 // The lid, measured from its hinge.
 function mimicLid(grand,teeth,stage){
  const L=mimicLooks[grand],W=L.wood,I=L.iron,q=P=>P.map(([x,y])=>[x-26,y+21]),fr=-20,bk=26,far=-30
  if(teeth){
-  for(let i=0;i<8;i++){if(stage>1&&i===3||stage>2&&i===6)continue;const x=fr+3.4+i*5-26,h=(i===1?9.5:i%2?5.6:7.2)*(1-.05*i);spike([[x,-1.4],[x-.3,-.4+h*.5],[x-.6,-.4+h]],4.6,L.tooth)}
+  for(let i=0;i<8;i++){if(stage>1&&i===3||stage>2&&i===6)continue;const x=fr+3.4+i*5-26,h=(i===1?9.5:i%2?5.6:7.2)*(1-.05*i);spike([[x,-1.4],[x-.3,-.4+h*.5],[x-.6,-.4+h]],4.6,grand&&i%3?goldTooth:L.tooth)}
   for(let i=0;i<3;i++)spike(q([[far+2+i*3.2,-25+i],[far+1.5+i*3.2,-22+i],[far+1+i*3.2,-18.6+i]]),3.8,L.tooth)
  }
  const arch=[[fr,-22],[fr+.4,-28],[fr+6,-35],[-4,-38.6],[8,-38.8],[18,-35],[bk-.6,-28],[bk,-22]],sh=arch.slice(0,5).map(([x,y])=>[x-9.6,y-3.4])
@@ -284,14 +303,12 @@ function mimicLid(grand,teeth,stage){
  for(const i of [1,2,4,5,6])stud(3+(arch[i][0]-3)*.92-26,-22+(arch[i][1]+22)*.9+21,I)
  slab(q([[fr-.4,-25],[bk,-25],[bk,-21.6],[fr,-21.6]]),I,{R:2.5,spec:.3,soft:I[0]});slab(q([[far,-28.6],[fr,-25],[fr,-21.6],[far,-25.4]]),I,{R:2.5,spec:.3,soft:I[0]})
  slab(q([[-27.6,-29],[-22.6,-27],[-22.6,-18],[-25,-16],[-27.6,-19.4]]),mimicGold,{R:3,spec:.4,soft:mimicGold[0]});motif(['X','X','X'],-25.4-26,-23+21,{X:'#1a0c08'})
- if(grand){
-  for(const [x,k] of [[-12,1],[18,1]])gem(x-26,-9,1.5,k)
-  if(stage<4){
-   const slant=stage>2?.22:0,g=([a,b])=>[4-26+a+b*slant,-19-b+a*slant]
-   slab([[-9,0],[9,0],[11,8],[5,4.4],[0,11],[-5,4.4],[-11,8]].map(g),mimicGold,{R:4,spec:.4,soft:mimicGold[0]});slab([[-9,-1],[9,-1],[9,2],[-9,2]].map(g),mimicGold,{R:2,spec:.4,soft:mimicGold[0]})
-   for(const p of [[-11,8],[0,11],[11,8]])markAt(...g(p),'#fffbe0');for(const a of [-5,0,5])markAt(...g([a,1]),'#e04050')
-  }
- }
+ if(!grand)return
+ // Poured over the top and set as it ran.
+ crust(q([[-19.6,-31],[-13.6,-37.4],[-4,-41],[8,-41.4],...(stage>2?[[12,-40.4],[13.4,-35.6]]:[[18,-38],[25.4,-31],[26.6,-25.6],[23.6,-26],[21.6,-31.4],[18,-34.6]]),[9.6,-36],[8.4,-30],[5.6,-29.6],[4,-36.2],[-5,-35.8],[-7,-28.4],[-9.6,-28.2],[-11,-33.6],[-16,-30]]))
+ crust(q([[-29.6,-31],[-28,-35.4],[-22.4,-40.4],[-13,-43],[-4,-41],[-13.6,-37],[-19.6,-31.4],[-20.4,-26],[-22.4,-32],[-26,-29]]))
+ for(const [x,y,k,upto] of [[-14,-41.4,1,3],[-1.6,-41.6,0,4],[8.6,-39.8,0,3],[20,-35.4,0,3],[-10.4,-36,0,4],[-23.4,-37,1,4],[15,-38.6,1,2]])if(stage<upto)stuckCoin(...q([[x,y]])[0],k)
+ if(stage<3)gem(...q([[22.6,-28.4]])[0],1.3,1)
 }
 const mimicSheet=[150,140,105,100]
 const mimicPart=(lid,g,at,stage,turn)=>clayStamp('mimic'+stage+g+at+(lid?'lid':'box'),1,1,()=>(lid?mimicLid:mimicBox)(g,at,stage),1,turn*Math.PI/180,mimicSheet)
@@ -303,7 +320,7 @@ function mimicAhead(g,stage){
  const mark=g+'/'+stage
  if(mark!==mimicQueued){
   mimicQueued=mark
-  // Worn pieces come next, then the grand ones. What is behind it can go.
+  // Worn pieces come next, then the gilded ones. What is behind it can go.
   const next=stage<4?[[stage+1>1||g?1:0,stage+1]]:[]
   if(!g){next.length=0;if(stage<2)next.push([0,stage+1]);next.push([1,2])}
   mimicQueue=[...mimicTurns(g,stage),...next.flatMap(([a,b])=>mimicTurns(a,b))]
@@ -335,6 +352,8 @@ function drawMimic(o){
  if(p.tongue&&lid>8){
   const T=L.tongue,n=p.tongue.length-1;rod(B(p.tongue).map(([x,y],i)=>[x,Math.min(y,-2.4-p.dy),11*(1-.6*(i/n)**1.6)]),T,{spec:.4,soft:T[0]})
   const S=clayCurve(B(p.tongue).map(([x,y])=>[x,Math.min(y,-2.4)]),5);crease(S.filter((_,i)=>i%4===0),T[1],3);for(let i=4;i<S.length-3;i+=5)markAt(S[i][0]+1,S[i][1]-2,T[4])
+  // A few coins never made it down.
+  if(g)for(const f of [.5,.72]){const [x,y]=S[Math.floor(f*(S.length-1))];stuckCoin(x,y-2.4,2)}
  }
  // Shut, there is nothing to see. That is the point of it.
  const at=p.teeth&&lid>3?1:0
