@@ -6919,13 +6919,14 @@ function fellWyvern(o,length,from){
 }
 const wyFall=.5
 function wyvernGround(){shakeAge=0;shakeStrength=4.4;noise(500,55,.45,.6);beep(95,28,.36,.3);for(let i=0;i<26;i++)wyBit(48+i*3.4,floor-1,(i-13)*7,-12-Math.random()*26,i%2?'#6a5668':'#4a3c52','dust')}
+function settleWyvern(o){const p=wyvernPose(o);return {kind:'land',t:0,from:[p.dx,p.dy]}}
 // The blow that takes him past half ends whatever he was doing. If he was down he gets
 // straight up, and if he was flying he comes in to land. Then he roars.
 function breakOut(o){
  const a=o.act
  if(o.raged||!o.hp||o.hp>bossMaxHP/2||a.broke)return
  if(a.kind==='fallen'){if(a.t<wyFall)return;a.length=Math.min(a.length,a.t-wyFall)}
- else if(a.kind==='volley')o.act={kind:'land',t:0}
+ else if(a.kind==='volley')o.act=settleWyvern(o)
  else if(a.rest&&a.t>a.end)a.rest=Math.min(a.rest,a.t-a.end)
  else return
  a.broke=true;a.dazed=false
@@ -6985,7 +6986,7 @@ function advanceWyvern(o,dt){
     noise(s.kind==='s'?900:1700,200,.18,.35);beep(s.kind==='s'?260:200,80,.14,.16)
    }
   }
-  if(a.t>a.end&&!o.shots.length){o.act={kind:'land',t:0}}
+  if(a.t>a.end&&!o.shots.length)o.act=settleWyvern(o)
  }else if(a.kind==='talons'){
   wyvernLift(o,crossed)
   if(crossed(wyRise+.12))noise(400,1500,.5,.25)
@@ -7123,8 +7124,9 @@ function readyWyvern(o,dt){
  if(e>=wyArrive-.4&&e-dt<wyArrive-.4)wyvernGround()
 }
 const wyPick=(name,n,speed)=>name+(reduced.matches?0:Math.floor(time*speed)%n)
-function wyvernLanding(f){
- // f runs from 0, high on the right, to 1, on his feet.
+function wyvernLanding(f,from){
+ // f runs from 0, high on the right, to 1, on his feet. From a hover he only has to settle.
+ if(from&&f<.68){const k=1-easeStep(f,0,.68);return {f:wyPick('fly',6,13),dx:from[0]*k,dy:Math.min(0,from[1]*k)}}
  const k=1-Math.min(1,f/.68);return f<.68?{f:wyPick('fly',6,13),dx:76*k**1.3,dy:-66*k*k-1}:{f:f<.86?'crouch':'low',dx:0,dy:0}
 }
 function wyvernPose(o){
@@ -7167,7 +7169,7 @@ function wyvernPose(o){
    // His claws catch on the shield, and he kicks off it and up over the knight.
    else p=far?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-(t<0?t:t-.06*(1-Math.exp(-t/.07)))*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7-(t>0?30*(1-Math.exp(-t/.045)):0)}
   }
- }else if(a.kind==='land')p=wyvernLanding(a.t/1.05)
+ }else if(a.kind==='land')p=wyvernLanding(a.t/1.05,a.from)
  else if(a.kind==='fallen'){
   const [x,y]=a.from
   if(s<wyFall){const f=s/wyFall,k=f*f;p={f:f<.62?'fall0':'fall1',dx:x*(1-f),dy:Math.min(f<.62?14:0,y*(1-k)-9*Math.sin(Math.PI*Math.min(1,f*1.7))+(f<.62?10*k:-5*(1-f)))}}
