@@ -6884,7 +6884,7 @@ function wyVolley(r){
 // As high as the screen allows without his head going behind the health bar.
 const wyAloft=()=>[24,-Math.min(20,Math.max(5,viewHeight*.78-129))]
 const wyNeeded=[7,10]
-const passLead=1.5,wyPasses=[[0],[0,1.42,2.66]],talonsAt=-54,wyStrafe=-14,strafeSpeed=250
+const passLead=1.5,wyPasses=[[0],[0,1.42,2.66]],talonsAt=-54
 function startWyvern(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
  o.clock=0;o.act={kind:'arrive',t:0}
@@ -6907,7 +6907,7 @@ function nextWyvernAct(o){
   a.shots.sort((p,q)=>p.land-q.land);a.end=a.shots[a.shots.length-1].land+.45
  }
  if(kind==='talons'){a.passes=wyPasses[r].map(t=>wyRise+passLead+t);a.end=a.passes[a.passes.length-1]+.7
-  // Enraged, one of the first two passes lays fire along the ground instead. The last is
+  // Enraged, on one of the first two passes he spits a fireball instead. The last is
   // always talons, and only turning aside every one of those brings him down.
   a.fire=r?Math.floor(Math.random()*(a.passes.length-1)):-1;a.clean=true}
 }
@@ -6992,9 +6992,13 @@ function advanceWyvern(o,dt){
   if(crossed(wyRise+.12))noise(400,1500,.5,.25)
   for(const [i,at] of a.passes.entries()){
    if(i===a.fire){
-    if(crossed(at-.8)){noise(300,1600,.6,.4);beep(110,420,.6,.14,'sawtooth')}
-    if(crossed(at-.55)){noise(1900,500,.8,.6);noise(500,90,.8,.5);shakeAge=0;shakeStrength=2.4}
-    if(crossed(at)&&u.y>floor-12){incoming(20,true);if(!u.hp)return}
+    // The same fireball as in the volley, spat on his way past.
+    const flight=flameFlight+flameRun
+    if(crossed(at-flight-.3))beep(140,420,.24,.09,'sawtooth')
+    if(crossed(at-flight)){
+     o.shots.push({kind:'f',t:0,flight,from:wyvernMouth(o),state:'in',spin:Math.random()*6});o.spat=0
+     noise(1700,200,.18,.35);beep(200,80,.14,.16)
+    }
     continue
    }
    if(crossed(at-.8)){noise(200,900,.66,.32);beep(700,260,.5,.05,'sawtooth')}
@@ -7095,7 +7099,7 @@ function endWyvern(o){const p=wyvernPose({...o,hp:1});o.end={dx:p.dx,dy:p.dy,f:p
 function wyvernDanger(o){
  const a=o.act;if(!a)return false
  if(a.kind==='sweep')return a.sweeps.some(s=>a.t>s-.64&&a.t<s)
- if(a.kind==='talons'&&a.fire>=0){const t=a.t-a.passes[a.fire];return t>-.85&&t<.04}
+ if(a.kind==='talons'&&a.fire>=0){const t=a.t-a.passes[a.fire];return t>-.95&&t<-.6}
  if(a.kind==='volley')return a.shots.some(s=>s.kind==='f'&&a.t>s.fire-.42&&a.t<s.fire+.04)
  return false
 }
@@ -7128,6 +7132,12 @@ function wyvernLanding(f,from){
  // f runs from 0, high on the right, to 1, on his feet. From a hover he only has to settle.
  if(from&&f<.68){const k=1-easeStep(f,0,.68);return {f:wyPick('fly',6,13),dx:from[0]*k,dy:Math.min(0,from[1]*k)}}
  const k=1-Math.min(1,f/.68);return f<.68?{f:wyPick('fly',6,13),dx:76*k**1.3,dy:-66*k*k-1}:{f:f<.86?'crouch':'low',dx:0,dy:0}
+}
+// Where his mouth is through that pass. He brakes as he comes in, so the fireball gets
+// away ahead of him, and then he is off over the knight's head.
+function wySpitPass(t){
+ const early=Math.max(0,-.62-t),late=Math.max(0,t+.38)
+ return 96-80*(t+.38)+450*early*early-250*late*late
 }
 function wyvernPose(o){
  const calm=reduced.matches?0:1,a=o.act,s=a?a.t:0,idle={f:wyPick('idle',6,6.5),dx:0,dy:0},spent={f:wyPick('spent',2,3.4),dx:0,dy:0}
@@ -7162,10 +7172,11 @@ function wyvernPose(o){
    const next=Math.min(...a.shots.map(x=>s<x.fire?x.fire:Infinity));if(next-s<.24)p.dx+=3*easeStep(s,next-.24,next-.06)
    if(o.spat<.12)p.dx+=2.4*(1-o.spat/.12)
   }else{
-   const at=a.passes.find(x=>s<x+.7)??a.passes[a.passes.length-1],t=s-at,far=Math.abs(t)>.85
+   // He is out of sight between passes. The one with the fireball starts a little sooner.
+   const at=a.passes.find((x,i)=>s<x+(i+1===a.fire?.5:.7))??a.passes[a.passes.length-1],t=s-at,spits=at===a.passes[a.fire],far=Math.abs(t)>(spits?1:.85)
    if(s<wyRise+.55){const f=Math.min(1,(s-.3)/.95);p={f:fly,dx:150*f*f,dy:-70*f}}
-   // Laying fire he comes in low and slower, then climbs away over the knight.
-   else if(at===a.passes[a.fire]&&!far)p={f:wyPick('swoop',2,8),dx:wyStrafe-t*strafeSpeed,dy:-14-46*easeStep(t,-.3,.08)-20*easeStep(-t,.4,.8)}
+   // Over the knight's head, spitting as he comes.
+   else if(spits&&!far)p={f:wyPick('swoop',2,8),dx:wySpitPass(t)-50,dy:-32-40*easeStep(t,-.4,.1)}
    // His claws catch on the shield, and he kicks off it and up over the knight.
    else p=far?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-(t<0?t:t-.06*(1-Math.exp(-t/.07)))*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7-(t>0?30*(1-Math.exp(-t/.045)):0)}
   }
@@ -7294,7 +7305,7 @@ function drawWyvernFront(o){
   if(a.kind==='bites')for(const b of a.bites)starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(b.at-.17))/.11,14)
   if(a.kind==='breath')starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(a.snap-.17))/.11,14)
   if(a.kind==='talons')for(const [i,at] of a.passes.entries()){
-   if(i===a.fire){drawStrafe(a.t-at,mouth);continue}
+   if(i===a.fire)continue
    starGlint(p.dx+84,floor-19+p.dy,1-Math.abs(a.t-(at-.17))/.11,18)
    const s=a.t-at
    if(s>-.4&&s<.3&&!reduced.matches)for(let k=0;k<7;k++){c.globalAlpha=.5*(1-Math.abs(s)/.4);const y=floor+p.dy-16-k*9;box(p.dx+128+k*3,y,26+k%3*14,1,'#d8c8d8')}
@@ -7321,23 +7332,6 @@ function drawWyvernFront(o){
  const dazed=o.hp&&a&&(a.kind==='fallen'&&a.t>wyFall+.1&&a.t<a.length+wyFall||a.dazed&&a.t>a.end+.2&&a.t<a.end+a.rest)
  if(dazed)for(let i=0;i<4;i++){const q=t*4.6+i*Math.PI/2,x=round(57+14*Math.cos(q)),y=round(floor-(a.kind==='fallen'?27:34)+4*Math.sin(q)),n=Math.sin(q)>0?2:1;box(x-n,y,2*n+1,1,'#ffdf7a');box(x,y-n,1,2*n+1,'#ffdf7a');box(x,y,1,1,'#ffffff')}
  c.restore()
-}
-// One pass with his throat open. He shuts it well short of the knight, and the fire runs on
-// along the ground by itself, low enough to jump, guttering out behind.
-function drawStrafe(s,[mx,my]){
- if(s<-.95||s>.6)return
- // It lights the edge of the sky before he is in it.
- const dawn=easeStep(s,-.95,-.62)*(1-easeStep(s,-.55,-.35));if(dawn>0)drawGlow(146,floor-52,34,'#ff8a2c',.9*dawn)
- const front=player.x-s*strafeSpeed,t=reduced.matches?0:time
- for(let k=0;k<17;k++){const x=Math.ceil(front/9)*9+k*9,fade=1-(x-front)/115;if(x>158||x<-8||fade<=0)continue;flameTongue(x,floor+1,10,5+11*fade,x/9,Math.min(1,fade*1.4))}
- // When he stops, the tail of the jet drops away from his mouth and into the wave.
- const cut=easeStep(s,-.24,-.1)**2;if(mx>156||cut>=1)return
- const ty=floor-3,L=Math.hypot(front-mx,ty-my),ux=(front-mx)/L,uy=(ty-my)/L
- for(const [k,color] of [[1,'#a02418'],[.78,'#ea4a1a'],[.54,'#ff9a2c'],[.3,'#fff0b0']])for(let d=2*Math.ceil(cut*L/2);d<L;d+=2){
-  const f=d/L,w=(2.4+7.5*f**.8)*k*(cut?Math.min(1,(f-cut)*5+.35):1)*(1+.2*Math.sin(d*.33-t*42)+.1*Math.sin(d*.8-t*61)),off=Math.sin(d*.18-t*30)*1.6*f
-  disk(round(mx+ux*d-uy*off),Math.min(floor-1,round(my+uy*d+ux*off)),Math.max(1,round(w)),color)
- }
- drawGlow(round(front),floor-8,18,'#ffb04c',.8*(1-cut))
 }
 function drawBreath(o,a,[mx,my]){
  const u=player,t=reduced.matches?0:time
