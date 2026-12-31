@@ -1,6 +1,6 @@
 // Breaking the last crystal always plays out the same way: his spells go out, he hangs for
 // a beat, drops, and is down for one full combo and a little over, never two.
-const mageCrystalCount=5,mageStun=.95,mageHang=.12,mageFall=.44,mageRise=.26
+const mageCrystalCount=5,mageStun=.95,mageHang=.12,mageFall=.44,mageRise=.26,mageClimb=.32
 const mageAttacks={
  spikes:{name:'Bone Spikes',color:'#ffe39c',damage:20,height:16,duration:.09},
  wave:{name:'Necrotic Wave',color:'#68ffae',damage:10,height:12,duration:.06},
@@ -27,8 +27,8 @@ const overlappingChains=[
  [['wave',1.25],['strike',.22],['collapse',.95]]
 ]
 function startMageCycle(o){
- // He only has to climb again if he was brought down.
- o.rising=!o.crystals||!o.rotation
+ // He only has to climb at the start, or if he was brought down.
+ o.rising=!o.attacks.length;o.dazed=!!o.broken
  if(!o.crystals)o.crystals=mageCrystalCount
  o.broken=null
  const patterns=o.phaseTwo?overlappingChains:magePatterns
@@ -76,7 +76,7 @@ function advanceMage(o,dt){
   startMageCycle(o)
  }
  if(mageStunned(o)){const f=Math.max(0,Math.min(1,(o.clock-o.broken.at-mageHang)/(mageFall-mageHang)));o.lift=round(o.broken.lift*(1-f*f))}
- else o.lift=round(21*(o.rising?easeStep(o.clock,0,.32):1))
+ else o.lift=round(21*(o.rising?easeStep(o.clock,0,mageClimb):1))
  if(!o.crystals&&prev<openingStart&&o.clock>=openingStart){
   shakeAge=0;shakeStrength=2.5
   sparks(o.x,floor-2);noise(390,60,.22,.4);beep(120,42,.2,.2)
@@ -148,6 +148,7 @@ function cutSpells(o){
  // Nothing outlives him, not even a wave that has already gone by.
  if(!o.hp){for(const t of mageWaves){const s={...mageAttacks.wave,kind:'wave'};fizzle(s,t);mageSpent.push({s,t,age:0})}mageWaves=[]}
 }
+function mageClimbing(o){return o.dazed&&o.clock<mageClimb}
 function mageStunned(o){return !o.crystals&&!!o.broken}
 // How far he has gone down, from 0 on his feet to 1 on his knees.
 function mageSlump(o){
@@ -173,8 +174,9 @@ function breakCrystal(o){
  }
 }
 function mageContact(u,o){
- // From the moment the last crystal goes he can be cut, all the way down.
+ // From the moment the last crystal goes he can be cut, all the way down and all the way up.
  if(mageStunned(o))return o.clock<cycleTime
+ if(mageClimbing(o))return true
  if(!aerialReach(u,o))return false
  breakCrystal(o)
  return true
