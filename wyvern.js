@@ -80,7 +80,7 @@ function advanceWyvern(o,dt){
     u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
     if(u.clash>0)a.clean++
     // Only a parry for every bite in the set really hurts his pride.
-    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=o.raged?1.9:2;a.dazed=true;note('STAGGERED',1.2)}
+    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=1.35;a.dazed=true;note('STAGGERED',1.2)}
    }
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
@@ -108,7 +108,7 @@ function advanceWyvern(o,dt){
   if(crossed(a.snap)){
    u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
    if(!u.hp)return
-   if(u.clash>0){a.rest=1.6;a.dazed=true;note('STAGGERED',1.2)}
+   if(u.clash>0){a.rest=1.25;a.dazed=true;note('STAGGERED',1.2)}
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
  }else if(a.kind==='volley'){
@@ -136,7 +136,7 @@ function advanceWyvern(o,dt){
    if(crossed(at)){
     u.clash=0;incoming(20,false,false);noise(2600,300,.16,.4)
     if(u.clash<=0)a.clean=false
-    else if(a.clean&&i===a.passes.length-1){u.stunFlash=true;return fellWyvern(o,1.5,[talonsAt+6,-6])}
+    else if(a.clean&&i===a.passes.length-1){u.stunFlash=true;return fellWyvern(o,1.2,[talonsAt+6,-6])}
     for(let i=0;i<10;i++)wyBit(u.x+i*2,floor-2,-90-Math.random()*70,-20-Math.random()*30,'#6a5668','dust')
    }
   }
@@ -209,7 +209,7 @@ function hitByStone(o,s){
  noise(1300,120,.24,.5);beep(200,60,.18,.24);shakeAge=0;shakeStrength=2.6;freeze=.05;impactAge=0;o.jolt=0
  const loss=Math.min(o.hp,10);o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
  if(!o.hp){endWyvern(o);return true}
- if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,2.5,wyAloft());return true}
+ if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,1.7,wyAloft());return true}
  return false
 }
 function scorch(u,amount){
