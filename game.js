@@ -317,7 +317,7 @@ function press(key,source){
   beep(210,490,.12)
  }
 }
-for(const b of document.querySelectorAll('button')){
+for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.key,e.pointerId)}
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>blockInputs.delete(e.pointerId)
  b.onclick=e=>{if(e.detail===0)press(b.dataset.key)}
@@ -833,6 +833,7 @@ function draw(){
  }
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
+ ui('help').hidden=state!=='ready'&&state!=='paused'
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
  present()
 }

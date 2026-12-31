@@ -2,6 +2,8 @@
 
 Open battle-blitz.html for a standalone copy, or run `python3 -m http.server 8010 --bind 127.0.0.1` in this directory and visit http://localhost:8010/. The local server is accessible on the host computer. The standalone HTML includes the font, styles, artwork, and game logic.
 
+A How to Play card opens the first time the game is played (howto.js). The ? beside the hint opens it again on the ready and pause screens.
+
 Tap Attack to begin. The knight starts with 100 HP and the ogre with 500 HP. The game pauses when the window loses focus. Tap a control to resume, or after a fight to return to the ready screen.
 
 - **Attack (J)** swings the sword. Chain three strikes for 10, 10 and 20 damage.
