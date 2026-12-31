@@ -37,14 +37,14 @@ Edit index.html, game.js, light.js, art.js, assassin.js, mage.js, golem.js, duel
 
 ## Level 3 · Skeletal Mage
 
-Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. He hovers out of reach until all five crystals are broken, then falls and is stunned for 1.7 seconds. Break a crystal with a slash in mid-air or a perfect parry in mid-air. The book keeps casting while he swings, so a wave and a strike together must be jumped and then blocked in mid-air. The hit that takes him to half health enrages him at once, and the next rotation overlaps more attacks. The spellbook shows a rune for each spell in flight. One jump clears Bone Spikes and the wave behind them. A red outline means jump and a glint means block. The outline for a later spell waits until a pending scythe has landed.
+Beat the Elven Assassin or open http://localhost:8010/?level=3. The mage has 400 HP. He hovers out of reach until all five crystals are broken, then falls and is stunned for 1.5 seconds. Break a crystal with a slash in mid-air or a perfect parry in mid-air. The book keeps casting while he swings, so a wave and a strike together must be jumped and then blocked in mid-air. The hit that takes him to half health enrages him at once, and the next rotation overlaps more attacks. The spellbook shows a rune for each spell in flight. One jump clears Bone Spikes and the wave behind them. A red outline means jump and a glint means block. The outline for a later spell waits until a pending scythe has landed.
 
 - Bone Spikes erupt under the knight for 20 damage.
 - Necrotic Wave sends two or three waves for 10 damage each.
 - Scythe Strike is a physical blow for 20 damage. Block as the blade glints, on the ground or in the air. It ignores height, so jumping alone does not avoid it.
 - Grave Collapse lasts 0.32 seconds and deals 30 damage once. Jump about 0.2 seconds before it erupts.
 
-Jump on red and slash while airborne. Each aerial hit or perfect mid-air parry breaks one purple crystal. Progress carries across spell rotations. After the fifth crystal the mage finishes any spell already in flight, skips the rest of the chain and stays grounded for 1.7 seconds. All five crystals return when he rises.
+Jump on red and slash while airborne. Each aerial hit or perfect mid-air parry breaks one purple crystal. Progress carries across spell rotations. After the fifth crystal every spell on its way goes out, he drops within 0.44 seconds and stays down for 1.5, long enough for one full combo. All five crystals return when he rises.
 
 ## Level 4 · Stone Golem
 

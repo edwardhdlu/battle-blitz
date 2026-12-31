@@ -1,4 +1,6 @@
-const mageCrystalCount=5,mageStun=1.7
+// Breaking the last crystal always plays out the same way: his spells go out, he hangs for
+// a beat, drops, and is down for one full combo and a little over, never two.
+const mageCrystalCount=5,mageStun=1.5,mageHang=.12,mageFall=.44,mageRise=.26
 const mageAttacks={
  spikes:{name:'Bone Spikes',color:'#ffe39c',damage:20,height:16,duration:.09},
  wave:{name:'Necrotic Wave',color:'#68ffae',damage:10,height:12,duration:.06},
@@ -27,6 +29,7 @@ function startMageCycle(o){
  // He only has to climb again if he was brought down.
  o.rising=!o.crystals||!o.rotation
  if(!o.crystals)o.crystals=mageCrystalCount
+ o.broken=null
  const patterns=o.phaseTwo?overlappingChains:magePatterns
  let at=0
  o.attacks=patterns[o.rotation++%patterns.length].map(([kind,gap])=>{
@@ -71,12 +74,13 @@ function advanceMage(o,dt){
   o.clock-=cycleTime
   startMageCycle(o)
  }
- o.lift=round(21*(o.rising?easeStep(o.clock,0,.32):1)*(o.crystals?1:1-easeStep(o.clock,openingStart-.18,openingStart)))
+ if(mageStunned(o)){const f=Math.max(0,Math.min(1,(o.clock-o.broken.at-mageHang)/(mageFall-mageHang)));o.lift=round(o.broken.lift*(1-f*f))}
+ else o.lift=round(21*(o.rising?easeStep(o.clock,0,.32):1))
  if(!o.crystals&&prev<openingStart&&o.clock>=openingStart){
   shakeAge=0;shakeStrength=2.5
-  sparks(o.x,floor-2);noise(390,60,.22,.32)
+  sparks(o.x,floor-2);noise(390,60,.22,.4);beep(120,42,.2,.2)
  }
- for(const s of o.attacks)if(attackActive(o,s))advanceAttack(o,s,prev)
+ for(const s of o.attacks){if(attackActive(o,s))advanceAttack(o,s,prev);if(mageStunned(o))break}
 }
 function advanceAttack(o,s,prev){
  // Spells hum as they charge. The scythe just cuts the air.
@@ -102,6 +106,18 @@ function crystalPoint(o,i){
  const bob=round(1.5*Math.sin(time*3))
  return [o.x+round(30*Math.sin(angle)),floor-o.lift-42-round(28*Math.cos(angle))+bob]
 }
+// A spell cut off before it lands goes out in a puff where it was going to be.
+let mageSmoke=[]
+function fizzle(o,s){
+ const x=s.kind==='wave'?startX-(o.clock-s.at)*134:startX,wide=s.kind==='collapse'?worldWidth/2:14
+ for(let i=0;i<16;i++)mageSmoke.push({x:x+(Math.random()*2-1)*wide,y:floor-2-Math.random()*8,vx:Math.random()*16-8,vy:-10-Math.random()*20,age:-Math.random()*.08,life:.35+Math.random()*.3,color:s.color})
+}
+function mageStunned(o){return !o.crystals&&!!o.broken}
+// How far he has gone down, from 0 on his feet to 1 on his knees.
+function mageSlump(o){
+ if(!mageStunned(o))return 0
+ return easeStep(o.clock,openingStart-.1,openingStart+.08)*(1-easeStep(o.clock,cycleTime-mageRise,cycleTime))
+}
 // Broken by an aerial slash or by a perfect parry in mid-air.
 function breakCrystal(o){
  player.stamina=Math.min(maxStamina,player.stamina+tick)
@@ -110,17 +126,13 @@ function breakCrystal(o){
  o.shatter={x,y,start:time}
  beep(1200,2100,.13,.09)
  if(!o.crystals){
-  // Resolve the hazards in flight, then skip any remaining casts in the chain.
-  const s=currentAttack(o)
-  if(s){
-   // Anything already on its way still lands.
-   o.attacks=o.attacks.filter(other=>other===s||other.at-o.clock<.72)
-   const last=o.attacks[o.attacks.length-1]
-   openingStart=last.at+last.duration+.18
-  }
-  openingStart=Math.max(openingStart,o.clock+.18)
+  o.broken={at:o.clock,lift:o.lift,pose:magePose(o)}
+  for(const s of castingSpells(o))if(s.at>o.clock)fizzle(o,s)
+  o.attacks=[]
+  openingStart=o.clock+mageFall
   openingLength=mageStun
   cycleTime=openingStart+openingLength
+  noise(1500,160,.4,.2);beep(520,110,.42,.12,'sawtooth')
   ringSteel(true)
  }
 }
@@ -154,14 +166,21 @@ function drawCrystals(o){
  if(!o.crystals&&openingAt(o.clock)){
   for(let i=0;i<3;i++){
    const a=time*6+i*2*Math.PI/3
-   const x=o.x+10*Math.cos(a),y=floor-58+3*Math.sin(a)
+   const x=o.x+1+11*Math.cos(a),y=floor-50+3*Math.sin(a)
    box(x-2,y,5,1,gold);box(x,y-2,1,5,ivory)
   }
  }
 }
 // Pose envelopes overlap so the cloak and weapon can settle between casts.
 function magePose(o){
- const p={sweep:0,wind:0,raise:0,thrust:0,push:0,strike:-2}
+ const p={sweep:0,wind:0,raise:0,thrust:0,push:0,strike:-2,slump:mageSlump(o)}
+ if(mageStunned(o)){
+  // Whatever he was in the middle of goes slack.
+  const slack=1-easeStep(o.clock,o.broken.at,o.broken.at+.24)
+  for(const k of ['sweep','wind','raise','thrust','push'])p[k]=o.broken.pose[k]*slack
+  if(slack)p.strike=o.broken.pose.strike>-.75&&p.sweep<.05?Math.min(-.3,o.broken.pose.strike):-2
+  return p
+ }
  let swinging=0
  for(const s of o.attacks){
   const t=o.clock-s.at
@@ -257,11 +276,11 @@ function drawSpellbook(x,y,casting){
 }
 function lichFrame(o){
  const p=magePose(o)
- return {p,x:round(o.x+lichBack+4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12),y:round(floor-1-o.lift+Math.sin(time*3)*1.4+(-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)*(o.lift?1:.5))}
+ return {p,x:round(o.x+lichBack+4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12),y:round(floor-1-o.lift+Math.sin(time*3)*1.4+(-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)*(o.lift?1:.5)+7*p.slump)}
 }
 function drawMage(o){
  mageAura=null
- const {p,x,y}=lichFrame(o),casting=castingSpells(o),glow=casting.length?casting[0].color:'#68ffe4',look=o.phaseTwo?1:0,R=lichRobes[look],stage=wearStage(o.hp),key=look+'|'+stage+'|'+glow
+ const {p,y,...at}=lichFrame(o),shiver=!reduced.matches&&p.slump&&cycleTime-o.clock<.34&&cycleTime-o.clock>mageRise*.5?round(Math.sin(time*70)):0,x=at.x+shiver,casting=castingSpells(o),glow=casting.length?casting[0].color:p.slump>.5?'#3a8c86':'#68ffe4',look=o.phaseTwo?1:0,R=lichRobes[look],stage=wearStage(o.hp),key=look+'|'+stage+'|'+glow
  if(!o.hp&&deathAge>=.09)return drawMageBones(x,y-39,deathAge-.09)
  clayBegin(lichSize)
  const scythe=lichScythe(x,y,p,glow)
@@ -269,20 +288,21 @@ function drawMage(o){
  // Folds trail behind him, more so toward the hem.
  clayPress(clayStamp('lichrobe'+key,lichPart,1,()=>lichRobe(R,stage,glow)),0,0,R[0],j=>{const f=Math.max(0,Math.min(1,(j+30)/30));return f*f*(1.4+Math.sin(time*5-j*.3)*1.8*(reduced.matches?0:1)+10*p.sweep+5*p.push)})
  scythe.arms(R)
- clayPress(clayStamp('lichhead'+key,lichPart,1,()=>lichHead(R,stage,glow)),-1.6+p.wind-2*p.sweep,-31+p.thrust-p.raise,R[0])
+ clayPress(clayStamp('lichhead'+key,lichPart,1,()=>lichHead(R,stage,glow)),-1.6+p.wind-2*p.sweep-3.4*p.slump,-31+p.thrust-p.raise+4.4*p.slump,R[0])
  scythe.front(R)
- drawSpellbook(x+27,y-22+(reduced.matches?0:round(2*Math.sin(time*3))),casting)
- clayShow(x,y);scythe.light()
+ drawSpellbook(at.x+27,y-22+round(4*p.slump)+(reduced.matches?0:round(2*Math.sin(time*3))),casting)
+ // His hem folds under him when he goes down.
+ c.save();c.beginPath();c.rect(-60,-300,300,300+floor+1);c.clip();clayShow(x,y);c.restore();scythe.light()
 }
 function lichScythe(X,Y,p,glow){
  const t=p.strike,z=lichSize,S=lichSteel,B=lichBone,G=clayGold
  // Bare steel for a strike. Only spells colour the blade.
  if(t>-.75)glow='#c9f4ff'
- const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust,hx=3+3*p.wind-9*p.sweep+4*p.raise
+ const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust+.7*p.slump,hx=3+3*p.wind-9*p.sweep+4*p.raise+6*p.slump
  // Keep the cutting edge clear as the mage descends during recovery.
- const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle)),hy=Math.min(-17-3*p.wind+2*p.sweep,(floor-4-Y)/z-reach)
+ const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle)),hy=Math.min(-17-3*p.wind+2*p.sweep-3*p.slump,(floor-4-Y)/z-reach)
  const point=(l,w,a=angle)=>[hx-Math.sin(a)*l-Math.cos(a)*w,hy-Math.cos(a)*l+Math.sin(a)*w],front=point(-6,0),rear=point(6,0),both=t>-.75
- const free=[-12-7*p.push,-20+6*p.thrust-9*p.raise]
+ const free=[-12-7*p.push+2*p.slump,-20+6*p.thrust-9*p.raise+9*p.slump]
  function sleeve(from,to,R,near){
   const dx=to[0]-from[0],dy=to[1]-from[1],mid=[from[0]+dx*.62,from[1]+dy*.62+2.6]
   rod([[mid[0]-dx*.1,mid[1]-dy*.1,2.2],[...to,1.9]],B,{soft:B[0]})
@@ -304,9 +324,9 @@ function lichScythe(X,Y,p,glow){
   arms(R){if(!swinging){shaft(-17,8);const [x,y]=point(-16.5,0);puff([[x-1.8,y],[x,y-1.8],[x+1.8,y],[x,y+1.8]],G,{R:2,soft:G[0]})}},
   front(R){
    if(swinging){shaft(-17,27);blade()}
-   sleeve([6,-22],rear,R,false)
+   sleeve([6,-22+4*p.slump],rear,R,false)
    if(both)sleeve([-6,-22],front,R,true)
-   else{sleeve([-6,-22],free,R,true);clayPress(clayStamp('lichhand',lichPart,1,lichHand),free[0]-.6,free[1]-.2,B[0])}
+   else{sleeve([-6+p.slump,-22+6*p.slump],free,R,true);clayPress(clayStamp('lichhand',lichPart,1,lichHand),free[0]-.6,free[1]-.2,B[0])}
    for(const [gx,gy] of both?[front,rear]:[rear])for(let k=0;k<3;k++){const q=-1.4+k*1.5,ux=-Math.sin(angle),uy=-Math.cos(angle);rod([[gx+ux*q-uy*1.5,gy+uy*q+ux*1.5,1.6],[gx+ux*q+uy*1.5,gy+uy*q-ux*1.5,1.6]],B.slice(1),{soft:B[0]})}
   },
   light(){
@@ -328,6 +348,8 @@ function lichScythe(X,Y,p,glow){
  }
 }
 function drawMagic(o){
+ for(const s of mageSmoke){const f=s.age/s.life;if(f<0||f>1)continue;c.globalAlpha=(1-f)*.8;disk(round(s.x+s.vx*s.age),round(s.y+s.vy*s.age),round(3*Math.sin(Math.PI*(.25+.7*f))),f<.3?s.color:'#4a4458')}
+ c.globalAlpha=1
  // Grave-fire bursts out of him as he loses his temper.
  if(o.phaseTwo&&rageAge<.6){
   const f=rageAge/.6,y0=floor-o.lift-18
@@ -342,52 +364,79 @@ function drawMagic(o){
  drawCrystals(o)
  for(const s of castingSpells(o))drawSpell(o,s)
 }
+// Bones for the spells, each worked out once and pushed up through the floor.
+const waveTones=['#0a2a34','#125060','#1d8c7c','#3ccf8c','#9cffc0','#f0fff0']
+function boneSpike(lean,tall){
+ const B=lichBone
+ rod([[-lean*.1,6,8],[lean*.1,-tall*.35,6.2],[lean*.45,-tall*.72,3.8],[lean,-tall,.7]],B,{bias:.16,gain:1.1,soft:B[0]})
+ for(const f of [.16,.34,.52]){const y=-tall*f,x=lean*f*f,w=3.2*(1-f*.8);crease([[x-w,y-.8],[x,y+.4],[x+w,y-.6]],B[1])}
+ crease([[lean*.02-1.6,-1],[lean*.3-.8,-tall*.5]],B[4]);marks([[lean,-tall+1]],'#ffffff')
+}
+function boneHand(){
+ const B=lichBone
+ rod([[-1.5,8,2.4],[-1.1,-4,2.2]],B,{soft:B[0]});rod([[1.7,8,2.2],[1.3,-4,2]],B.slice(0,4),{soft:B[0]})
+ puff([[-3,-3.4],[-3.2,-7],[0,-8.4],[3.2,-7],[3,-3.4],[0,-2.6]],B,{R:3,soft:B[0]})
+ for(const [x,y,u,v] of [[-2.8,-7,-4.6,-13.4],[-.8,-8,-1.4,-16],[1.2,-8,1.8,-15.4],[2.9,-7,4.8,-12.4]]){rod([[x,y,1.9],[(x+u)/2-.2,(y+v)/2,1.8],[u+(u<0?1:-1),v,1]],B,{soft:B[0]});markAt((x+u)/2,(y+v)/2,B[1])}
+ rod([[-3,-4.6,1.8],[-5.4,-6.4,1.7],[-5,-9,1]],B,{soft:B[0]})
+}
+// The flags split along a jagged line, lit from below.
+function fissure(x,grow,glow,seed){
+ const reach=round(9*grow);let y=floor+1
+ for(let i=0;i<=reach;i++)for(const d of i?[-1,1]:[1]){
+  y=floor+1+round(1.4*Math.sin(i*1.7+seed+d))
+  box(x+d*i,y-1,1,3,'#0a0a14');box(x+d*i,y,1,1,i<reach*.7?glow:'#7a4a3a')
+ }
+}
 function drawSpell(o,s){
- const t=o.clock-s.at,x=startX
- if(t<-.72)return
- const glow=s.color
- if(s.kind==='strike')return
- if(s.kind==='wave'){
-  const cx=x-round(t*134)
-  for(let j=0;j<34;j++){
-   const h=round(13*Math.sin(Math.PI*(j+1)/35)**.7*(1-j/45)+1.5*Math.sin(j*.51-time*16))
-   const px=cx+j-8
-   box(px,floor-h,1,h,'#145565')
-   box(px,floor-h,1,round(h*.66),'#209f87')
-   box(px,floor-h,1,2,glow)
-   if(j<17)box(px,floor-h,1,1,ivory)
-   if(j%5===0)box(px,floor-h-2-round(3*Math.sin(time*14+j)),1,1,glow)
-  }
-  for(let i=0;i<24;i++){
-   const a=i*.18
-   disk(cx+1-round(6*Math.sin(a)),floor-7-round(5*Math.cos(a)),i<8?2:1,glow)
-  }
- }else{
-  const collapse=s.kind==='collapse'
-  const left=collapse?0:x-16,right=collapse?worldWidth:x+16
-  for(let i=left;i<=right;i+=8){
-   const phase=i*.73
-   const age=t+.045-.04*Math.abs(Math.sin(phase))
-   const rise=easeStep(age,0,.05)*(1-easeStep(t,s.duration,s.duration+.14))
-   const h=round((s.height+2*Math.cos(phase))*rise)
-   const crack=round(4*easeStep(t,-.72,-.14))
-   line(i-crack,floor,i,floor+3,glow);line(i,floor+3,i+crack,floor,glow)
-   if(t<0){
-    box(i,floor-1-round((t+.72)*10*Math.abs(Math.cos(i*7+t*12))),1,2,glow)
-   }
-   for(let j=0;j<h;j++){
-    const w=round(4*(1-j/h))
-    const px=i+round(j*.14*Math.cos(phase)+(collapse?Math.sin(j*.45+time*21):0))
-    box(px-w,floor-j-1,2*w+1,1,collapse?'#b33154':'#a88482')
-    box(px-w,floor-j-1,w+1,1,glow)
-    box(px-w,floor-j-1,1,1,ivory)
-   }
-   if(age>0){
-    const f=(age*3.7+i*.13)%1
-    box(i+round(5*f*Math.sin(phase)),floor-h-round(9*Math.sin(f*Math.PI)),2,2,glow)
-   }
+ const t=o.clock-s.at,x=startX,still=reduced.matches?0:time
+ if(t<-.72||s.kind==='strike')return
+ if(s.kind==='wave')return drawNecroticWave(x-t*134,s.color)
+ const collapse=s.kind==='collapse',left=collapse?4:x-21,right=collapse?worldWidth:x+22,gap=collapse?11:7
+ const grow=easeStep(t,-.72,-.14),spots=[];for(let i=left,n=0;i<=right;i+=gap,n++)spots.push([round(i),n])
+ drawGlow(collapse?72:x,floor+1,collapse?66:26,s.color,(collapse?.4:.5)*grow*(1-easeStep(t,s.duration,s.duration+.14)))
+ for(const [i,n] of spots)fissure(i,grow,s.color,n*2.1)
+ // Pebbles jump, more of them the closer it gets.
+ if(t<0&&!reduced.matches)for(const [i,n] of spots)for(let k=0;k<2;k++){const f=(still*2.6+n*.37+k*.5)%1;if(k/2<grow)box(i+(k?4:-3)+3*Math.sin(n+k)*f,floor-1-(5+8*grow)*4*f*(1-f),k?1:2,k?1:2,k?'#8d86a0':'#5d5470')}
+ c.save();c.beginPath();c.rect(-20,-60,worldWidth+60,60+floor+1);c.clip()
+ clayBegin(1);const cx=collapse?72:x
+ for(const [i,n] of spots){
+  // Each breaks through at its own instant, overshoots a touch, and sinks back.
+  const age=t+.045-.04*Math.abs(Math.sin(n*1.9)),rise=easeStep(age,0,.045)*(1+.16*Math.sin(Math.PI*Math.min(1,Math.max(0,age)/.12)))*(1-easeStep(t,s.duration+(collapse?0:.05),s.duration+.15))
+  if(rise<=0)continue
+  if(collapse){
+   const hand=n%2===0,sway=round(1.3*Math.sin(still*17+n*2))
+   clayPress(hand?clayStamp('gravehand',1.05,n%4?1:-1,boneHand):clayStamp('gravespike'+n%4,.9,n%4===1?1:-1,()=>boneSpike(4,17)),i-cx+(hand?sway:0),20*(1-rise)+1)
+  }else{
+   const tall=[16,21,24,19,24,21,16][n],lean=[-8,-5,-2,1,3,5.4,8][n]
+   clayPress(clayStamp('bonespike'+n,.95,1,()=>boneSpike(lean,tall)),i-cx,(tall+3)*(1-rise)+1)
   }
  }
+ // Fire licks up behind the grave-hands, and dust hangs round the spikes.
+ if(collapse&&t>-.05){const d=easeStep(t,-.05,.02)*(1-easeStep(t,s.duration-.04,s.duration+.14));if(d>0)for(const [i,n] of spots)flameTongue(i+5,floor+1,10,(13+4*Math.sin(n*2.3))*d,n+1,1)}
+ clayShow(cx,floor);c.restore()
+ if(t>-.02&&t<.4)for(const [i,n] of spots)for(let k=0;k<2;k++){
+  const f=(t+.02)/.42,dx=(k?1:-1)*(4+n%3*2)*Math.sqrt(f),r=round(3*(1-f));if(r<1)continue
+  c.globalAlpha=.7*(1-f);disk(round(i+dx),floor-1-round(7*f+k*2),r,collapse?'#5a3440':'#77708a')
+ }
+ c.globalAlpha=1
+}
+// A skull carried along on the front of a cold green surge.
+function drawNecroticWave(front,glow){
+ const X=round(front),t=reduced.matches?0:time,G=waveTones,sw=(k,a)=>a*Math.sin(t*15+k)
+ if(X<-50||X>worldWidth+12)return
+ drawGlow(X+6,floor-6,24,glow,.55)
+ clayBegin(1)
+ for(let i=0;i<4;i++){
+  // Torn streamers, blown back over the top.
+  const y=-3-i*3;rod([[4,y,4.4],[15,y-1+sw(i*1.7,1.2),3.6],[27+i%2*6,y+1.5+sw(i*1.7+1.4,2.4),.8]],G.slice(1),{soft:G[1]})
+ }
+ puff([[-7,1],[-8.4,-6],[-5,-12.4+sw(0,.7)],[2,-14.6+sw(1,.8)],[9,-11.4],[16,-7+sw(2,.8)],[27,-2.6],[33,1]],G,{R:8,gain:1.08,soft:G[1]})
+ for(const [a,b] of [[-2,-13],[4,-13.6],[10,-10.4]])spike([[a,b+3],[a+3,b-1.4+sw(a,1)],[a+8,b-2.6+sw(a+1,1.2)]],4.6,G.slice(2))
+ crease([[-6,-3],[2,-1.6],[12,-3],[22,-1]],G[4]);crease([[6,-8],[13,-6],[20,-4]],G[4])
+ clayPress(clayStamp('waveskull',.78,1,()=>lichSkull(0,'#68ffae',1.4,0)),-.6,-7.6+sw(3,.6),G[2])
+ c.save();c.beginPath();c.rect(-80,-60,320,60+floor+1);c.clip();clayShow(X,floor);c.restore()
+ for(let i=0;i<9;i++){const f=(t*1.7+i*.37)%1;c.globalAlpha=1-f;box(X+4+i*4+f*12,floor-6-(i*5)%9-f*9,i%3?1:2,1,i%2?glow:'#e8fff0')}
+ c.globalAlpha=1
 }
 
 // Each bone falls from its own height, rebounds once, then rests on the pile.
