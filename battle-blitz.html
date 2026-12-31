@@ -5576,12 +5576,18 @@ function ogrePlate(state){
  }
 }
 // Drawn pointing up, and turned to follow the forearm. The knuckles always lead.
-function ogreGlove(hot){
- const st=hot?ogreHotSteel:claySteel,go=clayGold
- puff([[-5.4,8.6],[5.4,8.6],[6.6,3.6],[0,2.6],[-6.6,3.6]],st,{R:4,spec:.3,soft:claySteel[0]});crease([[-6,4.6],[0,3.6],[6,4.6]],go[2])
- puff([[-7,3.6],[-7.6,-2],[-5.6,-6.4],[0,-7.6],[5.6,-6.4],[7.6,-2],[7,3.6],[0,5]],st,{R:7,spec:.45,bias:.1,soft:claySteel[0]})
- for(let i=0;i<4;i++){const a=-5.3+i*3.5;rod([[a,-5,3.8],[a*.97,-.4,3.4]],st.slice(1),{bias:.16,soft:claySteel[0]});markAt(a-.4,-5.6,go[3]);markAt(a+.6,-5,go[1])}
- rod([[-6.4,3,3.2],[-3.4,2.4,3.4],[.4,1.6,2.8]],st.slice(1),{bias:.12,soft:claySteel[0]})
+function ogreGlove(hot,back,thumb){
+ const st=hot?ogreHotSteel:claySteel,go=clayGold,soft=claySteel[0],T=P=>P.map(([x,y,...w])=>[x*thumb,y,...w])
+ puff([[-5.4,8.6],[5.4,8.6],[6.6,3.6],[0,2.6],[-6.6,3.6]],st,{R:4,spec:.3,soft});crease([[-6,4.6],[0,3.6],[6,4.6]],go[2])
+ if(back)rod(T([[6,4,3.4],[8,.6,3.8],[7.4,-3,3]]),st.slice(1),{bias:.06,soft})
+ puff([[-7,3.6],[-7.6,-2],[-5.6,-6.4],[0,-7.6],[5.6,-6.4],[7.6,-2],[7,3.6],[0,5]],st,{R:7,spec:.45,bias:.1,soft})
+ if(back){
+  puff([[-5,2.6],[-5.4,-1.4],[-3,-3.4],[3,-3.4],[5.4,-1.4],[5,2.6],[0,3.8]],st,{R:4,spec:.5,bias:.1,soft:st[1]});crease([[-4.6,1.6],[0,2.8],[4.6,1.6]],go[2])
+  for(let i=0;i<4;i++){const x=-5.3+i*3.5,y=-4.5-(i===1||i===2?.8:0);puff([[x-1.9,y+1.6],[x-1.7,y-1.2],[x+1.7,y-1.2],[x+1.9,y+1.6]],st.slice(1),{R:2,bias:.12,soft});markAt(x,y,go[3]);markAt(x+1,y+1,go[1])}
+ }else{
+  for(let i=0;i<4;i++){const x=-5.3+i*3.5;rod([[x,-5,3.8],[x*.97,-.4,3.4]],st.slice(1),{bias:.16,soft});markAt(x-.4,-5.6,go[3]);markAt(x+.6,-5,go[1])}
+  rod(T([[7,3.4,3.6],[5.2,1.4,3.8],[.4,1.4,3]]),st.slice(1),{bias:.12,soft})
+ }
 }
 const ogreHotSteel=['#4a1c1c','#8a3020','#cc5a2c','#ff9a48','#ffd48a','#fff6d8']
 // He looks along x, a little toward us.
@@ -5642,15 +5648,16 @@ function drawOgre(o,impact,dir,moveHit){
   const state=damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0
   rod([[x,-y,11],[(x+elbow[0])/2,-(y+elbow[1])/2,12],[elbow[0],-elbow[1],9.4]],skin,{soft:g[0]})
   // The shoulder plate rolls with the arm: back as it is drawn, up as it is raised.
-  const a=Math.atan2(elbow[1]-y,elbow[0]-x)+Math.PI/2,turn=-round(Math.max(-.6,Math.min(1.1,Math.atan2(Math.sin(a),Math.cos(a))*.45))*8)/8
+  const a=Math.atan2(elbow[1]-y,elbow[0]-x)+Math.PI/2,turn=-round(Math.max(-.5,Math.min(.6,Math.atan2(Math.sin(a),Math.cos(a))*.45))*8)/8
   stamp('plate'+state,()=>ogrePlate(state),x+turn*-.6,-y-1.6,{turn})
  }
- function forearm({elbow,fist}){
+ function forearm({elbow,fist,side}){
   const ex=elbow[0],ey=-elbow[1],x=fist[0],y=-fist[1],ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,q=f=>[ex+ax*f,ey+ay*f],hot=glow?ogreHotSteel:st
   rod([[ex-ux,ey-uy,9.8],[...q(.3),12],[...q(.68),8.8]],hot,{spec:.5,soft:st[0]})
   if(l>6){for(const [f,w] of [[.03,4.4],[.36,5.2]]){const [a,b]=q(f);crease([[a+uy*w,b-ux*w],[a+ux,b+uy],[a-uy*w,b+ux*w]],go[2])}const [a,b]=q(.2);rivet(a,b)}
   // Turned in steps of a sixteenth, so there are only so many to work out.
-  stamp('glove'+!!glow,()=>ogreGlove(glow),x,y,{turn:round((Math.atan2(uy,ux)+Math.PI/2)/(Math.PI/8))*(Math.PI/8)})
+  // Side on, his palms face each other: we see the back of the near hand and the palm of the far one.
+  stamp('glove'+[!!glow,side>0],()=>ogreGlove(glow,side>0,-1),x,y,{turn:round((Math.atan2(uy,ux)+Math.PI/2)/(Math.PI/8))*(Math.PI/8)})
  }
  leg(1,dim);shoulder_(far,dim);forearm(far)
  leg(-1,g)
