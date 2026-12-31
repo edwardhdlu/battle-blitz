@@ -1,6 +1,6 @@
 // The Ogre Brute, on the skeleton that ogrePose works out. Offsets inside the parts below
 // were drawn at a larger size, so each part carries its own scale.
-const ogreSize=1.2,ogreBack=6,ogrePart=.84
+const ogreSize=1.2,ogreBack=2,ogrePart=.84
 const ogreSkins=[['#12302e','#1f5248','#2f7a50','#4f9f4c','#7fc050','#b4dc62'],['#3a0f22','#6a1a2c','#a02a32','#d2413a','#f4704e','#ffac7c']]
 const plume=['#4a0f24','#8e1c30','#d2303a','#ff6a50','#ffb47c']
 const rivet=(x,y,pale)=>{markAt(x,y,pale?claySteel[5]:clayGold[3]);markAt(x+1,y+1,pale?claySteel[0]:clayGold[0])}
@@ -30,9 +30,7 @@ function ogrePlate(state){
   crease([[1,-8],[4,-4],[0,-1],[4,3],[2,8]],'#0b0d1b');crease([[4,-4],[8,-3]],'#0b0d1b');crease([[2,-8],[5,-4],[1,-1],[5,3]],st[4])
  }
 }
-// Drawn pointing up, and turned to follow the forearm, so the knuckles always lead.
-// thumb is the side it is on. From the palm side we see four curled fingers with the
-// thumb folded over them, and from the back a plate with the knuckles along its edge.
+// Drawn pointing up, and turned to follow the forearm. The knuckles always lead.
 function ogreGlove(hot,back,thumb){
  const st=hot?ogreHotSteel:claySteel,go=clayGold,soft=claySteel[0],T=P=>P.map(([x,y,...w])=>[x*thumb,y,...w])
  puff([[-5.4,8.6],[5.4,8.6],[6.6,3.6],[0,2.6],[-6.6,3.6]],st,{R:4,spec:.3,soft});crease([[-6,4.6],[0,3.6],[6,4.6]],go[2])
@@ -47,18 +45,22 @@ function ogreGlove(hot,back,thumb){
  }
 }
 const ogreHotSteel=['#4a1c1c','#8a3020','#cc5a2c','#ff9a48','#ffd48a','#fff6d8']
+// He looks along x, a little toward us.
 function ogreHead(dead){
- const g=ogreSkins[ogreHot],dark='#0d1a20'
- puff([[11,-3],[17,-7],[23,-9],[19,-2],[13,3]],g.slice(0,5),{R:4,soft:g[0]});puff([[-10,-3],[-16,-6],[-21,-7],[-17,-1],[-11,3]],g,{R:4,soft:g[0]})
- crease([[14,-1],[19,-5.6]],'#8a4a4a');crease([[-13,-1],[-18,-5]],'#c07060')
- puff([[-12,-3],[-9,-11],[-1,-15],[7,-13],[12,-5],[12,4],[6,9],[-5,10],[-12,5]],g,{R:11,tex:[8,.12],soft:g[0]})
- puff([[-14,3],[-9,3.4],[-3,2.6],[4,3],[11,1],[12,7],[6,13],[-6,14],[-13,10]],g,{R:7,soft:g[1]})
- crease([[-13,4.4],[-6,3.6],[3,4.4],[9,3]],dark);crease([[-10,5.6],[-5,5],[2,5.6]],g[1]);crease([[-8,10],[-3,11],[2,10]],g[1])
- puff([[-8,-1],[-5,-5],[-2,-5],[1,-1],[-1,2],[-6,2]],g.slice(1),{R:4,soft:g[1]});motif(['XX.XX'],-6,1,{X:dark})
- rod([[-13,-7.6,3],[-7,-7,4.4],[-4,-4,1.8]],g.slice(1),{soft:g[1]});rod([[11,-8.4,3],[4,-7.4,4.4],[-1,-4,1.8]],g.slice(1),{soft:g[1]})
- for(const x of [-10,2])dead?motif(['X...X','.X.X.','..X..','.X.X.','X...X'],x,-5.6,{X:dark}):motif(['XXXXX','XYWYX','.XOX.'],x,-4.2,{X:dark,Y:'#ffb52c',W:'#fff6b8',O:'#d8661c'})
- for(const [x,q] of [[-10.4,-1],[6.4,1]])spike([[x,7],[x+q*1.6,4],[x+q*1.2,.4]],4.8,clayIvory)
- marks([[7,-9],[6,-8],[-5,-11],[9,0]],g[1]);marks([[-3,-12],[-2,-12],[-4,-12]],g[5]);crease([[3,-11],[7,-6]],'#a86a58')
+ const g=ogreSkins[ogreHot],dark='#0d1a20',f=g.slice(0,5)
+ puff([[-10,-3],[-8,-11],[-1,-15.6],[7,-14],[12,-8],[12.6,0],[8,7],[-2,9],[-9,5]],g,{R:11,tex:[8,.12],soft:g[0]})
+ // An underbite you could rest a mug on.
+ spike([[15,6],[16.6,2.6],[16,-1.6]],4.2,clayIvory.slice(0,3))
+ puff([[-7,3],[1,4.6],[9,4],[16,3.4],[18.6,7],[15,12],[6,14.4],[-3,13],[-8,8]],g,{R:7,soft:g[1]})
+ crease([[-1,5.4],[7,5],[13,4.6],[18,5]],dark);crease([[2,6.6],[8,6.2],[13,6]],g[1]);crease([[1,10.6],[7,11.6],[12,10.4]],g[1])
+ puff([[9,-6],[13.4,-4.4],[17,0],[15.6,3],[11,3],[8.6,-.6]],g.slice(1),{R:4,soft:g[1]});marks([[14,2],[15,2],[14,1]],dark)
+ crease([[7,2.4],[4,4],[1,3.6]],g[1])
+ if(dead)for(const x of [3,11])motif(['X.X','.X.','X.X'],x,-5.6,{X:dark})
+ else{motif(['XXXXXX','XYWWYX','.XOOX.'],2,-4.8,{X:dark,Y:'#ffb52c',W:'#fff6b8',O:'#d8661c'});motif(['XXX','YWX','OX.'],10.4,-4.8,{X:dark,Y:'#ffb52c',W:'#fff6b8',O:'#d8661c'})}
+ rod([[-1,-7.4,2.6],[5,-8.2,4.6],[9.6,-6,3.4]],g.slice(1),{soft:g[1]});rod([[10,-7.4,2.6],[13.4,-7,3]],g.slice(1),{soft:g[1]})
+ spike([[6.4,8],[8.4,4],[8,-1]],5.2,clayIvory)
+ puff([[-3,-3],[-9,-8],[-17,-12.6],[-14,-4.6],[-9,.6],[-4,2.6]],g,{R:4,soft:g[0]});crease([[-6,-2.4],[-10,-5.4],[-14,-9.4]],'#c07060');crease([[-6,-1],[-9,-3]],'#8a4a4a');markAt(-13,-4.6,clayGold[3]);markAt(-13,-3.6,clayGold[2])
+ marks([[2,-12],[3,-12],[1,-11.6]],g[5]);marks([[-2,-9],[-6,2],[10,-10]],g[1]);crease([[4,-12],[7,-8.6]],'#a86a58')
 }
 function ogreKnot(){
  const y=15
@@ -67,12 +69,12 @@ function ogreKnot(){
 }
 function ogreBuckle(){
  const cl=['#2a1624','#48243a','#6c3650','#8e4c60'],go=clayGold,st=claySteel
- slab([[-6,2],[6,2],[5.6,12],[3,15],[1,13],[-1,16],[-3.6,14],[-5.6,12]],cl,{R:5,soft:clayHide[0]});for(const x of [-2,2.6])crease([[x,5],[x,13]],cl[0])
- for(const x of [-12,11]){slab([[x-6,1],[x+5,1],[x+5.4,8],[x,10.6],[x-6,8]],st,{R:5,spec:.3,soft:st[0]});crease([[x-5,7],[x,9.4],[x+4.6,7]],go[2]);rivet(x-1,5)}
- puff([[-18,-4],[-8,-2],[8,-2],[18,-4],[18,2],[8,4.4],[-8,4.4],[-18,2]],clayHide,{R:4,soft:clayHide[0]})
- for(const x of [-15,-10,9,14])rivet(x,0)
- crease([[-17,-2.6],[-7,-.8],[7,-.8],[17,-2.6]],clayHide[4],3)
- puff([[-6,-5],[5,-5],[6.4,1],[5,6.4],[-6,6.4],[-7,1]],go,{R:4,spec:.4,soft:go[0]});motif(['.DDDD.','D....D','D.DDDD','D.D..D','DDDDDD'],-3,-2,{D:go[0]})
+ slab([[2,2],[14,1],[14.6,11],[12,15],[9.6,12.6],[7,16],[4.4,13.4],[2.4,12]],cl,{R:5,soft:clayHide[0]});for(const x of [6,10.6])crease([[x,5],[x,13]],cl[0])
+ slab([[-13,1],[1,2],[1.6,9],[-5,12],[-13,8]],st,{R:6,spec:.3,soft:st[0]});crease([[-12,7],[-5,10.8],[.8,8]],go[2]);rivet(-9,5);rivet(-3,6)
+ puff([[-17,-4],[-6,-1.6],[7,-1.8],[18,-5],[18.6,1],[8,4.6],[-6,4.8],[-17,2]],clayHide,{R:4,soft:clayHide[0]})
+ for(const x of [-14,-8,-2,16])rivet(x,x>10?-1.6:.6)
+ crease([[-16,-2.6],[-6,-.4],[6,-.6]],clayHide[4],3)
+ puff([[4,-5.4],[13,-6.4],[15,-.4],[13.4,5.4],[4.6,6.4],[2.6,.6]],go,{R:4,spec:.4,soft:go[0]});motif(['.DDDD.','D....D','D.DDDD','D.D..D','DDDDDD'],6,-2.6,{D:go[0]})
 }
 let ogreHot=0
 function drawOgre(o,impact,dir,moveHit){
@@ -91,54 +93,50 @@ function drawOgre(o,impact,dir,moveHit){
   c.globalAlpha=1
  }
  clayBegin(s,flip)
- for(const {side,x,up,knee} of feet){
-  rod([[side*7+round(dx*.24),1-hip,13],[(side*7+knee)/2+side,-(hip+up+9)/2,12.4],[knee,-up-10,10.4]],side<0?g:g.slice(0,5),{soft:g[0]})
-  stamp('boot',ogreBoot,x,-up,{f:-side})
+ // side 1 is the near arm and the far leg: he stands with his far foot forward.
+ const [near,far]=[1,-1].map(q=>arms.find(a=>a.side===q)),dim=g.slice(0,5)
+ function leg(side,skin){
+  const {x,up,knee}=feet.find(q=>q.side===side),top=(side>0?6:-5)+round(dx*.24)
+  rod([[top,1-hip,14],[(top+knee)/2+1,-(hip+up+9)/2,13],[knee,-up-10,10.4]],skin,{soft:g[0]});stamp('boot',ogreBoot,x,-up,{f:-1})
  }
- // The barrel of his body turns with the shoulders.
- const left=[],right=[],lip=[],top=shoulder+3
- for(let i=0;i<=6;i++){
-  const f=i/6,y=hip-2+(top-hip+2)*f,x=dx*f,w=12.4+Math.sin(.15+f*2.1)*(7-3*Math.abs(twist))-(i===6?5:i===5?1:0),flank=10*f*f*Math.max(0,-twist)
-  left.push([o.hp?x-w+flank:Math.min(x-w,-14),-y]);right.push([x+w,-y])
+ function shoulder_({root:[x,y],elbow,side},skin){
+  const state=damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0
+  rod([[x,-y,11],[(x+elbow[0])/2,-(y+elbow[1])/2,12],[elbow[0],-elbow[1],9.4]],skin,{soft:g[0]})
+  // The shoulder plate rolls with the arm: back as it is drawn, up as it is raised.
+  const a=Math.atan2(elbow[1]-y,elbow[0]-x)+Math.PI/2,turn=-round(Math.max(-.5,Math.min(.6,Math.atan2(Math.sin(a),Math.cos(a))*.45))*8)/8
+  stamp('plate'+state,()=>ogrePlate(state),x+turn*-.6,-y-1.6,{turn})
  }
- const body=[...left,...right.reverse()],mid=dx*.6+2+twist*3
- clayShade(clayFill(clayRound(body,3)),g,{R:15,gain:1.06,tex:[3,.14],soft:g[0]})
- crease([[mid-9,-hip-2.6],[mid-2,-hip-1],[mid+7,-hip-2]],g[1]);marks([[mid,-hip-4],[mid+1,-hip-4]],g[0]);markAt(mid,-hip-3,g[5])
+ function forearm({elbow,fist,side}){
+  const ex=elbow[0],ey=-elbow[1],x=fist[0],y=-fist[1],ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,q=f=>[ex+ax*f,ey+ay*f],hot=glow?ogreHotSteel:st
+  rod([[ex-ux,ey-uy,9.8],[...q(.3),12],[...q(.68),8.8]],hot,{spec:.5,soft:st[0]})
+  if(l>6){for(const [f,w] of [[.03,4.4],[.36,5.2]]){const [a,b]=q(f);crease([[a+uy*w,b-ux*w],[a+ux,b+uy],[a-uy*w,b+ux*w]],go[2])}const [a,b]=q(.2);rivet(a,b)}
+  // Turned in steps of a sixteenth, so there are only so many to work out.
+  // Side on, his palms face each other: we see the back of the near hand and the palm of the far one.
+  stamp('glove'+[!!glow,side>0],()=>ogreGlove(glow,side>0,-1),x,y,{turn:round((Math.atan2(uy,ux)+Math.PI/2)/(Math.PI/8))*(Math.PI/8)})
+ }
+ leg(1,dim);shoulder_(far,dim);forearm(far)
+ leg(-1,g)
+ // Side on: a hump of back, and a belly that arrives before he does.
+ const rise=shoulder-hip,lean=f=>dx*f,at=(x,f)=>[x+lean(f),-(hip+rise*f)],chest=-twist*1.5
+ const body=[at(-9,-.12),at(-14,.2),at(-16.5,.6),at(-15,.98),at(-8,1.2),at(3,1.18),at(12+chest,.98),at(15.5+chest,.68),at(18,.34),at(16,.04),at(9,-.14)]
+ const outline=clayRound(body,4),B=clayFill(outline)
+ clayShade(B,g,{R:15,gain:1.06,tex:[3,.14],soft:g[0]})
+ crease([at(-2,.1),at(8,.05),at(15,.16)],g[1]);marks([at(13,.3),at(14,.3)],g[0]);markAt(...at(13,.24),g[5]);crease([at(-13,.3),at(-10,.2)],g[1])
  if(damage<3){
-  // The breastplate, with its gold lip.
-  const at=u=>-(hip+9+Math.abs(u-mid)*.24),edge=[-1,-.6,-.2,0,.2,.6,1].map(f=>{const u=mid+f*15;return [u,at(u)]})
-  const high=-shoulder-3,M=clayFill([...edge,[dx+17,-shoulder+1],[dx+11,high],[dx-11,high],[dx-17+10*Math.max(0,-twist),-shoulder+1]]),B=clayFill(clayRound(body,3))
+  // The breastplate wraps round his ribs, with a gold lip and a keel down the middle.
+  const lip=[at(-18,.62),at(-8,.5),at(2,.46),at(9,.44),at(14,.52),at(20,.62)],keel=[at(4,1.16),at(9+chest,.86),at(10+chest*.5,.5)]
+  const M=clayFill([...lip,at(20,1.05),at(8,1.3),at(-12,1.3),at(-19,1.05)])
   if(M&&B)for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){const a=i+M.x-B.x,b=j+M.y-B.y;if(a<0||b<0||a>=B.w||b>=B.h||!B.m[b*B.w+a])M.m[j*M.w+i]=0}
   clayShade(M,st,{R:8,spec:.45,soft:st[0]})
-  crease(edge,go[2]);crease(edge.slice(1,4).map(([x,y])=>[x,y-.8]),go[3]);crease([[mid,high+1],[mid,at(mid)-2]],st[1]);crease([[mid-1,high+1],[mid-1,at(mid)-2]],st[4])
-  for(const u of [-7,7])rivet(mid+u,at(mid+u)-3)
-  if(damage){crease([[mid-7,high+4],[mid-4,high+7],[mid-6,high+10],[mid-3,at(mid)]],'#0b0d1b');crease([[mid-4,high+7],[mid-1,high+8]],'#0b0d1b')}
- }else{crease([[mid-9,-hip-13],[mid,-hip-10],[mid+9,-hip-13]],g[1]);crease([[mid,-hip-19],[mid,-hip-11]],g[1])}
- if(damage>=2)for(const u of [0,4]){crease([[mid+4+u,-hip-7],[mid+1+u,-hip-3.4]],'#7a2430');crease([[mid+5+u,-hip-7],[mid+2+u,-hip-3.4]],g[5])}
+  crease(lip,go[2]);crease(lip.slice(1,5).map(([x,y])=>[x,y-.8]),go[3]);crease(keel,st[1]);crease(keel.map(([x,y])=>[x-1,y]),st[4])
+  for(const x of [-12,-3,5])rivet(...at(x,.62))
+  if(damage){crease([at(12,1.02),at(8,.86),at(12,.7),at(8,.48)],'#0b0d1b');crease([at(8,.86),at(4,.8)],'#0b0d1b')}
+ }else{crease([at(0,.62),at(8,.56),at(15,.66)],g[1]);crease([at(10,1),at(10.6,.6)],g[1])}
+ if(damage>=2)for(const u of [0,4]){crease([at(5+u,.36),at(1+u,.18)],'#7a2430');crease([at(6+u,.36),at(2+u,.18)],g[5])}
  stamp('belt',ogreBuckle,round(dx*.2),-hip+.6,{soft:clayHide[0]})
- // Whichever arm is working comes in front of the other.
- arms.sort((a,b)=>Number(a.lead)-Number(b.lead))
- for(const {root,elbow,side} of arms){
-  const [x,y]=root,state=damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0,ax=(elbow[0]-x)*side,ay=elbow[1]-y
-  rod([[x,-y,10.4],[(x+elbow[0])/2,-(y+elbow[1])/2,11.4],[elbow[0],-elbow[1],9]],g,{soft:g[0]})
-  // The shoulder plate rides up as the arm does.
-  const lift=Math.max(0,Math.atan2(ay,Math.max(1,ax))+.5),turn=-round(Math.min(.9,lift*.62)*8)/8
-  stamp('plate'+state,()=>ogrePlate(state),x+side*(1.4-1.4*-turn),-y-1+turn*2,{f:side,turn})
- }
- stamp('head'+!o.hp,()=>ogreHead(!o.hp),head[0]-1,-head[1]+7.4,{soft:g[0]})
- stamp('knot',ogreKnot,head[0]-.4-twist*2,-head[1]-3.4,{f:-1,soft:plume[0]})
- for(const {elbow,fist,side} of arms){
-  const ex=elbow[0],ey=-elbow[1],x=fist[0],y=-fist[1],ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,q=f=>[ex+ax*f,ey+ay*f],hot=glow?ogreHotSteel:st
-  rod([[ex-ux,ey-uy,9.4],[...q(.3),11.6],[...q(.68),8.6]],hot,{spec:.5,soft:st[0]})
-  if(l>6){for(const [f,w] of [[.03,4.2],[.36,5]]){const [a,b]=q(f);crease([[a+uy*w,b-ux*w],[a+ux,b+uy],[a-uy*w,b+ux*w]],go[2])}const [a,b]=q(.2);rivet(a,b)}
-  // Turned in steps of a sixteenth, so there are only so many to work out.
-  const turn=round((Math.atan2(uy,ux)+Math.PI/2)/(Math.PI/8))*(Math.PI/8)
-  // His hands turn over as a real pair would. Raised, both show us the palm side with the
-  // thumbs in. The far one rolls over as it is thrown across him, and once they point at
-  // the floor we see the backs of both.
-  const back=side>0?turn>2||turn<-1.3:turn>1.3||turn<-1.9,thumb=(side>0)===back?1:-1
-  stamp('glove'+[!!glow,back,thumb],()=>ogreGlove(glow,back,thumb),x,y,{turn})
- }
+ stamp('head'+!o.hp,()=>ogreHead(!o.hp),head[0],-head[1]+8,{soft:g[0]})
+ stamp('knot',ogreKnot,head[0]-2-twist*2,-head[1]-3.4,{f:-1,soft:plume[0]})
+ shoulder_(near,g);forearm(near)
  clayShow(0,0)
  if(o.hp&&stunned(o))for(let i=0;i<3;i++){
   const a=o.clock*7+i*Math.PI*2/3,x=round(head[0]*s*flip+15*Math.cos(a)),y=round((-head[1]-7)*s+4*Math.sin(a))
