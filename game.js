@@ -226,7 +226,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
- if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,duels:0,gloats:0,prised:0,bag:[],last:'clamp',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
+ if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,face:1,side:1,duels:0,gloats:0,prised:0,bag:[],last:'grab',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
  if(level===11)Object.assign(enemy,{x:mimicX,act:null,raged:false,bag:[],last:'gold',sets:0,shots:[],flown:[],jolt:9,snap:9,knock:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===10)Object.assign(enemy,{x:wyvernX,turn:0,act:null,raged:false,shots:[],born:time,jolt:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===9)Object.assign(enemy,{x:hermitX,turn:0,act:null,raged:false,cracks:0,rings:[],bellHit:9,jolt:9,hitAt:[0,0]})
@@ -721,7 +721,7 @@ function draw(){
  }
  c.restore()
  captureHero(!!spriteFlash);spriteFlash=null
- if(level===12){drawCrabHull(enemy);drawCrab(enemy)}
+ if(level===12){drawCrab(enemy);if(enemy.loot?.back===undefined)drawCrabLoot(enemy)}
  else if(level===11)drawMimic(enemy)
  else if(level===10)drawWyvern(enemy)
  else if(level===9)drawHermit(enemy)
@@ -796,7 +796,7 @@ function draw(){
  else groundShadow(u.x-1,11+5*easeStep(deathAge,.8,heroSlump))
  landingDust(u);sprintDust(u)
  placeHero()
- if(level===12)drawCrabGrip(enemy)
+ if(level===12&&enemy.loot?.back!==undefined)drawCrabLoot(enemy)
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
  else if(u.clash>0)parryFlash(u.x+u.dir*14,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
