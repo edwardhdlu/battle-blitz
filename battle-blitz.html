@@ -6884,7 +6884,7 @@ function wyVolley(r){
 // As high as the screen allows without his head going behind the health bar.
 const wyAloft=()=>[24,-Math.min(20,Math.max(5,viewHeight*.78-129))]
 const wyNeeded=[7,10]
-const passLead=1.5,wyPasses=[[0],[0,1.42,2.66]],talonsAt=-54,wyStrafe=-32
+const passLead=1.5,wyPasses=[[0],[0,1.42,2.66]],talonsAt=-54,wyStrafe=-14,strafeSpeed=250
 function startWyvern(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
  o.clock=0;o.act={kind:'arrive',t:0}
@@ -6993,7 +6993,7 @@ function advanceWyvern(o,dt){
   for(const [i,at] of a.passes.entries()){
    if(i===a.fire){
     if(crossed(at-.8)){noise(300,1600,.6,.4);beep(110,420,.6,.14,'sawtooth')}
-    if(crossed(at-.45)){noise(1900,500,.8,.6);noise(500,90,.8,.5);shakeAge=0;shakeStrength=2.4}
+    if(crossed(at-.55)){noise(1900,500,.8,.6);noise(500,90,.8,.5);shakeAge=0;shakeStrength=2.4}
     if(crossed(at)&&u.y>floor-12){incoming(20,true);if(!u.hp)return}
     continue
    }
@@ -7095,7 +7095,7 @@ function endWyvern(o){const p=wyvernPose({...o,hp:1});o.end={dx:p.dx,dy:p.dy,f:p
 function wyvernDanger(o){
  const a=o.act;if(!a)return false
  if(a.kind==='sweep')return a.sweeps.some(s=>a.t>s-.64&&a.t<s)
- if(a.kind==='talons'&&a.fire>=0){const t=a.t-a.passes[a.fire];return t>-.8&&t<.04}
+ if(a.kind==='talons'&&a.fire>=0){const t=a.t-a.passes[a.fire];return t>-.85&&t<.04}
  if(a.kind==='volley')return a.shots.some(s=>s.kind==='f'&&a.t>s.fire-.42&&a.t<s.fire+.04)
  return false
 }
@@ -7164,8 +7164,8 @@ function wyvernPose(o){
   }else{
    const at=a.passes.find(x=>s<x+.7)??a.passes[a.passes.length-1],t=s-at,far=Math.abs(t)>.85
    if(s<wyRise+.55){const f=Math.min(1,(s-.3)/.95);p={f:fly,dx:150*f*f,dy:-70*f}}
-   // Laying fire he keeps his height, and the flames pour from his mouth.
-   else if(at===a.passes[a.fire]&&!far)p={f:wyPick('swoop',2,8),dx:wyStrafe-t*345,dy:-30-24*easeStep(t,-.2,.04)-34*Math.min(1,Math.abs(t)/.5)**1.7}
+   // Laying fire he comes in low and slower, then climbs away over the knight.
+   else if(at===a.passes[a.fire]&&!far)p={f:wyPick('swoop',2,8),dx:wyStrafe-t*strafeSpeed,dy:-14-46*easeStep(t,-.3,.08)-20*easeStep(-t,.4,.8)}
    // His claws catch on the shield, and he kicks off it and up over the knight.
    else p=far?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-(t<0?t:t-.06*(1-Math.exp(-t/.07)))*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7-(t>0?30*(1-Math.exp(-t/.045)):0)}
   }
@@ -7325,18 +7325,19 @@ function drawWyvernFront(o){
 // One pass with his throat open. He shuts it well short of the knight, and the fire runs on
 // along the ground by itself, low enough to jump, guttering out behind.
 function drawStrafe(s,[mx,my]){
- if(s<-.85||s>.6)return
+ if(s<-.95||s>.6)return
  // It lights the edge of the sky before he is in it.
- const dawn=easeStep(s,-.85,-.5)*(1-easeStep(s,-.42,-.2));if(dawn>0)drawGlow(146,floor-52,34,'#ff8a2c',.9*dawn)
- const front=player.x-s*345,t=reduced.matches?0:time
- for(let k=0;k<17;k++){const x=Math.ceil(front/9)*9+k*9,fade=1-(x-front)/150;if(x>158||x<-8||fade<=0)continue;flameTongue(x,floor+1,10,5+11*fade,x/9,Math.min(1,fade*1.4))}
- const shut=1-easeStep(s,-.27,-.17);if(s<-.5||mx>156||shut<=0)return
+ const dawn=easeStep(s,-.95,-.62)*(1-easeStep(s,-.55,-.35));if(dawn>0)drawGlow(146,floor-52,34,'#ff8a2c',.9*dawn)
+ const front=player.x-s*strafeSpeed,t=reduced.matches?0:time
+ for(let k=0;k<17;k++){const x=Math.ceil(front/9)*9+k*9,fade=1-(x-front)/115;if(x>158||x<-8||fade<=0)continue;flameTongue(x,floor+1,10,5+11*fade,x/9,Math.min(1,fade*1.4))}
+ // When he stops, the tail of the jet drops away from his mouth and into the wave.
+ const cut=easeStep(s,-.24,-.1)**2;if(mx>156||cut>=1)return
  const ty=floor-3,L=Math.hypot(front-mx,ty-my),ux=(front-mx)/L,uy=(ty-my)/L
- for(const [k,color] of [[1,'#a02418'],[.78,'#ea4a1a'],[.54,'#ff9a2c'],[.3,'#fff0b0']])for(let d=0;d<L;d+=2){
-  const f=d/L,w=(2.4+7.5*f**.8)*k*shut*(1+.2*Math.sin(d*.33-t*42)+.1*Math.sin(d*.8-t*61)),off=Math.sin(d*.18-t*30)*1.6*f
+ for(const [k,color] of [[1,'#a02418'],[.78,'#ea4a1a'],[.54,'#ff9a2c'],[.3,'#fff0b0']])for(let d=2*Math.ceil(cut*L/2);d<L;d+=2){
+  const f=d/L,w=(2.4+7.5*f**.8)*k*(cut?Math.min(1,(f-cut)*5+.35):1)*(1+.2*Math.sin(d*.33-t*42)+.1*Math.sin(d*.8-t*61)),off=Math.sin(d*.18-t*30)*1.6*f
   disk(round(mx+ux*d-uy*off),Math.min(floor-1,round(my+uy*d+ux*off)),Math.max(1,round(w)),color)
  }
- drawGlow(round(front),floor-8,18,'#ffb04c',.8*shut)
+ drawGlow(round(front),floor-8,18,'#ffb04c',.8*(1-cut))
 }
 function drawBreath(o,a,[mx,my]){
  const u=player,t=reduced.matches?0:time
