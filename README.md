@@ -60,30 +60,9 @@ Beat the Skeletal Mage or open http://localhost:8010/?level=4. The golem sleeps 
 
 At 300 HP he splits for good, catches fire and comes up roaring, 25% faster. He cannot be hurt for the 1.4 seconds this takes. He adds a second punch, throws two boulders, and follows the stomp with a hammer and a punch.
 
-## Level 5 · Spectral Duelist
+## Level 5 · Storm Djinn
 
-Beat the Stone Golem or open http://localhost:8010/?level=5. He has 550 HP and fights with two swords in set rhythms. Every swing lands on him, so parry a beat, slash, and parry the next. The flash comes 0.21 seconds before each blow, and its note climbs through the rhythm.
-
-- At full health he uses even beats, pairs, and a low sweep outlined in red with one more blow 0.8 seconds after it.
-- At half health he is enraged and calls up two spectral blades. They strike the light beats of a waltz, echo his pairs, and fill in a cascade that speeds up before a held finish.
-
-Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He cannot be hurt for the 1.1 seconds he spends summoning. Every rhythm ends on a blow to parry, even the ones with a sweep. Parry every blow, and jump the sweep if there is one, to stagger him: he drops to one knee for 1.7 to 2.5 seconds, longer for longer rhythms.
-
-His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes. On death his helm splits in two and the rest of him burns away.
-
-## Level 6 · Twin Wolves
-
-Beat the Spectral Duelist or open http://localhost:8010/?level=6. A pale wolf and a dark wolf hold either side of the knight, who always faces right. Each has 300 HP and its own half of the health bar. The bar dims for whichever is behind him.
-
-- The wolf in front bites. Its eye flashes 0.2 seconds before the blow. The pale wolf always snaps twice in an even rhythm for 10 damage a time, and the dark one makes a single great leap for 20.
-- The wolf behind goes for his heels, outlined in red. Jump to avoid 20 damage. It cannot be blocked or cut.
-- Each wolf bites, then the one behind goes for his heels before it bites again. Then they charge past each other and trade places. One jump clears both.
-
-The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase to stagger the wolf in front for 1.25 to 1.85 seconds. At 300 HP between them each phrase gains one more bite. When one falls the other howls and is enraged. It charges past once and snaps twice, then repeats four phrases in order: a great leap, two charges and a leap, two snaps, two charges and two snaps.
-
-## Level 7 · Storm Djinn
-
-Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and hovers out of reach. While he is up in the air, parry. When he comes down, jump.
+Beat the Stone Golem or open http://localhost:8010/?level=5. He has 650 HP and hovers out of reach. While he is up in the air, parry. When he comes down, jump.
 
 - Rally: he throws a ball of lightning. A perfect parry sends it back and he returns it. His throws always go medium, fast, slower, and then the last one floats back slowly. Return that and he is beaten: the ball hits him for 10 damage plus 10 for each perfect parry, and he falls within reach for about a second, long enough for one full combo. A plain block pops the ball back but does not count toward the rally.
 - High rally: every second rally has high balls in it, always the second and the last. While the ball before it is still on its way back, a red spark gathers under him and his outline turns red. It strikes down, runs along the ground and arrives together with the high ball, so jump the spark and parry the ball in mid-air. Stay down and the spark deals 20 damage while the ball sails overhead and ends the rally.
@@ -92,9 +71,19 @@ Beat the Twin Wolves or open http://localhost:8010/?level=7. He has 650 HP and h
 
 He always repeats rally, slam, high rally, sparks. Lightning jumps between his horns before every throw, and the ball flashes just before it arrives. At half health the storm strikes him, ENRAGED flashes up and he turns storm-dark with electric blue light. Lightning then splits the sky every second or two. With reduced motion the flashes are off. From then on he always throws two balls at once, on a galloping beat of six parries: one-two, one-two, one-two. He repeats two balls, two slams, two balls, sparks. The second time, the middle pair comes in high, and one jump covers both.
 
-## Level 8 · Gorgon Seer
+## Level 6 · Twin Wolves
 
-Beat the Storm Djinn or open http://localhost:8010/?level=8. She has 700 HP and stays out of reach until she leaves something lying in front of the knight.
+Beat the Storm Djinn or open http://localhost:8010/?level=6. A pale wolf and a dark wolf hold either side of the knight, who always faces right. Each has 300 HP and its own half of the health bar. The bar dims for whichever is behind him.
+
+- The wolf in front bites. Its eye flashes 0.2 seconds before the blow. The pale wolf always snaps twice in an even rhythm for 10 damage a time, and the dark one makes a single great leap for 20.
+- The wolf behind goes for his heels, outlined in red. Jump to avoid 20 damage. It cannot be blocked or cut.
+- Each wolf bites, then the one behind goes for his heels before it bites again. Then they charge past each other and trade places. One jump clears both.
+
+The sword only reaches a wolf that has come in to bite. Parry every bite in a phrase to stagger the wolf in front for 1.25 to 1.85 seconds. At 300 HP between them each phrase gains one more bite. When one falls the other howls and is enraged. It charges past once and snaps twice, then repeats four phrases in order: a great leap, two charges and a leap, two snaps, two charges and two snaps.
+
+## Level 7 · Gorgon Seer
+
+Beat the Twin Wolves or open http://localhost:8010/?level=7. She has 700 HP and stays out of reach until she leaves something lying in front of the knight.
 
 - Bites: the four snakes of her hair strike in turn on an even beat for 10 damage each. Each rears back to the same place and flashes 0.2 seconds before it bites. The last one lies on the flags for 0.85 seconds and can be cut. Parry every bite in the set and she is staggered for about a second and a half instead. Each snake turned to stone makes the set shorter.
 - Gaze: she wears a blind mask, and the one eye on its brow opens and lights up, a thin line finds the knight and the hall darkens. The eye flashes 0.2 seconds before it lands. A perfect parry throws it straight back for 30 damage: she is staggered for about two seconds, and one snake turns to stone and stops biting. The last snake is never petrified. Without a parry, keep the shield up until it ends. Holding it off drains stamina the whole time, 20 for a full look, and the shield drops when less than 10 is left. Any time spent in the open costs 5 damage about six times a second.
@@ -102,9 +91,20 @@ Beat the Storm Djinn or open http://localhost:8010/?level=8. She has 700 HP and 
 
 She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up and she turns a fierce, bright green. Whatever is stone stays stone, but new snakes sprout until five are alive. She then repeats bites, two tail sweeps, gaze. The bites come faster and she looks twice, a short glance and then the full stare. Parry the second to stagger her. Beaten, she turns to stone and crumbles. If the knight falls, whatever the cause, her look turns him to stone from the feet up and he is left standing as a statue.
 
+## Level 8 · Spectral Duelist
+
+Beat the Gorgon or open http://localhost:8010/?level=8. He has 550 HP and fights with two swords in set rhythms. Every swing lands on him, so parry a beat, slash, and parry the next. The flash comes 0.21 seconds before each blow, and its note climbs through the rhythm.
+
+- At full health he uses even beats, pairs, and a low sweep outlined in red with one more blow 0.8 seconds after it.
+- At half health he is enraged and calls up two spectral blades. They strike the light beats of a waltz, echo his pairs, and fill in a cascade that speeds up before a held finish.
+
+Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He cannot be hurt for the 1.1 seconds he spends summoning. Every rhythm ends on a blow to parry, even the ones with a sweep. Parry every blow, and jump the sweep if there is one, to stagger him: he drops to one knee for 1.7 to 2.5 seconds, longer for longer rhythms.
+
+His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes. On death his helm splits in two and the rest of him burns away.
+
 ## Level 9 · Hermit Troll
 
-Beat the Gorgon or open http://localhost:8010/?level=9. He has 600 HP and hides under a bronze bell for the first half of the fight.
+Beat the Spectral Duelist or open http://localhost:8010/?level=9. He has 600 HP and hides under a bronze bell for the first half of the fight.
 
 - Rhythm: he tolls the bell from inside, then tips the rim up and peeks out to listen. Strike the bell in the same rhythm. Nothing on screen explains this. A strike only rings while he is listening, and each one in time makes the bell glow brighter. The first strike can come any time within 3.2 seconds, and the whole phrase may run up to about a quarter fast or 40% slow, as long as its shape is right. Get it right and the bell cracks for 100 damage.
 - Get it wrong, or wait too long, and it thuds and he chuckles. Then he heaves the bell up and drops it: jump the red outline to avoid 20 damage. He tolls the same rhythm again straight after.
