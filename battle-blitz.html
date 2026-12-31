@@ -1555,16 +1555,18 @@ function updateMage(o,dt){
   else if(next)page.a=Math.min(1,page.a+dt/.2)
  })
 }
-function fizzle(o,s){
- const x=s.kind==='wave'?waveX(o.clock-s.at):startX,wide=s.kind==='collapse'?worldWidth/2:14
+function fizzle(s,t){
+ const x=s.kind==='wave'?waveX(t)+(t>0?10:0):startX,wide=s.kind==='collapse'?worldWidth/2:14
  for(let i=0;i<16;i++)mageSmoke.push({x:x+(Math.random()*2-1)*wide,y:floor-2-Math.random()*8,vx:Math.random()*16-8,vy:-10-Math.random()*20,age:-Math.random()*.08,life:.35+Math.random()*.3,color:s.color})
 }
 function cutSpells(o){
  for(const s of castingSpells(o)){
   const t=o.clock-s.at
-  if(t<0){fizzle(o,s);mageSpent.push({s,t,age:0})}
-  else if(s.kind!=='wave')mageSpent.push({s,t:Math.max(t,s.duration),age:0})
+  if(t<0){fizzle(s,t);mageSpent.push({s,t,age:0})}
+  else if(s.kind!=='wave'){if(!o.hp)fizzle(s,t);mageSpent.push({s,t:Math.max(t,s.duration),age:0})}
  }
+ // Nothing outlives him, not even a wave that has already gone by.
+ if(!o.hp){for(const t of mageWaves){const s={...mageAttacks.wave,kind:'wave'};fizzle(s,t);mageSpent.push({s,t,age:0})}mageWaves=[]}
 }
 function mageStunned(o){return !o.crystals&&!!o.broken}
 // How far he has gone down, from 0 on his feet to 1 on his knees.
@@ -1666,6 +1668,8 @@ const bookRunes={
  collapse:['..R..','R.R.R','.RRR.','..R..','.R.R.']
 }
 let mageAura=[]
+// Where his belongings were when last seen, so they can fall from there.
+let mageThings={books:[],scythe:[0,0,0]}
 function drawBookGlow(){
  const pulse=reduced.matches?0:Math.sin(time*11)
  for(const {x,y,color,a} of mageAura){c.save();c.globalAlpha*=(.68+.16*pulse)*a;drawGlow(x,y,24,color,1);c.restore()}
@@ -1737,10 +1741,14 @@ function drawSpellbook(x,y,n=0){
 const bookOut=.62
 function drawBooks(o,x,y,slump){
  const bob=k=>reduced.matches?0:round(2*Math.sin(time*3+k)),low=v=>Math.min(v,floor-11),out=o.phaseTwo?easeStep(rageAge,.08,bookOut):0
- drawSpellbook(x+27-round(out),low(y-22-round(8*out)+round(4*slump)+bob(0)))
+ // One on either side of him, and neither follows every lean of his. The near one stays
+ // above the knight's head even when its owner is on his knees.
+ const home=o.x+lichBack+(x-o.x-lichBack)*(1-.7*out),h=round(y-22+4*slump)
+ mageThings.books=[[round(home+27),low(h+bob(0))]]
+ drawSpellbook(...mageThings.books[0])
  if(!out)return
- const to=[x+39,low(y+round(2-3*slump)+bob(2))],bx=round(x+5+(to[0]-x-5)*out),by=round(y-14+(to[1]-y+14)*out+9*Math.sin(Math.PI*out))
- if(rageAge>=bookOut)return drawSpellbook(...to,1)
+ const to=[round(home-27),Math.min(h+2,floor-38)+bob(1.4)],bx=round(x-4+(to[0]-x+4)*out),by=round(y-14+(to[1]-y+14)*out+9*Math.sin(Math.PI*out))
+ if(rageAge>=bookOut){mageThings.books.push(to);return drawSpellbook(...to,1)}
  const s=clayStamp('lichshut',lichPart,1,lichShutBook);c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),bx-s.ox,Math.min(by,floor-9)-s.oy);c.restore()
 }
 function lichFrame(o){
@@ -1750,7 +1758,7 @@ function lichFrame(o){
 function drawMage(o){
  mageAura=[]
  const {p,y,...at}=lichFrame(o),shiver=!reduced.matches&&p.slump&&cycleTime-o.clock<.34&&cycleTime-o.clock>mageRise*.5?round(Math.sin(time*70)):0,x=at.x+shiver,casting=castingSpells(o),glow=casting.length?casting[0].color:p.slump>.5?'#3a8c86':'#68ffe4',R=lichCloth,stage=wearStage(o.hp),key=stage+'|'+glow
- if(!o.hp&&deathAge>=.09)return drawMageBones(x,y-39,deathAge-.09)
+ if(!o.hp&&deathAge>=.09){drawMageRemains(x,y,deathAge-.09,stage);return drawMageBones(x,y-39,deathAge-.09)}
  clayBegin(lichSize)
  const scythe=lichScythe(x,y,p,glow)
  scythe.behind()
@@ -1763,13 +1771,14 @@ function drawMage(o){
  // His hem folds under him when he goes down.
  c.save();c.beginPath();c.rect(-60,-300,300,300+floor+1);c.clip();clayShow(x,y);c.restore();scythe.light()
 }
-function lichScythe(X,Y,p,glow){
+function lichScythe(X,Y,p,glow,loose){
  const t=p.strike,z=lichSize,S=lichSteel,B=lichBone,G=clayGold
  // Bare steel for a strike. Only spells colour the blade.
  if(t>-.75)glow='#c9f4ff'
- const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust+.7*p.slump,hx=3+3*p.wind-9*p.sweep+4*p.raise+6*p.slump
+ const angle=loose?loose[0]:-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust+.7*p.slump,hx=loose?0:3+3*p.wind-9*p.sweep+4*p.raise+6*p.slump
  // Keep the cutting edge clear as the mage descends during recovery.
- const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle)),hy=Math.min(-17-3*p.wind+2*p.sweep-3*p.slump,(floor-4-Y)/z-reach)
+ const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle)),hy=loose?0:Math.min(-17-3*p.wind+2*p.sweep-3*p.slump,(floor-4-Y)/z-reach)
+ if(!loose)mageThings.scythe=[X+hx*z,Y+hy*z,angle]
  const point=(l,w,a=angle)=>[hx-Math.sin(a)*l-Math.cos(a)*w,hy-Math.cos(a)*l+Math.sin(a)*w],front=point(-6,0),rear=point(6,0),both=t>-.75
  const free=[-12-7*p.push+2*p.slump,-20+6*p.thrust-9*p.raise+9*p.slump]
  function sleeve(from,to,R,near){
@@ -1860,7 +1869,7 @@ function fissure(x,grow,glow,seed){
 function drawSpell(s,t,keep=1){
  const x=startX,still=reduced.matches?0:time
  if(t<-.72||s.kind==='strike')return
- if(s.kind==='wave')return t<0?drawNecroticWave(waveX(t),s.color,easeStep(t,-.72,-.54)*keep):undefined
+ if(s.kind==='wave')return t<0||keep<1?drawNecroticWave(waveX(t),s.color,easeStep(t,-.72,-.54)*keep):undefined
  const collapse=s.kind==='collapse',left=collapse?4:x-21,right=collapse?worldWidth:x+22,gap=collapse?11:7
  const grow=easeStep(t,-.72,-.14)*keep,spots=[];for(let i=left,n=0;i<=right;i+=gap,n++)spots.push([round(i),n])
  drawGlow(collapse?72:x,floor+1,collapse?66:26,s.color,(collapse?.4:.5)*grow*(1-easeStep(t,s.duration,s.duration+.14)))
@@ -1909,6 +1918,29 @@ function drawNecroticWave(front,glow,rise=1){
  c.globalAlpha=1
 }
 
+// With nobody in it the robe comes down like a tent, and what he was holding drops beside
+// it. The bones land on top.
+const emptyRobe=[[-20,0],[-16,-20],[-12,-38],[-10,-50],[-4,-57],[4,-58],[10,-50],[12,-38],[16,-20],[21,0],[10,-3],[0,1],[-10,-3]]
+const robeHeap=[[-31,0],[-28,-6],[-21,-10],[-14,-17],[-6,-20],[3,-16],[11,-18],[19,-11],[27,-8],[33,0],[14,1],[0,1],[-14,1]]
+function drawMageRemains(x,y,t,stage){
+ const R=lichCloth,drop=h=>Math.min(1,t/Math.sqrt(Math.max(1,h)/260)),bounce=(h,n)=>{const l=Math.sqrt(Math.max(1,h)/260);return n*Math.max(0,1-((t-l-.07)/.07)**2)}
+ // The scythe topples over behind everything.
+ const [sx,sy,sa]=mageThings.scythe,sf=drop((floor-4-sy)*1.3),lie=Math.round((sa+(-1.62-sa)*sf**1.4)*16)/16
+ clayBegin(1);clayPress(clayStamp('lichloose'+lie,lichSize,1,()=>lichScythe(0,0,{strike:-2,sweep:0,wind:0,raise:0,thrust:0,push:0,slump:0},lichSteel[2],[lie]).behind(),1,0,[130,130,65,65]),0,0);clayShow(round(sx+(x+4-sx)*sf),round(sy+(floor-4-sy)*sf**2-bounce((floor-4-sy)*1.3,2)))
+ mageThings.books.forEach(([bx,by],n)=>{
+  const s=clayStamp('lichbook'+n,lichPart,1,()=>lichBook(n)),h=floor-7-by;c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),bx-s.ox,round(by+h*drop(h)**2-bounce(h,3))-s.oy);c.restore()
+ })
+ const f=easeStep(t,0,.46),fall=Math.min(1,t/.42)**2,base=y+(floor-y)*fall,puffed=5*Math.sin(Math.PI*f),mix=(P,Q)=>P.map(([a,b],i)=>[a+(Q[i][0]-a)*f+Math.sign(a)*puffed*.5*(b<-30?1:0),b+(Q[i][1]-b)*f])
+ clayBegin(1);puff(mix(emptyRobe,robeHeap),R,{R:11,soft:R[0]})
+ for(const [P,Q] of [[[[-6,-44],[-9,-24],[-12,-4]],[[-7,-18],[-15,-11],[-24,-3]]],[[[-1,-40],[-3,-20],[-4,-2]],[[-3,-17],[-6,-9],[-10,-1]]],[[[5,-42],[7,-22],[9,-3]],[[5,-14],[9,-8],[8,-1]]],[[[9,-40],[13,-20],[16,-3]],[[12,-16],[18,-8],[25,-3]]]]){const L=mix(P,Q);crease(L,R[0]);crease(L.map(([a,b])=>[a-1,b]),R[4]);crease(L.map(([a,b])=>[a+1,b]),R[1])}
+ // The hood keeps its shape longest, and ends up on its side, empty.
+ puff(mix([[-9,-40],[-10,-50],[-3,-55],[4,-50],[4,-41],[-2,-37]],[[-24,-6],[-24,-13],[-17,-17],[-10,-13],[-11,-6],[-17,-3]]),['#090512','#120a1e','#1c1030'],{R:5,soft:R[0]})
+ crease(mix([[-9,-40],[-10,-50],[-3,-55],[4,-50]],[[-24,-6],[-24,-13],[-17,-17],[-10,-13]]),R[5])
+ crease(mix([[-18,-4],[-9,-6],[0,-3],[10,-6],[19,-4]],[[-28,-2],[-16,-1],[-2,-3],[14,-2],[30,-2]]),clayGold[2],stage>2?3:0);crease(mix([[-4,-34],[0,-30],[5,-34]],[[2,-15],[7,-12],[13,-17]]),clayGold[3])
+ c.save();c.beginPath();c.rect(-60,-300,320,300+floor+1);c.clip();clayShow(round(x),round(base));c.restore()
+ const d=(t-.34)/.45;if(d>0&&d<1)for(let i=0;i<9;i++){const q=i/8*2-1,r=round(4*(1-d));if(r<1)continue;c.globalAlpha=.5*(1-d);disk(round(x+q*(28+12*Math.sqrt(d))),floor-1-round((3+i%3*3)*Math.sqrt(d)),r,i%2?'#5b4c78':'#4a4458')}
+ c.globalAlpha=1
+}
 // Each bone falls from its own height, rebounds once, then rests on the pile.
 function drawMageBones(x,y,t){
  const palette={I:'#bc9987'}
