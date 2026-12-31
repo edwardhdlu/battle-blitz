@@ -381,6 +381,7 @@ function strike(u){
  const previousStage=armorStage(enemy.hp)
  enemy.hp-=power;hud()
  if(level===4&&!enemy.hp)dropBoulder(enemy)
+ if(level===3&&!enemy.hp)cutSpells(enemy)
  if(level===10&&!enemy.hp)endWyvern(enemy)
  if(level===11&&!enemy.hp)endMimic(enemy)
  const melting=level===4&&enemy.hp&&enemy.hp<=meltHP&&!enemy.molten

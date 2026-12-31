@@ -113,7 +113,7 @@ let mageSmoke=[]
 // Once a wave has reached the knight it belongs to nobody, and rolls on until it is out of
 // sight. Each entry is the time since it arrived.
 let mageWaves=[]
-// Spells cut short with the last crystal: they go back where they came from, harmless.
+// Spells cut short, by the last crystal or by his death: they go back where they came from, harmless.
 let mageSpent=[]
 const waveX=t=>startX-t*134
 // The spell written on each page. A new one waits for the old one to fade.
@@ -137,6 +137,13 @@ function fizzle(o,s){
  const x=s.kind==='wave'?waveX(o.clock-s.at):startX,wide=s.kind==='collapse'?worldWidth/2:14
  for(let i=0;i<16;i++)mageSmoke.push({x:x+(Math.random()*2-1)*wide,y:floor-2-Math.random()*8,vx:Math.random()*16-8,vy:-10-Math.random()*20,age:-Math.random()*.08,life:.35+Math.random()*.3,color:s.color})
 }
+function cutSpells(o){
+ for(const s of castingSpells(o)){
+  const t=o.clock-s.at
+  if(t<0){fizzle(o,s);mageSpent.push({s,t,age:0})}
+  else if(s.kind!=='wave')mageSpent.push({s,t:Math.max(t,s.duration),age:0})
+ }
+}
 function mageStunned(o){return !o.crystals&&!!o.broken}
 // How far he has gone down, from 0 on his feet to 1 on his knees.
 function mageSlump(o){
@@ -152,11 +159,7 @@ function breakCrystal(o){
  beep(1200,2100,.13,.09)
  if(!o.crystals){
   o.broken={at:o.clock,lift:o.lift,pose:magePose(o)}
-  for(const s of castingSpells(o)){
-   const t=o.clock-s.at
-   if(t<0){fizzle(o,s);mageSpent.push({s,t,age:0})}
-   else if(s.kind!=='wave')mageSpent.push({s,t:Math.max(t,s.duration),age:0})
-  }
+  cutSpells(o)
   o.attacks=[]
   openingStart=o.clock+mageFall
   openingLength=mageStun
@@ -393,11 +396,10 @@ function drawMagic(o){
    if(y<floor)box(round(x),round(y),s,s,f<.3?'#ffe0c4':i%2?'#ff7968':'#ad315f')
   }
  }
- if(!o.hp)return
- drawCrystals(o)
+ if(o.hp)drawCrystals(o)
  for(const t of mageWaves)drawNecroticWave(waveX(t),mageAttacks.wave.color)
  for(const q of mageSpent)drawSpell(q.s,q.t,1-easeStep(q.age,0,.3))
- for(const s of castingSpells(o))drawSpell(s,o.clock-s.at)
+ if(o.hp)for(const s of castingSpells(o))drawSpell(s,o.clock-s.at)
 }
 // Bones for the spells, each worked out once and pushed up through the floor.
 const waveTones=['#0a2a34','#125060','#1d8c7c','#3ccf8c','#9cffc0','#f0fff0']
