@@ -171,3 +171,53 @@ function drawLooseArmor(o){
  c.save();c.imageSmoothingEnabled=false;c.globalAlpha=Math.min(1,(.86-age)*5)
  c.translate(round(x+dir*45*age),floor-round(Math.max(9,height)+4*bounce));c.rotate(dir*Math.min(age,.5)*Math.PI*2);c.drawImage(clayPicture(s),-s.ox,-s.oy);c.restore()
 }
+// Beaten, his knees go first. Then the rest of him follows them forward, flat on his face.
+const ogreKnees=.36,ogreLanding=.8
+// Hip, pitch, head and its tilt, then knee, sole and boot tilt for each leg and elbow and
+// fist for each arm: near one first. Forward is positive, and so is down.
+const ogreFalls=[
+ {hip:[-1,-21],pitch:0,head:[11,-50],tilt:0,legs:[[-7,-12,-9,0,0],[8,-12,11,0,0]],arms:[[-11,-28,-4,-17],[14,-30,20,-20]]},
+ {hip:[-10,-17],pitch:.22,head:[8,-43],tilt:.42,legs:[[0,-6,-18,-5,1.5],[7,-6,-10,-5,1.5]],arms:[[-12,-24,-2,-13],[11,-25,16,-14]]},
+ {hip:[-26,-15],pitch:1.5,head:[8,-12],tilt:.5,legs:[[-34,-7,-47,-5,1.55],[-31,-9,-43,-8,1.55]],arms:[[-3,-7,-18,-5],[8,-6,17,-5]]}
+]
+function ogreFallPose(age){
+ const kneel=Math.min(1,Math.max(0,(age-.09)/(ogreKnees-.09))),topple=Math.min(1,Math.max(0,(age-ogreKnees-.07)/(ogreLanding-ogreKnees-.07)))
+ const f=topple?topple**2.1:kneel**1.7,[a,b]=topple?[ogreFalls[1],ogreFalls[2]]:[ogreFalls[0],ogreFalls[1]],mix=(p,q)=>Array.isArray(p)?p.map((v,i)=>mix(v,q[i])):p+(q-p)*f
+ const p={};for(const k in a)p[k]=mix(a[k],b[k])
+ // One heavy bounce off his belly, and the head a moment behind it.
+ const hop=(at,h,l)=>h*Math.max(0,1-((age-at-l)/l)**2)
+ p.hip[1]-=hop(ogreLanding,2.4,.08);p.head[1]-=hop(ogreLanding+.03,3.4,.09);p.pitch-=hop(ogreLanding,.05,.08);p.age=age
+ return p
+}
+function drawOgreFall(o){
+ const p=ogreFallPose(deathAge),flip=o.dir;ogreHot=enraged(o)?1:0
+ const g=ogreSkins[ogreHot],st=claySteel,go=clayGold,dim=g.slice(0,5),[hx,hy]=p.hip,S=Math.sin(p.pitch),C=Math.cos(p.pitch),rise=25,snap=v=>Math.round(v/(Math.PI/16))*(Math.PI/16)
+ // Anything that would go through the floor spreads along it instead.
+ const at=(w,u)=>[hx+w*C+u*rise*S,Math.min(0,hy+w*S-u*rise*C)]
+ const stamp=(key,build,x,y,{f=1,turn=0,soft=st[0]}={})=>clayPress(clayStamp('ogre'+key+ogreHot,ogrePart,flip*f,build,1,snap(turn)*f),x,y,soft)
+ c.save();c.translate(round(o.x)-ogreBack*flip,floor);clayBegin(ogreSize,flip)
+ function leg([kx,ky,x,y,turn],top,skin){
+  const [a,b]=at(top,.02);rod([[a,b,14],[(a+kx)/2+1,(b+ky)/2,13],[kx,ky,10.4]],skin,{soft:g[0]});stamp('boot',ogreBoot,x,y,{f:-1,turn})
+ }
+ function arm([ex,ey,x,y],[a,b],skin,near){
+  rod([[a,b,11],[(a+ex)/2,(b+ey)/2,12],[ex,ey,9.4]],skin,{soft:g[0]});stamp('plate2',()=>ogrePlate(2),a,b-1.6,{turn:p.pitch*.6})
+  const ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l;rod([[ex-ux,ey-uy,9.8],[ex+ax*.3,ey+ay*.3,12],[ex+ax*.68,ey+ay*.68,8.8]],st,{spec:.5,soft:st[0]})
+  const q=[ex+ax*.36,ey+ay*.36];crease([[q[0]+uy*5.2,q[1]-ux*5.2],[q[0]+ux,q[1]+uy],[q[0]-uy*5.2,q[1]+ux*5.2]],go[2])
+  stamp('glovefalse,'+near,()=>ogreGlove(false,near,-1),x,y,{turn:Math.atan2(uy,ux)+Math.PI/2})
+ }
+ leg(p.legs[1],6,dim);arm(p.arms[1],at(8,1),dim,false);leg(p.legs[0],-5,g)
+ clayShade(clayFill(clayRound([at(-9,-.12),at(-14,.2),at(-16.5,.6),at(-15,.98),at(-8,1.2),at(3,1.18),at(12,.98),at(15.5,.68),at(18,.34),at(16,.04),at(9,-.14)],4)),g,{R:15,gain:1.06,tex:[3,.14],soft:g[0]})
+ crease([at(-13,.3),at(-10,.2)],g[1]);crease([at(-13,.86),at(-9,.72),at(-10,.5)],g[1]);crease([at(0,.62),at(8,.56)],g[1])
+ for(const u of [0,4]){crease([at(-3+u,.42),at(-8+u,.22)],'#7a2430');crease([at(-2+u,.42),at(-7+u,.22)],g[5])}
+ stamp('belt',ogreBuckle,hx,hy+.6,{soft:clayHide[0],turn:p.pitch})
+ const [x,y]=p.head,t=p.tilt;stamp('headtrue',()=>ogreHead(true),x,y+8*(1-S),{turn:t,soft:g[0]})
+ stamp('knot',ogreKnot,x-2*Math.cos(t)+11.4*Math.sin(t),y+8*(1-S)-11.4*Math.cos(t)-2*Math.sin(t),{f:-1,turn:t,soft:plume[0]})
+ arm(p.arms[0],at(-3,.98),g,true)
+ clayShow(0,0)
+ // Dust off the flags, first from his knees and then from the length of him.
+ for(const [when,from,to,n,r0] of [[ogreKnees,-20,14,6,4],[ogreLanding,-50,26,13,6]]){
+  const f=(p.age-when)/.5;if(f<0||f>1)continue
+  for(let i=0;i<n;i++){const q=i/(n-1),r=round(r0*(1-f)*(1-.4*(i%3)/2));if(r<1)continue;c.globalAlpha=.65*(1-f);disk(round((from+(to-from)*q+(q-.5)*26*Math.sqrt(f))*flip),-round(1+(5+i%3*4)*Math.sqrt(f)),r,i%2?'#77708a':'#5d5670')}
+ }
+ c.restore()
+}

@@ -575,6 +575,7 @@ function ogrePose(o,impact,dir,moveHit){
  // Lower both arms during recovery. Keep the guard closed between attacks.
  let guard=1-ease((o.clock-openingStart+.12)/.12)*(1-ease((o.clock-openingStart-openingLength)/.12))
  if(slamBeats.length)guard*=1-ease((o.clock-slamTime+windup)/.17)*(1-ease((o.clock-openingStart)/.12))
+ const loose=slamBeats.length||!comboTimes.length?0:ease((o.clock-comboTimes[0]+punchWindups[0])/.2)
  const twist=hand*(jab-.36*pull)
  const weight=round((heavy?10:7)*jab-(heavy?7:2)*pull-3*brace)
  const dx=weight+pose[6]+round(dir*o.dir*[4,3,6][moveHit]*recoil)
@@ -593,6 +594,8 @@ function ogrePose(o,impact,dir,moveHit){
   // On guard: fists up in front of the jaw, elbows tucked in under them.
   const calm=index<0&&guard===1?breath*.8:0
   const up=near?{root:[-3+dx,h],fist:[18+dx,h-7-calm],hint:[-.15,-1]}:{root:[8+dx,h+1],fist:[25+dx,h+3-calm],hint:[0,-1]}
+  // Once he starts swinging, the hand that is not busy hangs low and leaves his chest bare.
+  up.fist=blend(up.fist,near?[13+dx,h-21]:[27+dx,h-17],loose);up.hint=blend(up.hint,near?[-1,-.3]:[-.6,-1],loose)
   if(near&&!heavy){
    // A haymaker: elbow hauled back behind him, then thrown straight through.
    up.root=blend(up.root,[-9+dx,h+1],wind);up.fist=blend(up.fist,[-15+dx,h+2],wind);up.hint=blend(up.hint,[-1,-.3],wind)

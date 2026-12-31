@@ -36,11 +36,12 @@ function slamPhase(o){
  return o.clock-(slamIndex(o)?slamBeats[1]:slamTime)
 }
 function stunned(o){
- return o.parries===punchBeats.length&&openingAt(o.clock)
+ return o.parries===punchBeats.length&&o.clock>=openingStart&&openingAt(o.clock)
 }
 function openingAt(t){
- // Slam vulnerability starts at the windup. Keep recovery timed from the final impact.
- const start=level===1&&slamBeats.length?slamTime-windup:openingStart
+ // The ogre drops his guard as soon as he commits to anything, so there are cuts to be had
+ // between his blows. Recovery is still timed from the last one.
+ const start=level!==1?openingStart:slamBeats.length?slamTime-windup:comboTimes[0]-punchWindups[0]
  return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
@@ -205,7 +206,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  leaving=false;stopTune()
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[{a:0},{a:0}];gorgonRuin=null;stoneKnight=null
+ deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[{a:0},{a:0}];gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
@@ -495,10 +496,11 @@ function step(dt){
    shakeAge=0;shakeStrength=3.4
    noise(700,60,.6,.4);beep(90,30,.4,.2)
   }
+  if(level===1&&!enemy.hp&&deathAge<ogreKnees&&deathAge+dt>=ogreKnees){shakeAge=0;shakeStrength=1.4;noise(420,90,.12,.22)}
   if(level===1&&!enemy.hp&&deathAge<ogreLanding&&deathAge+dt>=ogreLanding){
    shakeAge=0;shakeStrength=3
    noise(650,90,.17,.34)
-   sparks(enemy.x+28,floor-2)
+   sparks(enemy.x-12,floor-2);sparks(enemy.x+22,floor-2)
   }
   if(level===5&&!enemy.hp&&deathAge<helmBreak&&deathAge+dt>=helmBreak)breakHelm(enemy)
   if(level===5&&!enemy.hp&&deathAge<ashStart&&deathAge+dt>=ashStart){noise(900,4200,1.1,.22);beep(740,1480,.9,.07);beep(494,988,1,.06)}
@@ -651,44 +653,6 @@ function parryFlash(x,y,f){
  c.restore()
  burst(x,y,f)
 }
-let fallenOgre=null
-const ogreLanding=.62
-function drawFallingOgre(){
- if(!fallenOgre){
-  // Capture a relaxed pose without the final hit's recoil.
-  drawOgre({...enemy,clock:openingStart+.32},0,hitDir,moveHit)
-  const {e,f}=c.getTransform()
-  const layer=document.createElement('canvas')
-  layer.width=worldWidth;layer.height=floor+4
-  const ctx=layer.getContext('2d')
-  ctx.imageSmoothingEnabled=false
-  ctx.drawImage(scene,-e/arenaScale,-f/arenaScale,worldWidth,viewHeight)
-  c.clearRect(0,0,worldWidth,floor+4)
-  const pixels=ctx.getImageData(0,0,layer.width,layer.height).data
-  const bottom=[]
-  for(let x=0;x<layer.width;x++){
-   for(let y=layer.height-1;y>=0;y--){
-    if(!pixels[(y*layer.width+x)*4+3])continue
-    bottom.push([x+1-enemy.x,y+1-floor])
-    break
-   }
-  }
-  fallenOgre={layer,bottom}
- }
- const t=Math.min(1,(deathAge-.09)/(ogreLanding-.09))
- const bounce=Math.max(0,1-((deathAge-ogreLanding-.08)/.08)**2)
- const angle=(t*t-.06*bounce)*Math.PI/2
- // Rest the lowest rotated pixel on the floor, from heel to ribs.
- const sin=Math.sin(angle),cos=Math.cos(angle)
- let lift=-Infinity
- for(const [x,y] of fallenOgre.bottom)lift=Math.max(lift,x*sin+y*cos)
- c.save()
- c.imageSmoothingEnabled=false
- c.translate(enemy.x-round(17*t),floor-lift-2*bounce)
- c.rotate(angle)
- c.drawImage(fallenOgre.layer,-enemy.x,-floor)
- c.restore()
-}
 function fall(x,y){
  const duration=.43,dir=-1
  const t=Math.min(1,Math.max(0,(deathAge-.07)/(duration-.07)))
@@ -760,7 +724,7 @@ function draw(){
  else if(level===4)drawGolem(enemy)
  else if(level===3)drawMage(enemy)
  else if(level===2)!enemy.hp&&deathAge>=dissolveStart?drawShadowDeath(enemy):drawAssassin(enemy)
- else if(!enemy.hp&&deathAge>=.09)drawFallingOgre()
+ else if(!enemy.hp&&deathAge>=.09)drawOgreFall(enemy)
  else drawOgre(enemy,impact,hitDir,moveHit)
  if(level!==6&&level!==10&&(enemy.hp||(level!==2&&level!==4&&!duelistAsh)))lightEnemy()
  if(level!==6&&impactAge<(u.boost?.04:.055)){
@@ -777,7 +741,7 @@ function draw(){
  else if(level===8)groundShadow(enemy.x+4,34)
  else if(level===7){const p=djinnPose(enemy);if(enemy.hp||deathAge<.8)groundShadow(enemy.x+p.dx,24*djinnSize*(enemy.hp?1:1-deathAge/.8),Math.max(0,-p.dy))}
  else if(level===6)drawWolfShadows(enemy)
- else if(level===1)groundShadow(enemy.x+24*fell,24+4*fell)
+ else if(level===1)groundShadow(enemy.x+20*fell,24+16*fell)
  else if(level===5){const w=20*(1-easeStep(deathAge,ashStart+.1,ashStart+.6));if(enemy.hp||w>1)groundShadow(enemy.x,enemy.hp?20:w)}
  else if(level===4)groundShadow(enemy.x,36+6*fell)
  else if(level===3)groundShadow(enemy.x,13+5*fell,enemy.lift*(1-fell))
