@@ -524,8 +524,9 @@ function step(dt){
   if(!player.hp&&level!==8&&deathAge<.43&&deathAge+dt>=.43){
    shakeAge=0;shakeStrength=1.4
    noise(2800,90,.17,.34)
-   sparks(player.x-12,floor-2)
+   sparks(player.x+2,floor-2)
   }
+  if(!player.hp&&level!==8&&deathAge<heroSlump&&deathAge+dt>=heroSlump){shakeAge=0;shakeStrength=1.8;noise(1500,80,.2,.3);beep(120,46,.14,.14)}
   const before=endAge()
   deathAge+=dt
   if(before<0&&endAge()>=0)beginEnding()
@@ -671,32 +672,6 @@ function parryFlash(x,y,f){
  c.restore()
  burst(x,y,f)
 }
-function fall(x,y){
- const duration=.43,dir=-1
- const t=Math.min(1,Math.max(0,(deathAge-.07)/(duration-.07)))
- const bounce=Math.max(0,1-Math.abs(deathAge-duration-.07)/.07)
- const tilt=t*t-.075*Math.sin(Math.PI*t)-bounce*.06
- const lift=9*t*t+6*Math.sin(Math.PI*t)+3*bounce
- c.translate(round(x+dir*12*t),round(y+(floor-y)*t-lift))
- c.rotate(dir*tilt*Math.PI/2)
- c.translate(-x,-y)
-}
-// Turn the finished sprite as one picture. Rotating it piece by piece leaves
-// hairline seams between the pixels.
-const fallLayer=document.createElement('canvas'),fc=fallLayer.getContext('2d')
-function drawFallingKnight(u){
- const {e,f}=c.getTransform()
- knight(u,time,false)
- if(fallLayer.width!==scene.width||fallLayer.height!==scene.height){
-  fallLayer.width=scene.width;fallLayer.height=scene.height
- }
- fc.globalCompositeOperation='copy';fc.drawImage(scene,0,0)
- c.save();c.resetTransform();c.clearRect(0,0,scene.width,scene.height);c.restore()
- c.save();c.imageSmoothingEnabled=false
- fall(u.x,u.y)
- c.drawImage(fallLayer,-e/arenaScale,-f/arenaScale,worldWidth,viewHeight)
- c.restore()
-}
 function draw(){
  ui('attack').classList.toggle('aerial',level===3&&state==='play'&&!finished()&&aerialReach(player,enemy)&&player.cool<=0&&!guardingNow(player))
  ui('attack').classList.toggle('cooling',player.cool>0&&!finished())
@@ -728,7 +703,7 @@ function draw(){
  if(u.hp)knight(u,time,u.gait>0)
  else if(level===8)drawStoneKnight(u)
  else{
-  drawFallingKnight(u)
+  knight(u,time)
   c.restore();c.save();drawDroppedSword(u)
  }
  c.restore()
@@ -801,7 +776,7 @@ function draw(){
  }
  if(level===11&&!enemy.hp)drawSeaCoin(u)
  if(u.hp||level===8)groundShadow(u.x,11,floor-u.y)
- else groundShadow(u.x-15*Math.min(1,deathAge/.43),15)
+ else groundShadow(u.x-1,11+5*easeStep(deathAge,.8,heroSlump))
  landingDust(u);sprintDust(u)
  placeHero()
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)

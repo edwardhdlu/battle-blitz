@@ -500,7 +500,7 @@ function drawStoneKnight(u){
  const s=arenaScale,w=64,h=60
  if(!stoneKnight){
   const flash=spriteFlash;spriteFlash=null
-  knight({...u,hp:1,swing:0,clash:0,charges:0,boost:false,guard:.3,stamina:maxStamina,hurt:0,gait:0,rush:0,floor:true,jumping:false,vy:0,landAge:1},0,false)
+  knight({...u,shieldUp:1,hp:1,swing:0,clash:0,charges:0,boost:false,guard:.3,stamina:maxStamina,hurt:0,gait:0,rush:0,floor:true,jumping:false,vy:0,landAge:1},0,false)
   spriteFlash=flash
   const {e,f}=c.getTransform(),grab=()=>{
    const el=document.createElement('canvas');el.width=w*s;el.height=h*s

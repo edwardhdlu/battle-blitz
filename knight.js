@@ -8,35 +8,45 @@ const heroShields={
  lit:[['#197faa','#369ed9','#8ce8ff','#ffffff'],['#1c5a8c','#369ed9','#8ce8ff','#ffffff'],'#ffffff'],
  stun:[['#bc653f','#f0b04c','#ffd463','#fffddd'],['#bc653f','#f0b04c','#ffd463','#fffddd'],'#ffffff']
 }
-function drawHeroShield(at,face,look){
+function drawHeroShield(at,face,look,wide=1){
  const [rim,field,cross]=heroShields[look],[x,y]=at
  if(!face){
   // Slung low on the far arm, almost edge on.
-  puff([[x-2.2,y-6.4],[x+1.4,y-7],[x+3,y-3],[x+2.8,y+2],[x,y+6.4],[x-1.8,y+2]],rim,{R:2.4,spec:.3,soft:rim[0]});puff([[x-1.2,y-5],[x+.9,y-5.4],[x+1.8,y-2],[x+1.6,y+1.4],[x-.1,y+4.4],[x-1,y+1]],field,{R:2.4,edge:false});return
+  // Its point rests on the floor when he goes to his knees.
+  const w=P=>P.map(([i,j])=>[x+i,Math.min(-.6,y+j)])
+  puff(w([[-2.2,-6.4],[1.4,-7],[3,-3],[2.8,2],[0,6.4],[-1.8,2]]),rim,{R:2.4,spec:.3,soft:rim[0]});puff(w([[-1.2,-5],[.9,-5.4],[1.8,-2],[1.6,1.4],[-.1,4.4],[-1,1]]),field,{R:2.4,edge:false});return
  }
- puff([[x-4.8,y-6.8],[x,y-8],[x+4.8,y-6.8],[x+5,y],[x+2.8,y+5],[x,y+7.4],[x-2.8,y+5],[x-5,y]],rim,{R:3,spec:.3,soft:rim[0]});puff([[x-3.4,y-5.4],[x,y-6.2],[x+3.4,y-5.4],[x+3.6,y],[x,y+5],[x-3.6,y]],field,{R:4,spec:.3,edge:false})
- crease([[x,y-4.6],[x,y],[x,y+3.8]],cross);crease([[x-2.4,y-1.4],[x,y-1.4],[x+2.4,y-1.4]],cross)
+ const w=P=>P.map(([i,j])=>[x+i*wide,y+j])
+ puff(w([[-4.8,-6.8],[0,-8],[4.8,-6.8],[5,0],[2.8,5],[0,7.4],[-2.8,5],[-5,0]]),rim,{R:3,spec:.3,soft:rim[0]});if(wide>.4)puff(w([[-3.4,-5.4],[0,-6.2],[3.4,-5.4],[3.6,0],[0,5],[-3.6,0]]),field,{R:4,spec:.3,edge:false})
+ crease(w([[0,-4.6],[0,0],[0,3.8]]),cross);if(wide>.6)crease(w([[-2.4,-1.4],[0,-1.4],[2.4,-1.4]]),cross)
 }
 // A leg from hip to sole. The knee always bends forward.
-function drawHeroLeg(hip,foot,near,toe=0){
- const S=near?heroSteel:heroFar,[hx,hy]=hip,[fx,fy]=foot,ay=fy-2.4,d=Math.hypot(fx-hx,ay-hy),bend=Math.sqrt(Math.max(.4,4.1**2-(d/2)**2)),kx=(hx+fx)/2-(ay-hy)/(d||1)*-bend,ky=(hy+ay)/2-(fx-hx)/(d||1)*bend*.5
+function drawHeroLeg(hip,foot,near,toe=0,down=null){
+ const S=near?heroSteel:heroFar,[hx,hy]=hip,[fx,fy]=foot
+ if(down){const [x,y]=down;rod([[hx,hy,5.2],[x,y,4.6],[fx,fy-1.6,3.6]],S,{soft:S[0]});puff([[fx-3.4,fy],[fx-3.2,fy-2.6],[fx+1.6,fy-3],[fx+2,fy]],S,{R:2,spec:.3,soft:S[0]});markAt(x+.6,y,heroTrim[2]);return}
+ const ay=fy-2.4,d=Math.hypot(fx-hx,ay-hy),bend=Math.sqrt(Math.max(.4,4.1**2-(d/2)**2)),kx=(hx+fx)/2-(ay-hy)/(d||1)*-bend,ky=(hy+ay)/2-(fx-hx)/(d||1)*bend*.5
  rod([[hx,hy,5.2],[kx,ky,4.8],[fx,ay,3.8]],S,{soft:S[0]})
  // Above zero the toe comes up, below it the heel does.
  const heel=Math.min(0,toe),tip=-Math.max(0,toe)
  puff([[fx-2.4-heel*.2,fy+heel],[fx-2.4-heel*.4,fy-2.8+heel],[fx+.6,fy-3.2+heel*.6],[fx+4,fy-1.5+tip],[fx+4.3,fy+tip]],S,{R:2.4,spec:.3,soft:S[0]});markAt(kx+.8,ky,heroTrim[2])
 }
 function drawHeroBody(u,p){
- const S=heroSteel,G=heroTrim,C=heroCloth,{lean,dip,head,wind,drift,feet}=p,q=P=>P.map(([x,y,...w])=>[x+lean*Math.min(1.3,Math.max(0,(-y-7)/9)),y+dip*(y<-8?1:.6),...w])
+ const S=heroSteel,G=heroTrim,C=heroCloth,{lean,dip,head,wind,drift,feet}=p,pitch=p.pitch||0,[ox,oy]=p.hip||[0,0],ps=Math.sin(pitch),pc=Math.cos(pitch),q=P=>P.map(([x,y,...w])=>{
+  x+=lean*Math.min(1.3,Math.max(0,(-y-7)/9));y+=dip*(y<-8?1:.6);if(!p.hip)return [x,y,...w]
+  const j=y+9;return [x*pc-j*ps+ox,Math.min(-.4,x*ps+j*pc-9+oy),...w]
+ })
  // The cape hangs from his shoulders and goes wherever the air takes it.
  const flap=(k,o)=>wind*k+Math.sin(time*(5+wind*.8)+o)*(reduced.matches?0:.35+wind*.16)*k,up=drift
- slab(q([[-1.4,-17.4],[-5.8,-15.6],[-8-flap(.45,0),-10-up*.5],[-10-flap(1,.8),-3.4-up-wind*.45],[-8.4-flap(.86,1.4),-3.2-up*.8-wind*.3],[-7-flap(.75,1.8),-1.8-up*.7-wind*.24],[-4.8-flap(.5,2),-2.8-up*.4],[-2,-4],[1,-12]]),C,{R:5,soft:C[0]})
+ const drape=1-.55*(p.drape||0),cape=P=>q(P.map(([x,y,...w])=>[x*(x<-5?drape:1)-(x<-5?2.2*(1-drape):0),y,...w]))
+ slab(cape([[-1.4,-17.4],[-5.8,-15.6],[-8-flap(.45,0),-10-up*.5],[-10-flap(1,.8),-3.4-up-wind*.45],[-8.4-flap(.86,1.4),-3.2-up*.8-wind*.3],[-7-flap(.75,1.8),-1.8-up*.7-wind*.24],[-4.8-flap(.5,2),-2.8-up*.4],[-2,-4],[1,-12]]),C,{R:5,soft:C[0]})
  crease(q([[-5,-14],[-6.8-flap(.4,.2),-9-up*.4],[-8-flap(.8,1),-4.4-up*.8-wind*.3]]),C[1]);crease(q([[-3,-13],[-4.6-flap(.25,.4),-8-up*.2],[-5.4-flap(.5,1.4),-3.6-up*.5]]),C[3],3)
- drawHeroLeg(q([[1.4,-9]])[0],feet[1],false,p.toe[1])
+ drawHeroLeg(q([[1.4,-9]])[0],feet[1],false,p.toe[1],p.knees&&p.knees[1])
  // The far arm carries the shield, whichever way it is held.
- const hold=p.block?[5+p.shove,-11]:[p.sling[0]-.6,p.sling[1]],[ax,ay]=q([[2,-14.4]])[0],[bx,by]=q([hold])[0],al=Math.hypot(bx-ax,by-ay),ab=Math.sqrt(Math.max(0,5**2-(al/2)**2))
+ const hold=[p.sling[0]-.6+(5.4+p.shove-p.sling[0])*p.raise,p.sling[1]+(-11-p.sling[1])*p.raise],[ax,ay]=q([[2,-14.4]])[0],[bx,by]=q([hold])[0],al=Math.hypot(bx-ax,by-ay),ab=Math.sqrt(Math.max(0,5**2-(al/2)**2))
  rod([[ax,ay,4.6],[(ax+bx)/2-(by-ay)/(al||1)*ab*.3,(ay+by)/2+ab*.8,4.2],[bx,by,3.4]],heroFar,{soft:S[0]})
- if(!p.block)drawHeroShield(q([p.sling])[0],false,'plain')
- drawHeroLeg(q([[-1.6,-9]])[0],feet[0],true,p.toe[0])
+ if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
+ else if(p.raise<.3)drawHeroShield(q([[p.sling[0]+3*p.raise,p.sling[1]-6*p.raise]])[0],false,'plain')
+ drawHeroLeg(q([[-1.6,-9]])[0],feet[0],true,p.toe[0],p.knees&&p.knees[0])
  puff(q([[-5,-8.4],[-5.6,-13],[-3.4,-17],[2,-17.4],[4.8,-14.6],[5,-10],[3.8,-8]]),S,{R:5,gain:1.05,spec:.35,soft:S[0]})
  slab(q([[-5,-9],[4.6,-9],[5,-5.2],[1.6,-6.2],[.4,-4.6],[-1.4,-6.2],[-5.4,-5]]),S,{R:2.6,soft:S[0]});slab(q([[-5.2,-10],[4.8,-10],[4.8,-8.2],[-5.2,-8.2]]),heroBelt,{R:1.6,soft:'#1c1018'});for(const [x,k] of [[2.4,3],[3.4,2]])markAt(...q([[x,-9]])[0],G[k])
  // Helmet, a beat behind the shoulders, and the plume a beat behind that.
@@ -44,7 +54,6 @@ function drawHeroBody(u,p){
  rod(h([[-1,-25.6,2.6],[-5-sway*.4,-28.2,4],[-9-sway,-26-up*.4,3.8],[-10.8-sway*1.2,-21.6-up*.8-wind*.5,1.4]]),C,{soft:C[0]})
  puff(h([[-6.4,-17.4],[-5,-23],[-2,-26.4],[2.6,-26],[5,-23],[5.4,-20],[5,-17],[0,-17.6]]),S,{R:5,gain:1.05,spec:.4,soft:S[0]})
  puff(h([[1,-19.6],[5.6,-19.8],[6,-17],[4,-15.4],[.6,-16]]),heroFar,{R:2.6,soft:S[0]});crease(h([[.6,-20.6],[3,-20.8],[5.6,-20.6]]),'#0c0e1c');crease(h([[.6,-21.6],[3,-21.8],[5.2,-21.6]]),S[5]);crease(h([[-5.4,-19],[-2.4,-20],[.4,-20.4]]),G[2]);if(u.hp)markAt(...h([[4,-20.6]])[0],'#ffb04a')
- if(p.block)drawHeroShield(q([[7.8+p.shove,-10.8]])[0],true,p.look)
  // The sword arm, nearest of all.
  const [gx,gy]=p.grip,[sx,sy]=q([[-1.6,-14.6]])[0],mx=(sx+gx)/2,my=(sy+gy)/2,d=Math.hypot(gx-sx,gy-sy),b=Math.sqrt(Math.max(0,5.4**2-(d/2)**2))
  rod([[sx,sy,5],[mx-(gy-sy)/(d||1)*b*.4,my+b*.8,4.6],[gx,gy,3.8]],S,{spec:.3,soft:S[0]})
@@ -73,6 +82,26 @@ function drawHeroTrail(u,swing,fade,heavy,t){
   for(let j=0;j<wide;j++)box(x+Math.cos(a)*(r-j),y+Math.sin(a)*(r-j),1,1,fiery?(fade>.7?'#3678ff':j<2?'#efffff':sky):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint)
  }
 }
+// Beaten, his knees give. He kneels there a moment with his head going down, and then he
+// goes forward, one hand still out toward his sword.
+const heroKneel=.43,heroSlump=1.06
+const heroEnds=[
+ {hip:[0,0],pitch:0,head:[0,0],feet:[[-3.6,0],[3.4,0]],knees:[[-1.6,-5],[4,-5]],grip:[6.6,-9],sling:[7,-8.8]},
+ {hip:[-1.6,.6],pitch:-.24,head:[-1.4,.4],feet:[[-4.4,0],[2.8,0]],knees:[[-1,-4.8],[4.6,-4.6]],grip:[3,-19],sling:[8.4,-11]},
+ {hip:[-1.6,3.4],pitch:.12,head:[0,0],feet:[[-8,0],[-5,0]],knees:[[1,-1.8],[4,-1.8]],grip:[5.4,-4.4],sling:[7.4,-5.4]},
+ {hip:[-1,3.6],pitch:.42,head:[1,1.6],feet:[[-8,0],[-5,0]],knees:[[1,-1.8],[4,-1.8]],grip:[7.4,-2.4],sling:[7.4,-5]},
+ {hip:[-4.6,5.2],pitch:1.48,head:[.6,.4],feet:[[-15.6,0],[-13,0]],knees:[[-9.6,-2],[-8,-2]],grip:[12.6,-1.6],sling:[7.4,-5]}
+]
+function heroDeath(body){
+ const t=reduced.matches?9:deathAge,times=[0,.1,heroKneel,.76,heroSlump],i=Math.max(0,times.findLastIndex(x=>t>=x)),j=Math.min(4,i+1),raw=i===j?1:Math.min(1,(t-times[i])/(times[j]-times[i]))
+ const f=[1-(1-raw)**2,raw**1.8,raw*raw*(3-2*raw),raw**2.3,1][i],mix=(p,q)=>Array.isArray(p)?p.map((v,n)=>mix(v,q[n])):p+(q-p)*f,p={...body,lean:0,dip:0,toe:[0,0],raise:0,shove:0}
+ for(const k in heroEnds[0])p[k]=mix(heroEnds[i][k],heroEnds[j][k])
+ const hop=(at,h,l)=>h*Math.max(0,1-((t-at-l)/l)**2),gone=easeStep(t,.8,heroSlump)
+ p.hip=[p.hip[0],p.hip[1]-hop(heroKneel,1,.05)-hop(heroSlump,1.6,.06)];p.head=[p.head[0],p.head[1]+hop(heroKneel,1.6,.09)]
+ // The cape is last to arrive, and settles over him.
+ p.drape=easeStep(t,.9,1.4);p.wind=2.6*hop(heroKneel-.2,1,.14)+3*(1-easeStep(t,1.05,1.35))*gone;p.drift=1.6*hop(.28,1,.14)+2.4*hop(1.02,1,.16)
+ p.flat=t>.94?7:0;return p
+}
 function knight(u,t){
  const cut=u.swing>0,heavy=u.combo===2,swing=cut?cutPose(u):null,calm=reduced.matches?0:1,k=heroSize
  const fade=cut?Math.min(1,Math.max(0,(moves[u.combo].length-u.swing-moves[u.combo].start-moves[u.combo].active)/.088)):0
@@ -80,43 +109,51 @@ function knight(u,t){
  const gait=u.floor?(u.gait||0):0,rush=u.rush||0,phase=u.phase||0
  const air=u.floor||!u.hp?0:Math.max(-1,Math.min(1,u.vy/jumpSpeed))*Math.min(1,(floor-u.y)/8)
  const flinch=u.hurt>0&&!cut?-(u.hurtPower>=20?3:2)*Math.min(1,u.hurt/.16)*u.hitFrom*u.dir:0
- const block=guardingNow(u)||(!cut&&u.clash>.1),dropped=!u.hp&&deathAge>.1,brace=block?1:0,struck=u.clash>0?u.clash/.3:0
+ const block=u.hp&&(guardingNow(u)||(!cut&&u.clash>.1)),dropped=!u.hp&&deathAge>.1
+ // The shield protects him from the moment it is asked for. The arm takes a few frames
+ // to show it: out, round to face the blow, a touch too far, and settled.
+ const lapse=Math.max(0,Math.min(.1,time-(u.shieldSeen??time)));u.shieldSeen=time
+ u.shieldUp=u.clash>0&&block||!calm?+block:Math.max(0,Math.min(1,(u.shieldUp||0)+(block?lapse/.11:-lapse/.13)));if(cut)u.shieldUp=0
+ const up=u.shieldUp,brace=up*up*(3-2*up),over=block?Math.sin(Math.PI*Math.min(1,up))*1.6:0,struck=u.clash>0?u.clash/.3:0
  const lean=cut?swing.lean-recoil:gait+4*rush+flinch-air*.5-brace*(.4+2*struck)
  const breath=u.floor&&!cut&&calm?round(.5-.5*Math.cos(t*3.1))*(gait>.3?0:1):0
  const compression=u.floor&&u.landAge<.16?3*u.landForce*Math.sin(Math.PI*Math.sqrt(u.landAge/.16)):0,bob=calm*.8*gait*Math.cos(4*Math.PI*(phase-.055))
  const dip=(cut?swing.dip:breath*.8+gait*.6+bob+air*.8+brace*(1+struck))+compression
- const angle=cut?swing.angle:block?-2.15:guardAngle+.7*rush-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*phase)
+ const angle=cut?swing.angle:guardAngle-.72*brace+.7*rush-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*phase)
  // Walking, the sword arm swings against the leg beneath it. Hit, it is thrown wide.
- const pump=Math.sin(2*Math.PI*phase)*gait,rest=block?[-3.4,-12]:[6.4+1.3*pump-1.6*Math.abs(flinch),-8.6-air*1.6-1.2*Math.abs(flinch)+.5*Math.abs(pump)]
+ const pump=Math.sin(2*Math.PI*phase)*gait,rest=[6.4+1.6*brace+1.3*pump-1.6*Math.abs(flinch),-8.6-air*1.6-1.4*brace-1.2*Math.abs(flinch)+.5*Math.abs(pump)]
  const hold=cut?swing.reach:0,aim=cut?heroHand(u.combo,!swing.trail?cuts[u.combo][0]:hold<1?cuts[u.combo][2]:angle):rest
  let gripX=lean+rest[0]+(aim[0]-rest[0])*hold,gripY=dip+rest[1]+(aim[1]-rest[1])*hold
  // Feet. On the ground one stays planted while the other swings past it.
  const progress=u.jumping?Math.min(1,Math.max(0,(u.vy+jumpSpeed)/(jumpSpeed+64))):0,tuck=u.jumping?Math.sin(Math.PI*progress)**2:0,lunge=cut?swing.lunge:0
- const feet=[],toe=[],limp=u.hp?0:easeStep(deathAge,.04,.2)*(1-easeStep(deathAge,.36,.5))
+ const feet=[],toe=[]
  for(const i of [0,1]){
   // The far leg leads. A cut drives off the back foot, and a guard sits between the two.
   const s=guardStep((phase+(i?.5:0))%1),stance=(i?3.4:-3.6)*(1-.75*gait)+(i?.8:-1)*brace
-  const x=stance+s.shift*(1+.5*rush)*gait+(i?3.4:-2.4)*lunge+(i?1.8:-1.8)*tuck-(i?.4:2)*Math.max(0,-air)+(i?1.4:-.6)*Math.max(0,air)-(i?0:1.6)*Math.min(1,Math.abs(flinch)/2)+(i?2.4:.6)*limp
-  const up=s.lift*(3.1+2.2*rush)*gait+(i?3.8:2)*tuck+(i?2.2:1.4)*limp
+  const x=stance+s.shift*(1+.5*rush)*gait+(i?3.4:-2.4)*lunge+(i?1.8:-1.8)*tuck-(i?.4:2)*Math.max(0,-air)+(i?1.4:-.6)*Math.max(0,air)-(i?0:1.6)*Math.min(1,Math.abs(flinch)/2)
+  const up=s.lift*(3.1+2.2*rush)*gait+(i?3.8:2)*tuck
   // Push off the ball of the foot, land on the heel, and point both in the air going up.
   const off=Math.max(0,-s.shift/4.5-.35)*(1-Math.min(1,s.lift*1.6)),land=Math.max(0,s.shift/4.5-.3)
   feet.push([x/k,-up/k]);toe.push(gait*(1.3*land-1.9*off)-(i?0:1.8)*lunge-1.8*Math.max(0,-air)*(i?.6:1)+1*Math.max(0,air))
  }
- // Falling, his empty hand flies up and drops beside his head.
- if(dropped){const f=easeStep(deathAge,.1,.26),g=easeStep(deathAge,.34,.52);gripX=7-8.4*f+1.5*g;gripY=-9-10.5*f+4*g}
  const wind=Math.max(0,gait*1.6+rush*5+lunge*1.4+Math.max(0,flinch)*.4),drift=u.floor?0:Math.max(-1.5,Math.min(5,u.vy/jumpSpeed*5+1))
  c.save();c.translate(round(u.x*arenaScale)/arenaScale,round(u.y*arenaScale)/arenaScale);c.scale(u.dir,1)
+ // Struck down in the air, he comes to the floor as he folds.
+ if(!u.hp)c.translate(0,(floor-u.y)*Math.min(1,deathAge/.36)**2)
  clayBegin(k)
- drawHeroBody(u,{lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,block,shove:u.clash>0?round(2*u.clash/.24):0,look:u.clash>0?u.stunFlash?'stun':'lit':'plain',sling:[7-1.2*pump-10.4*hold,-8.8-1.6*air-.6*hold],grip:[gripX/k,gripY/k]})
- // With the shield up the blade is held back over his shoulder, behind him.
- if(block&&!dropped){c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()}
- clayShow(0,0)
+ const shove=u.clash>0?round(2*u.clash/.24):0,body={lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,raise:brace,shove,sling:[7-1.2*pump-10.4*hold,-8.8-1.6*air-.6*hold],grip:[gripX/k,gripY/k]}
+ drawHeroBody(u,u.hp?body:heroDeath(body));clayShow(0,0)
+ if(up>=.3){
+  // The blade stands between his helmet and the shield, where both can be seen.
+  c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()
+  clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over,dip/k-10.6-over*.7],true,u.clash>0?u.stunFlash?'stun':'lit':'plain',.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
+ }
  // The scene holds nothing but him at this point.
  if(spriteFlash){c.globalCompositeOperation='source-atop';box(-60,-80,120,120,spriteFlash);c.globalCompositeOperation='source-over'}
  if(block&&u.clash>0&&!u.stunFlash){const radius=round(7+(.24-u.clash)*35);for(let i=0;i<16;i++){const a=i*Math.PI/8;box(4+radius*Math.cos(a),-11+radius*Math.sin(a),2,1,sky)}}
  c.save();c.translate(lean,dip);if(cut&&swing.trail&&fade<1)drawHeroTrail(u,swing,fade,heavy,t);c.restore()
- if(!dropped){
-  c.translate(round(gripX),round(gripY));if(!block)drawSword(angle,u.charges>0||(cut&&u.boost),t)
+ if(!dropped&&up<.3){
+  c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0||(cut&&u.boost),t)
   box(-2,-2,4,4,heroTrim[0]);box(-1,-1,3,3,heroTrim[1]);box(-1,-1,2,1,heroTrim[3])
  }
  c.restore()

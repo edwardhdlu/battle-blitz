@@ -420,8 +420,13 @@ function drawSword(angle,charged,t){
  const dx=Math.cos(angle),dy=Math.sin(angle)
  const tx=round(dx*bladeLength),ty=round(dy*bladeLength)
  if(charged){
-  c.save();c.globalAlpha*=.32
-  for(let i=5;i<=bladeLength;i+=2)box(dx*i-2,dy*i-2,5,5,'#16caff')
+  // The glow hugs the blade and thins toward its point, whichever way it is held.
+  c.save();const full=c.globalAlpha
+  for(let y=Math.min(0,ty)-5;y<=Math.max(0,ty)+5;y++)for(let x=Math.min(0,tx)-5;x<=Math.max(0,tx)+5;x++){
+   const along=x*dx+y*dy,wide=3.6*Math.min(1,(bladeLength+3-along)/7,(along-2)/3),edge=Math.abs(y*dx-x*dy)
+   if(along<3||edge>=wide)continue
+   c.globalAlpha=full*(edge<wide-1.4?.6:.28);box(x,y,1,1,'#16caff')
+  }
   c.restore()
   const glint=5+(t*20)%12
   box(dx*glint-2,dy*glint,5,1,sky);box(dx*glint,dy*glint-2,1,5,ivory)
