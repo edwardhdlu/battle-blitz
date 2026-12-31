@@ -7152,7 +7152,7 @@ function advanceMimic(o,dt){
   // Nobody can wait forever. In the end it is hungrier than it is patient.
   if(a.t>7)wakeMimic(o)
  }else if(a.kind==='wake'){
-  if(crossed(.42)){shakeAge=0;shakeStrength=4;noise(700,2600,.5,.5);beep(120,420,.55,.2,'sawtooth');mimicCoins(o,14)}
+  if(crossed(.42)){unmaskMimic();shakeAge=0;shakeStrength=4;noise(700,2600,.5,.5);beep(120,420,.55,.2,'sawtooth');mimicCoins(o,14)}
   if(crossed(1.2)){noise(2400,300,.1,.4);beep(170,60,.14,.24)}
   if(a.t>1.5)nextMimicAct(o)
  }else if(a.kind==='gold'){
@@ -7208,6 +7208,8 @@ function advanceMimic(o,dt){
  }
  if(o.act===a)flyCoins(o,dt)
 }
+// Until now the name over its health was as innocent as the rest of it.
+function unmaskMimic(){ui('bossName').textContent='HUNGRY MIMIC';canvas.setAttribute('aria-label',canvas.getAttribute('aria-label').replace('Treasure Chest','Hungry Mimic'))}
 function wakeMimic(o){o.act={kind:'wake',t:0};noise(400,900,.3,.25)}
 function coinAt(o,s){
  const [x,y]=s.from,tx=player.x+13,ty=floor-14
@@ -7481,7 +7483,41 @@ function drawMimic(o){
  if(p.gold>.05&&o.hp){const [x,y]=mimicMouth(o);c.save();c.globalCompositeOperation='source-atop';drawGlow(round(x+18),round(y-6),30,'#ffc84a',.5*p.gold);c.restore()}
 }
 function mimicShadow(o){const p=mimicPose(o);groundShadow(o.x+p.dx,34,Math.max(0,-p.dy))}
-let vaultLayer=null
+let vaultLayer=null,vaultFlag=null
+const flagW=60,flagH=46
+// Whose gold it is.
+function buildFlag(){
+ const layer=document.createElement('canvas');layer.width=flagW;layer.height=flagH;const g=layer.getContext('2d')
+ const dot=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h)}
+ // Black cloth, with worn folds and a hem that has seen some weather.
+ for(let x=0;x<flagW;x++){
+  const end=flagH-2-[0,1,0,2,5,3,1,0,0,1,3,7,4,1,0,1,0,2,1,0][Math.floor(x/1.5)%20]-(x<2||x>flagW-3?2:0),fold=Math.sin(x*.42+.6)+.5*Math.sin(x*.9)
+  dot(x,0,1,end,fold>.75?'#20222f':fold<-.75?'#0a0b12':'#14151f');dot(x,end-1,1,1,'#2c2f40');dot(x,0,1,2,'#33374a')
+ }
+ for(const [x,y,w,h] of [[7,31,2,3],[51,9,2,2],[47,35,3,2]])g.clearRect(x,y,w,h)
+ const bone='#968f80',lit='#b8b09d',dim='#686256',ink='#0b0c13'
+ const disc=(cx,cy,rx,ry,k)=>{for(let y=Math.ceil(cy-ry);y<=cy+ry;y++){const w=Math.floor(rx*Math.sqrt(Math.max(0,1-((y-cy)/ry)**2)));dot(cx-w,y,2*w+1,1,k)}}
+ for(const way of [-1,1]){
+  const at=f=>[30+way*(f*18),29-f*9]
+  const shaft=(grow,k,dy=0)=>{for(let i=-40;i<=40;i++){const [x,y]=at(i/40);dot(Math.round(x),Math.round(y)-1-grow+dy,1,3+2*grow,k)}for(const e of [-1,1]){const [x,y]=at(e);for(const [a,b] of [[e*way*1,-2.4],[e*way*1.6,2]])disc(Math.round(x+a),Math.round(y+b+dy),2+grow,2+grow,k)}}
+  shaft(1,ink);shaft(0,bone)
+  for(let i=-36;i<=36;i++){const [x,y]=at(i/40);dot(Math.round(x),Math.round(y)+1,1,1,dim)}
+ }
+ disc(30,14,11,10,ink);dot(23,20,15,9,ink)
+ disc(30,14,10,9,bone);dot(24,20,13,7,bone);disc(28,11,6,4,lit);dot(38,12,2,6,dim);dot(35,21,2,6,dim)
+ for(const x of [25,35])disc(x,15,3,3,ink);dot(24,13,2,1,'#2c2f40');dot(34,13,2,1,'#2c2f40')
+ dot(30,18,1,3,ink);dot(29,20,3,1,ink);for(const x of [26,28,30,32,34])dot(x,23,1,4,ink);dot(24,23,13,1,dim)
+ return layer
+}
+// Hung from a pole over the vault door. The hem stirs, the top hardly at all.
+function drawFlag(t){
+ vaultFlag??=buildFlag();// Lower on a squat screen, clear of the health bar.
+ const X=72-flagW/2,Y=Math.max(-17,round(floor-viewHeight*.78)+25)
+ for(let y=0;y<flagH;y++)c.drawImage(vaultFlag,0,y,flagW,1,X+round(2.2*(y/flagH)**1.3*Math.sin(t*1.3-y*.11)),Y+y,flagW,1)
+ for(const x of [X+3,X+flagW-5])box(x,Y-3,2,4,'#7c5a2a')
+ for(const x of [X-6,X+flagW+3])box(x,Y-5,3,5,'#b98d3a')
+ box(X-4,Y-4,flagW+8,1,'#8a662c');box(X-4,Y-3,flagW+8,2,'#4a3420')
+}
 function buildVault(){
  const layer=document.createElement('canvas');layer.width=160;layer.height=290
  const g=layer.getContext('2d');g.translate(8,120);g.drawImage(vaultArt,-8,-120)
@@ -7500,6 +7536,7 @@ function drawVault(t,o){
  const flick=reduced.matches?0:Math.sin(t*7)*.05+Math.sin(t*11.3)*.04;for(const x of [16,128])drawGlow(x,42,30,'#ffa63c',.42+flick)
  if(!vaultLayer&&vaultArt.complete&&vaultArt.naturalWidth)vaultLayer=buildVault()
  if(p.hoard>0&&hoardArt.complete){c.save();c.beginPath();c.rect(-20,-200,200,200+ledgeTop+1);c.clip();c.drawImage(hoardArt,82,50+round(44*(1-p.hoard)));c.restore()}
+ drawFlag(still)
  if(vaultLayer)c.drawImage(vaultLayer,-8,-120)
  c.restore()
 }
@@ -7909,7 +7946,7 @@ function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3,4,5,6,7,8,9,10,11].includes(requestedLevel)?requestedLevel:1
-const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Hungry Mimic']
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Treasure Chest']
 // Set to true to show the parry tip and the line of lore under READY?
 const introLines=false
 const bossLore=[

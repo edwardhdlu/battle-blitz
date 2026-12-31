@@ -131,7 +131,7 @@ His wings tear, a horn snaps and the blade of his tail breaks as he weakens. His
 
 ## Level 11 · Hungry Mimic
 
-Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. It is a chest in a vault that does nothing until it is hit, or until seven seconds have gone by. Shut, it cannot be hurt. Every opening starts with a rattle and a crack of the lid, and the crack says what is coming:
+Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. The health bar calls it Treasure Chest until it wakes. It is a chest in a pirate's vault, under his flag, that does nothing until it is hit, or until seven seconds have gone by. Shut, it cannot be hurt. Every opening starts with a rattle and a crack of the lid, and the crack says what is coming:
 
 - **Gold:** warm light and the chink of coins. A real opening.
 - **Teeth:** a creak and a pair of eyes. Bites to parry; parry them all perfectly and the lid jams open.

@@ -182,7 +182,7 @@ function enraged(o){return level===1&&o.hp<=bossMaxHP/2}
 function bossSpeed(){return level===4?golemSpeed(enemy):enraged(enemy)?1.25:1}
 const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const initialLevel=[2,3,4,5,6,7,8,9,10,11].includes(requestedLevel)?requestedLevel:1
-const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Hungry Mimic']
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Treasure Chest']
 // Set to true to show the parry tip and the line of lore under READY?
 const introLines=false
 const bossLore=[
