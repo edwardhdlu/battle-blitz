@@ -1016,27 +1016,36 @@ const elfColors={X:ink,V:'#34224f',P:'#644197',L:'#a573dd',H:'#d7b7ff',
 function cloakDamage(a){
  return Math.min(3,Math.floor(4*(1-a.hp/bossMaxHP)))
 }
-function dagger(x,y,angle,length=10){
- const dx=Math.cos(angle),dy=Math.sin(angle)
- const shaft=(a,b,n,col)=>line(x+a*dx-n*dy,y+a*dy+n*dx,x+b*dx-n*dy,y+b*dy+n*dx,col)
- shaft(-3,1,0,ink)
- shaft(1,length,0,ivory);shaft(2,length-2,1,'#71d7da')
- shaft(2,5,2,'#456c94')
- line(x+dx-2*dy,y+dy+2*dx,x+dx+2*dy,y+dy-2*dx,gold)
- box(x-1,y-1,3,3,ink);box(x,y,1,1,elfColors.P)
+// A throwing knife: leaf blade, gold collar, bound grip, and a strip of her scarf tied to
+// the ring. Drawn pointing along x, then turned to its line of flight.
+function throwingKnife(age,held){
+ const wave=reduced.matches?0:age*46,S=elfBlade
+ if(!held)for(const [y,n,w] of [[1.4,8,2],[-.6,11,2.7]]){
+  const P=[];for(let i=0;i<=5;i++){const f=i/5;P.push([-4.8-n*f,y*f+Math.sin(wave-f*6+y)*2.4*f,Math.max(.8,w*(1-f**2.2))])}
+  clayShade(clayTube(P),elfScarf,{R:2,edge:y<0,soft:elfScarf[0]})
+ }
+ puff([[-6.2,0],[-4.8,-1.6],[-3.2,0],[-4.8,1.6]],clayGold,{R:2,soft:clayGold[0]})
+ rod([[-3.6,0,2.5],[0,0,2.5]],clayHide,{soft:clayHide[0]});marks([[-2,-1],[-2,0]],clayHide[4])
+ slab([[.6,-1.2],[4.6,-2.9],[8,-2.4],[13.6,0],[8,2.4],[4.6,2.9],[.6,1.2]],S,{R:3})
+ // The ground edge above catches the light, the one below does not.
+ crease([[2,-1],[5,-2],[9,-1.4],[12,0]],'#ffffff');crease([[2,0],[11,0]],S[1]);crease([[3,1.4],[6,1.8],[10,1]],S[2])
+ puff([[-.6,-2.9],[1.4,-2.6],[1.4,2.6],[-.6,2.9]],clayGold,{R:2,soft:clayGold[0]});markAt(0,-2,clayGold[4])
+}
+// Where a knife's collar is: from her open hand to the knight's shield.
+function knifeAt(a,beat,p){
+ const far=assassinGap+leapDistance+elfBack-11*elfSize,high=volleyHeight(beat-knifeFlight)+10*elfSize
+ return [player.x+a.origin*(far+(15-far)*p),floor-high+(high-11)*p]
 }
 function drawKnives(a){
  if(a.attack!=='volley'||finished())return
  for(const beat of comboTimes){
-  const p=1-(beat-a.clock)/knifeFlight
+  const age=a.clock-beat+knifeFlight,p=age/knifeFlight
   if(p<0||p>=1)continue
-  // Start at the extended wrist and arrive tip-first at the impact beat.
-  const distance=assassinGap+leapDistance-11
-  const drop=volleyHeight(beat-knifeFlight)
-  const x=player.x+a.origin*(distance-(distance-7)*p),y=floor-10-drop*(1-p)
-  const angle=Math.atan2(drop,-a.origin*(distance-7))
-  line(x,y,x-9*Math.cos(angle),y-9*Math.sin(angle),'#805fc2')
-  dagger(x,y,angle,7)
+  const [x,y]=knifeAt(a,beat,p),[X,Y]=knifeAt(a,beat,1),[u,v]=knifeAt(a,beat,0),turn=Math.atan2(Y-v,Math.abs(X-u)),long=Math.min(26,Math.hypot(x-u,y-v))
+  // The air closes behind it.
+  if(!reduced.matches)for(let i=6;i<long;i++){const f=1-i/26;c.globalAlpha=.55*f;for(const k of [-2,2])box(round(x+a.origin*Math.cos(turn)*i),round(y-Math.sin(turn)*i+k*f),1,1,k<0?'#d7c4ff':'#805fc2')}
+  c.globalAlpha=1
+  clayBegin(1,-a.origin);clayAt.turn=turn;throwingKnife(age);clayShow(round(x),round(y))
  }
 }
 // Drawn on a slightly bigger frame than her moves are planned on, and set back to match.
@@ -1133,7 +1142,10 @@ function drawAssassin(a){
   const far=hand<0,sx=lean+(far?-2.4:1.6),ex=(sx+x)/2-hand*(2-drive),ey=(shoulder+y)/2+2.6-2*stab,cloth=far?P.slice(0,4):P.slice(0,5),hide=far?N.slice(0,4):N
   rod([[sx,shoulder+.6,4.2],[ex,ey,3.6]],cloth,{soft:P[0]});rod([[ex,ey,3.9],[(ex+x)/2,(ey+y)/2,3.6],[x,y,2.8]],hide,{soft:N[0]})
   crease([[(ex+x)/2-1,(ey+y)/2-1.6],[(ex+x)/2+1,(ey+y)/2+1.6]],L[3])
-  if(blade>0)elfDagger(x,y,angle,4+6*blade,lit)
+  if(blade>0&&volley&&!open){
+   // The knife in her hand is the one that leaves it.
+   const at=clayAt,[px,py]=clayPoint(x,y);clayAt={...at,k:.4+.6*blade,x:px,y:py,turn:angle};throwingKnife(0,true);clayAt=at
+  }else if(blade>0)elfDagger(x,y,angle,4+6*blade,lit)
   else puff([[x-1.6,y-1.4],[x+1.6,y-1.4],[x+1.8,y+1.4],[x-1.4,y+1.4]],elfSkin,{R:2,soft:elfSkin[0]})
   if(live&&a.attack==='flurry'&&hand===1)strikes.push(['glint',x+10*Math.cos(angle),y+10*Math.sin(angle)])
  }
