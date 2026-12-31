@@ -5578,13 +5578,21 @@ function ogrePlate(state){
   crease([[1,-8],[4,-4],[0,-1],[4,3],[2,8]],'#0b0d1b');crease([[4,-4],[8,-3]],'#0b0d1b');crease([[2,-8],[5,-4],[1,-1],[5,3]],st[4])
  }
 }
-// Drawn pointing up, and turned to follow the forearm. The knuckles always lead.
-function ogreGlove(hot){
- const st=hot?ogreHotSteel:claySteel,go=clayGold
- puff([[-5.4,8.6],[5.4,8.6],[6.6,3.6],[0,2.6],[-6.6,3.6]],st,{R:4,spec:.3,soft:claySteel[0]});crease([[-6,4.6],[0,3.6],[6,4.6]],go[2])
- puff([[-7,3.6],[-7.6,-2],[-5.6,-6.4],[0,-7.6],[5.6,-6.4],[7.6,-2],[7,3.6],[0,5]],st,{R:7,spec:.45,bias:.1,soft:claySteel[0]})
- for(let i=0;i<4;i++){const a=-5.3+i*3.5;rod([[a,-5,3.8],[a*.97,-.4,3.4]],st.slice(1),{bias:.16,soft:claySteel[0]});markAt(a-.4,-5.6,go[3]);markAt(a+.6,-5,go[1])}
- rod([[-6.4,3,3.2],[-3.4,2.4,3.4],[.4,1.6,2.8]],st.slice(1),{bias:.12,soft:claySteel[0]})
+// Drawn pointing up, and turned to follow the forearm, so the knuckles always lead.
+// thumb is the side it is on. From the palm side we see four curled fingers with the
+// thumb folded over them, and from the back a plate with the knuckles along its edge.
+function ogreGlove(hot,back,thumb){
+ const st=hot?ogreHotSteel:claySteel,go=clayGold,soft=claySteel[0],T=P=>P.map(([x,y,...w])=>[x*thumb,y,...w])
+ puff([[-5.4,8.6],[5.4,8.6],[6.6,3.6],[0,2.6],[-6.6,3.6]],st,{R:4,spec:.3,soft});crease([[-6,4.6],[0,3.6],[6,4.6]],go[2])
+ if(back)rod(T([[6,4,3.4],[8,.6,3.8],[7.4,-3,3]]),st.slice(1),{bias:.06,soft})
+ puff([[-7,3.6],[-7.6,-2],[-5.6,-6.4],[0,-7.6],[5.6,-6.4],[7.6,-2],[7,3.6],[0,5]],st,{R:7,spec:.45,bias:.1,soft})
+ if(back){
+  puff([[-5,2.6],[-5.4,-1.4],[-3,-3.4],[3,-3.4],[5.4,-1.4],[5,2.6],[0,3.8]],st,{R:4,spec:.5,bias:.1,soft:st[1]});crease([[-4.6,1.6],[0,2.8],[4.6,1.6]],go[2])
+  for(let i=0;i<4;i++){const x=-5.3+i*3.5,y=-4.5-(i===1||i===2?.8:0);puff([[x-1.9,y+1.6],[x-1.7,y-1.2],[x+1.7,y-1.2],[x+1.9,y+1.6]],st.slice(1),{R:2,bias:.12,soft});markAt(x,y,go[3]);markAt(x+1,y+1,go[1])}
+ }else{
+  for(let i=0;i<4;i++){const x=-5.3+i*3.5;rod([[x,-5,3.8],[x*.97,-.4,3.4]],st.slice(1),{bias:.16,soft});markAt(x-.4,-5.6,go[3]);markAt(x+.6,-5,go[1])}
+  rod(T([[7,3.4,3.6],[5.2,1.4,3.8],[.4,1.4,3]]),st.slice(1),{bias:.12,soft})
+ }
 }
 const ogreHotSteel=['#4a1c1c','#8a3020','#cc5a2c','#ff9a48','#ffd48a','#fff6d8']
 function ogreHead(dead){
@@ -5667,13 +5675,17 @@ function drawOgre(o,impact,dir,moveHit){
  }
  stamp('head'+!o.hp,()=>ogreHead(!o.hp),head[0]-1,-head[1]+7.4,{soft:g[0]})
  stamp('knot',ogreKnot,head[0]-.4-twist*2,-head[1]-3.4,{f:-1,soft:plume[0]})
- for(const {elbow,fist} of arms){
+ for(const {elbow,fist,side} of arms){
   const ex=elbow[0],ey=-elbow[1],x=fist[0],y=-fist[1],ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,q=f=>[ex+ax*f,ey+ay*f],hot=glow?ogreHotSteel:st
   rod([[ex-ux,ey-uy,9.4],[...q(.3),11.6],[...q(.68),8.6]],hot,{spec:.5,soft:st[0]})
   if(l>6){for(const [f,w] of [[.03,4.2],[.36,5]]){const [a,b]=q(f);crease([[a+uy*w,b-ux*w],[a+ux,b+uy],[a-uy*w,b+ux*w]],go[2])}const [a,b]=q(.2);rivet(a,b)}
   // Turned in steps of a sixteenth, so there are only so many to work out.
   const turn=round((Math.atan2(uy,ux)+Math.PI/2)/(Math.PI/8))*(Math.PI/8)
-  stamp('glove'+!!glow,()=>ogreGlove(glow),x,y,{turn})
+  // His hands turn over as a real pair would. Raised, both show us the palm side with the
+  // thumbs in. The far one rolls over as it is thrown across him, and once they point at
+  // the floor we see the backs of both.
+  const back=side>0?turn>2||turn<-1.3:turn>1.3||turn<-1.9,thumb=(side>0)===back?1:-1
+  stamp('glove'+[!!glow,back,thumb],()=>ogreGlove(glow,back,thumb),x,y,{turn})
  }
  clayShow(0,0)
  if(o.hp&&stunned(o))for(let i=0;i<3;i++){
