@@ -32,6 +32,25 @@ svg{height:9cqw;width:10cqw;fill:var(--rim);shape-rendering:crispEdges}
 kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 @media(pointer:fine){kbd{display:inline}}
 #attack{--bg:#693545;--rim:#ff9974}#block{--bg:#214764;--rim:#86e5fa}#jump{--bg:#383464;--rim:#c6b8ff}
+#hintRow{position:relative;flex:none;display:flex;align-items:center}#hintRow #hint{flex:1}
+#help{position:absolute;right:0;flex:none;margin:0;padding:0;width:7.4cqw;height:7.4cqw;font-size:5.4cqw;line-height:1;--bg:#2a2c4a;--rim:#6d70a0}#help::after{content:"";position:absolute;inset:-2.4cqw}
+main{position:relative}
+#howto{position:absolute;inset:0;z-index:5;display:grid;overflow:auto;touch-action:pan-y;padding:max(3cqw,env(safe-area-inset-top)) 4cqw max(3cqw,env(safe-area-inset-bottom));background:#070913d9}
+#card{margin:auto;width:100%;background:#1a1c33;padding:4.6cqw 4.6cqw 5cqw;box-shadow:0 0 0 max(2px,.55cqw) #080b15,0 0 0 max(4px,1.1cqw) #c09a50,0 0 0 max(6px,1.65cqw) #080b15}
+#card h1{font-size:9cqw;font-weight:400;line-height:1;margin:0 0 3.4cqw;text-align:center;text-shadow:0 .7cqw #0008}
+#card dl{margin:0;display:grid;gap:3cqw}#card dl>div{display:grid;grid-template-columns:12cqw 1fr;column-gap:3.4cqw;align-items:center}
+#card dl svg{grid-row:1/3;width:12cqw;height:12cqw;padding:2cqw;background:var(--bg);box-shadow:inset 0 0 0 max(2px,.5cqw) var(--rim)}
+#card dt{font-size:5.6cqw;line-height:1;color:var(--rim);align-self:end}#card dd{margin:.6cqw 0 0;font-size:4.7cqw;line-height:1.1;color:#ddd9ed;align-self:start}
+#card b{font-weight:400;color:#fff4cf}#card .red{color:#ff8787}
+.a{--bg:#693545;--rim:#ff9974}.b{--bg:#214764;--rim:#86e5fa}.j{--bg:#383464;--rim:#c6b8ff}.s{--bg:#5c3a1c;--rim:#ffc45c}
+#card .parry{padding:3cqw;margin:0 -1.6cqw;background:#143049;box-shadow:inset 0 0 0 max(2px,.5cqw) #4fa9c8}
+#timing{grid-column:1/3;position:relative;height:5cqw;margin:2.4cqw 0 0;display:flex;font-size:3.9cqw;line-height:5cqw;text-align:center;color:#a9c4d8;background:#0c1c2e}
+#timing span{flex:59}#timing span+span{flex:41;background:#86e5fa;color:#0c1c2e}
+#timing i{position:absolute;top:-1cqw;bottom:-1cqw;left:0;width:max(3px,1cqw);background:#fff4cf;box-shadow:0 0 0 max(1px,.3cqw) #080b15;animation:timing 2.2s linear infinite}
+@keyframes timing{0%{left:0}62%,100%{left:calc(100% - 1cqw)}}
+@media(prefers-reduced-motion:reduce){#timing i{animation:none;left:88%}}
+#ready{display:block;width:100%;margin:4.6cqw 0 1.6cqw;padding:2.6cqw 0;font-size:6.4cqw;--bg:#693545;--rim:#ff9974}
+#ready:focus-visible,#help:focus-visible{outline:max(2px,.6cqw) solid #fff4cf;outline-offset:1.4cqw}
 </style>
 <main>
 <div id="arena">
@@ -39,12 +58,23 @@ kbd{font:3.7cqw Jersey;color:#aba9be;display:none}
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
-<p id="hint" aria-live="polite">Tap Attack to begin</p>
+<section id="hintRow"><p id="hint" aria-live="polite">Tap Attack to begin</p><button id="help" aria-label="How to play">?</button></section>
 <nav>
 <button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span>ATTACK <kbd>J</kbd></span></button>
 <button id="block" data-key="k"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><span>BLOCK <kbd>K</kbd></span></button>
 <button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
 </nav>
+<div id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoTitle" hidden><div id="card">
+<h1 id="howtoTitle">HOW TO PLAY</h1>
+<dl>
+<div class="a"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><dt>ATTACK <kbd>J</kbd></dt><dd>Strike when the boss drops its guard. The third hit in a row is the strongest.</dd></div>
+<div class="b"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><dt>BLOCK <kbd>K</kbd></dt><dd>Stops a hit but costs stamina. Hold it to keep your shield up.</dd></div>
+<div class="b parry"><svg viewBox="0 0 20 20"><path d="M9 0h2v6h1v2h2v1h6v2h-6v1h-2v2h-1v6H9v-6H8v-2H6v-1H0V9h6V8h2V6h1z"/></svg><dt>PERFECT PARRY</dt><dd>Tap Block <b>just before the hit lands</b>. You get stamina back, and your next strike is free and hits harder.</dd><div id="timing" aria-hidden="true"><span>BLOCK</span><span>PARRY!</span><i></i></div></div>
+<div class="j"><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><dt>JUMP <kbd>Space</kbd></dt><dd><b class="red">Glowing red</b> attacks can't be blocked. Jump over them.</dd></div>
+<div class="s"><svg viewBox="0 0 20 20"><path d="M11 0L3 11h5l-2 9 11-13h-6l3-7z"/></svg><dt>STAMINA</dt><dd>Attacking, blocking and jumping all use it. It refills over time.</dd></div>
+</dl>
+<button id="ready">GOT IT</button>
+</div></div>
 </main>
-<script src="light.js?v=climb9"></script><script src="art.js?v=climb9"></script><script src="assassin.js?v=climb9"></script><script src="mage.js?v=climb9"></script><script src="golem.js?v=climb9"></script><script src="duelist.js?v=climb9"></script><script src="wolves.js?v=climb9"></script><script src="djinn.js?v=climb9"></script><script src="gorgon.js?v=climb9"></script><script src="clay.js?v=climb9"></script><script src="ogre.js?v=climb9"></script><script src="wear.js?v=climb9"></script><script src="hermit.js?v=climb9"></script><script src="wyvern.js?v=climb9"></script><script src="endings.js?v=climb9"></script><script src="game.js?v=climb9"></script>
+<script src="light.js?v=howto12"></script><script src="art.js?v=howto12"></script><script src="assassin.js?v=howto12"></script><script src="mage.js?v=howto12"></script><script src="golem.js?v=howto12"></script><script src="duelist.js?v=howto12"></script><script src="wolves.js?v=howto12"></script><script src="djinn.js?v=howto12"></script><script src="gorgon.js?v=howto12"></script><script src="clay.js?v=howto12"></script><script src="ogre.js?v=howto12"></script><script src="wear.js?v=howto12"></script><script src="hermit.js?v=howto12"></script><script src="wyvern.js?v=howto12"></script><script src="endings.js?v=howto12"></script><script src="howto.js?v=howto12"></script><script src="game.js?v=howto12"></script>
 </html>
