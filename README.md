@@ -139,3 +139,5 @@ Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. The 
 
 At half health it swallows the hoard behind it and comes back enraged, crusted in the gold, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins** spat one after another, which can be parried straight back. Return them all and it chokes.
 
+When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 20 follow from that: the coin is a pirate's, and the sea wants it back.
+
