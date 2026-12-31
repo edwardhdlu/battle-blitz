@@ -110,3 +110,17 @@ Beat the Gorgon or open http://localhost:8010/?level=9. He has 600 HP and hides 
 Nothing but the rhythms can hurt him while he has the bell. The gold half of his health bar is what is left of it, in three pieces, one for each rhythm.
 
 The third rhythm shatters the bell for another 100 damage. He grabs a shard for a sword and the crown for a shield, ENRAGED flashes up, and he attacks in the same three rhythms, in order, with a low red cut to jump after each. He settles behind his shield first every time. One knock on it means a rhythm is coming, and its first blow lands 1.5 seconds after the knock. The low cut has no knock, but he glows red for a full second before it lands. Blows do 10 damage and the last of each rhythm 20. Parry a whole rhythm to stagger him for over two seconds. Otherwise the blade sticks for 0.8 seconds. Any other time the shield turns every hit. Below a quarter of his health the shield breaks up. Beaten, he sits down hard, looks up, and the crown of the bell drops over his head.
+
+## Level 10 · Red Wyvern
+
+Beat the Hermit Troll or open http://localhost:8010/?level=10. He has 650 HP and can only be reached when his head is on the ground.
+
+- Bites: three in a row for 10 damage each, in one of two rhythms. His muzzle flashes 0.2 seconds before each. Afterwards he is winded for about 1.4 seconds. Parry every bite in the set and he is staggered for longer.
+- Volley: he takes off and rains down stones and fireballs. A perfect parry knocks a stone back at him for 10 damage, and three in one volley bring him down for 2.5 seconds. Fireballs run on along the ground, so jump them. His outline turns red before he spits one.
+- Fire breath: he breathes in, then breathes fire for just over a second. Hold the shield up the whole time. It drains about 20 stamina, and every moment unguarded burns. He is out of breath afterwards.
+- Tail: jump the red outline to avoid 20 damage.
+- Talons: he flies off, then swoops back across the screen for 20 damage. His talons flash 0.2 seconds before. A perfect parry knocks him out of the air for 1.5 seconds.
+
+He always repeats bites, volley, breath, tail, talons. Below half health he roars once he is back on his feet, and ENRAGED flashes up. He then repeats volley, bites, tail, breath, talons, with four bites, a longer volley that takes four stones to end, two tail sweeps and two passes with his talons.
+
+His wings tear, a horn snaps and the blade of his tail breaks as he weakens. His frames are one indexed picture in `wyvern.js`, with only the changes stored for each stage of damage.
