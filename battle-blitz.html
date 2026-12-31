@@ -829,14 +829,15 @@ function ogrePose(o,impact,dir,moveHit){
   }
   root=blend(root,up.root,guard);fist=blend(fist,up.fist,guard);hint=blend(hint,up.hint,guard)
   if(near&&heavy){
-   // The last one is a hammer, and it never stops turning: down past the hip, up behind
-   // him, a creak of effort at the top, then over at full stretch and through the shield.
-   const raise=ease((dt+load)/.47),creep=clamp((dt+.3)/(.3-drive)),drop=clamp((dt+drive)/drive),fall=drop*drop*(1.6-.6*drop),sink=ease(dt/.07),follow=ease((dt-.025)/.19)
-   const deg=mix(mix(-18,-238,raise)-12*creep,-374,fall)-22*sink,turn=deg*Math.PI/180
-   const reach=mix(19+3*Math.sin(Math.PI*raise)-2*creep,27,ease(drop*2.2))
+   // The last one is a hammer. He draws the fist back under his chin to the shoulder and
+   // cocks it up behind his head, elbow out, then brings it over at full stretch.
+   const raise=ease((dt+load)/.42),creep=ease((dt+.28)/(.28-drive)),drop=clamp((dt+drive)/drive),fall=drop*drop*(1.6-.6*drop),sink=ease(dt/.07),follow=ease((dt-.025)/.19)
+   const turn=(mix(114+9*creep,-14,fall)-22*sink)*Math.PI/180,reach=mix(18-1.5*creep,27,ease(drop*2.2))
    const base=[mix(-3+dx-3*raise,8,ease(drop*1.3)),h+mix(3*raise,-1,drop)]
-   const over=[base[0]+Math.cos(turn)*reach,base[1]+Math.sin(turn)*reach],own=ease((dt+load)/.14)*(1-follow)
-   root=blend(root,base,own);fist=blend(fist,over,own);hint=blend(hint,[Math.sin(turn),-Math.cos(turn)],own)
+   let over=[base[0]+Math.cos(turn)*reach,base[1]+Math.sin(turn)*reach]
+   if(raise<1){const q=1-raise,from=up.fist,via=[-12+dx,h-9];over=over.map((v,i)=>q*q*from[i]+2*q*raise*via[i]+raise*raise*v)}
+   const own=1-follow,bend=drop?blend([-1,.2],[0,-1],ease(drop*2)):blend(up.hint,[-1,.2],ease(raise*1.6))
+   root=blend(root,base,own*ease((dt+load)/.1));fist=blend(fist,over,own);hint=blend(hint,bend,own)
    if(drop>.1&&dt<.05)arc={base,turn,reach,fade:dt>0?1-dt/.05:1,length:Math.min(1.5,drop*1.7)}
   }
   const elbow=ogreElbow(root,fist,hint)
