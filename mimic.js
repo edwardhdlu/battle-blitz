@@ -371,7 +371,7 @@ function drawMimic(o){
 }
 function mimicShadow(o){const p=mimicPose(o);groundShadow(o.x+p.dx,34,Math.max(0,-p.dy))}
 let vaultLayer=null,vaultFlag=null
-const flagW=60,flagH=46
+const flagW=60,flagH=46,flagDrop=24
 // Whose gold it is.
 function buildFlag(){
  const layer=document.createElement('canvas');layer.width=flagW;layer.height=flagH;const g=layer.getContext('2d')
@@ -381,7 +381,6 @@ function buildFlag(){
   const end=flagH-2-[0,1,0,2,5,3,1,0,0,1,3,7,4,1,0,1,0,2,1,0][Math.floor(x/1.5)%20]-(x<2||x>flagW-3?2:0),fold=Math.sin(x*.42+.6)+.5*Math.sin(x*.9)
   dot(x,0,1,end,fold>.75?'#20222f':fold<-.75?'#0a0b12':'#14151f');dot(x,end-1,1,1,'#2c2f40');dot(x,0,1,2,'#33374a')
  }
- for(const [x,y,w,h] of [[7,31,2,3],[51,9,2,2],[47,35,3,2]])g.clearRect(x,y,w,h)
  const bone='#968f80',lit='#b8b09d',dim='#686256',ink='#0b0c13'
  const disc=(cx,cy,rx,ry,k)=>{for(let y=Math.ceil(cy-ry);y<=cy+ry;y++){const w=Math.floor(rx*Math.sqrt(Math.max(0,1-((y-cy)/ry)**2)));dot(cx-w,y,2*w+1,1,k)}}
  for(const way of [-1,1]){
@@ -394,14 +393,24 @@ function buildFlag(){
  disc(30,14,10,9,bone);dot(24,20,13,7,bone);disc(28,11,6,4,lit);dot(38,12,2,6,dim);dot(35,21,2,6,dim)
  for(const x of [25,35])disc(x,15,3,3,ink);dot(24,13,2,1,'#2c2f40');dot(34,13,2,1,'#2c2f40')
  dot(30,18,1,3,ink);dot(29,20,3,1,ink);for(const x of [26,28,30,32,34])dot(x,23,1,4,ink);dot(24,23,13,1,dim)
- return layer
+ // Long rips up from the hem, each narrowing to a point, and a few holes shot through it.
+ for(const [x,top,w,lean] of [[9,22,5,.12],[21,38,4,-.1],[40,37,5,.1],[52,17,6,-.14]])for(let y=top;y<flagH;y++){const k=(y-top)/(flagH-top),n=Math.max(1,Math.round(w*k)),X=Math.round(x+lean*(y-top)-n/2+Math.sin(y*1.7)*.6);g.clearRect(X,y,n,1);dot(X-1,y,1,1,'#2c2f40')}
+ g.clearRect(54,34,6,12);g.clearRect(0,40,8,6);g.clearRect(28,42,7,4)
+ for(const [x,y,r] of [[5,11,2],[53,8,1.6],[14,35,1.4],[45,3,1.2]]){disc(x,y,r+1,r+1,'#2c2f40');for(let j=-2;j<=2;j++){const n=Math.floor(r*Math.sqrt(Math.max(0,1-(j/(r+.3))**2)));if(Math.abs(j)<=r)g.clearRect(x-n,y+j,2*n+1,1)}}
+ // One corner has torn free, so the whole of it sags away from the end that still holds.
+ const hung=document.createElement('canvas');hung.width=flagW;hung.height=flagH+flagDrop;const h=hung.getContext('2d')
+ for(let x=0;x<flagW;x++){const f=1-x/flagW;h.drawImage(layer,x,0,1,flagH,x,Math.round(15*f+(x<17?(17-x)*.5:0)+2.2*Math.sin(Math.PI*Math.min(1,x/(flagW-4)))),1,flagH)}
+ return hung
 }
 // Hung from a pole over the vault door. The hem stirs, the top hardly at all.
 function drawFlag(t){
  vaultFlag??=buildFlag();// Lower on a squat screen, clear of the health bar.
  const X=72-flagW/2,Y=Math.max(-17,round(floor-viewHeight*.78)+25)
- for(let y=0;y<flagH;y++)c.drawImage(vaultFlag,0,y,flagW,1,X+round(2.2*(y/flagH)**1.3*Math.sin(t*1.3-y*.11)),Y+y,flagW,1)
- for(const x of [X+3,X+flagW-5])box(x,Y-3,2,4,'#7c5a2a')
+ const tall=flagH+flagDrop
+ for(let y=0;y<tall;y++)c.drawImage(vaultFlag,0,y,flagW,1,X+round(2.6*(y/tall)**1.3*Math.sin(t*1.3-y*.11)),Y+y,flagW,1)
+ // Two ties still hold. The third kept only a scrap.
+ for(const [x,l] of [[X+flagW-4,4],[X+36,10]])box(x,Y-3,2,l,'#7c5a2a')
+ box(X+3,Y-3,2,4,'#7c5a2a');box(X+1,Y+1,7,2,'#14151f');box(X+2,Y+3,4,2,'#14151f');box(X+3,Y+5,2,2,'#2c2f40')
  for(const x of [X-6,X+flagW+3])box(x,Y-5,3,5,'#b98d3a')
  box(X-4,Y-4,flagW+8,1,'#8a662c');box(X-4,Y-3,flagW+8,2,'#4a3420')
 }
