@@ -119,7 +119,7 @@ The third rhythm shatters the bell for another 100 damage. He grabs a shard for 
 
 Beat the Hermit Troll or open http://localhost:8010/?level=10. He has 650 HP and can only be reached when his head is on the ground.
 
-- Bites: three in a row for 10 damage each, in one of two rhythms. His muzzle flashes 0.2 seconds before each. Afterwards he is winded for about 1.4 seconds. Parry every bite in the set and he is staggered for longer.
+- Bites: three in a row for 10 damage each, in one of two rhythms. His muzzle flashes 0.2 seconds before each. Afterwards he is winded for about a second. Parry every bite in the set and he is staggered for longer.
 - Volley: he takes off and rains down stones and fireballs. A perfect parry knocks a stone back at him for 10 damage, and five in one volley (of seven) bring him down for 2.5 seconds. Anything already in the air when he falls still lands, so deal with it first. Fireballs run on along the ground, so jump them. His outline turns red before he spits one.
 - Fire breath: he breathes in, then breathes fire for just over a second. Hold the shield up the whole time. It drains about 20 stamina, and every moment unguarded burns. He is out of breath afterwards.
 - Tail: jump the red outline to avoid 20 damage. He is straight back on his feet afterwards, so there is no opening.
