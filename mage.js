@@ -1,6 +1,6 @@
 // Breaking the last crystal always plays out the same way: his spells go out, he hangs for
 // a beat, drops, and is down for one full combo and a little over, never two.
-const mageCrystalCount=5,mageStun=1.5,mageHang=.12,mageFall=.44,mageRise=.26
+const mageCrystalCount=5,mageStun=.95,mageHang=.12,mageFall=.44,mageRise=.26
 const mageAttacks={
  spikes:{name:'Bone Spikes',color:'#ffe39c',damage:20,height:16,duration:.09},
  wave:{name:'Necrotic Wave',color:'#68ffae',damage:10,height:12,duration:.06},
@@ -18,11 +18,12 @@ const magePatterns=[
  [['collapse',1.25]]
 ]
 // A jump stays above the hazards for about .45s, so the scythe following one
-// this closely has to be blocked before landing. Every chain leaves time to touch down
+// this closely has to be blocked before landing. Two swings in one chain are kept far
+// enough apart that he is back at rest before he winds up again. Every chain leaves time to touch down
 // before the next jump.
 const overlappingChains=[
  [['spikes',1.25],['wave',.22],['strike',.10]],
- [['strike',1.25],['wave',.60],['strike',.22]],
+ [['strike',1.25],['wave',.75],['strike',.42]],
  [['wave',1.25],['strike',.22],['collapse',.95]]
 ]
 function startMageCycle(o){
@@ -89,6 +90,7 @@ function advanceAttack(o,s,prev){
  if(s.kind==='strike'&&prev<s.at-.24&&o.clock>=s.at-.24)beep(1740,2450,.12,.08)
  if(o.clock<s.at)return
  if(prev<s.at){
+  if(s.kind==='wave')mageWaves.push(o.clock-s.at)
   noise(s.height?470:2400,80,.2,.32)
   if(s.height){shakeAge=0;shakeStrength=s.kind==='collapse'?3:1.3}
  }
@@ -108,9 +110,39 @@ function crystalPoint(o,i){
 }
 // A spell cut off before it lands goes out in a puff where it was going to be.
 let mageSmoke=[]
+// Once a wave has reached the knight it belongs to nobody, and rolls on until it is out of
+// sight. Each entry is the time since it arrived.
+let mageWaves=[]
+// Spells cut short, by the last crystal or by his death: they go back where they came from, harmless.
+let mageSpent=[]
+const waveX=t=>startX-t*134
+// The spell written on each page. A new one waits for the old one to fade.
+let magePages=[{a:0},{a:0}]
+function updateMage(o,dt){
+ for(const s of mageSmoke)s.age+=dt
+ mageSmoke=mageSmoke.filter(s=>s.age<s.life)
+ if(freeze>0)return
+ for(const q of mageSpent){q.age+=dt;q.t=q.t<0?Math.min(-.05,q.t+dt*.5):q.t+dt}
+ mageSpent=mageSpent.filter(q=>q.age<.3)
+ mageWaves=mageWaves.map(t=>t+dt).filter(t=>waveX(t)>-50)
+ const casting=o.hp?castingSpells(o):[]
+ magePages.forEach((page,i)=>{
+  const next=casting[Math.min(i,casting.length-1)]
+  if(page.spell!==next&&page.a>0)page.a=Math.max(0,page.a-dt/.18)
+  else if(page.spell!==next)page.spell=next
+  else if(next)page.a=Math.min(1,page.a+dt/.2)
+ })
+}
 function fizzle(o,s){
- const x=s.kind==='wave'?startX-(o.clock-s.at)*134:startX,wide=s.kind==='collapse'?worldWidth/2:14
+ const x=s.kind==='wave'?waveX(o.clock-s.at):startX,wide=s.kind==='collapse'?worldWidth/2:14
  for(let i=0;i<16;i++)mageSmoke.push({x:x+(Math.random()*2-1)*wide,y:floor-2-Math.random()*8,vx:Math.random()*16-8,vy:-10-Math.random()*20,age:-Math.random()*.08,life:.35+Math.random()*.3,color:s.color})
+}
+function cutSpells(o){
+ for(const s of castingSpells(o)){
+  const t=o.clock-s.at
+  if(t<0){fizzle(o,s);mageSpent.push({s,t,age:0})}
+  else if(s.kind!=='wave')mageSpent.push({s,t:Math.max(t,s.duration),age:0})
+ }
 }
 function mageStunned(o){return !o.crystals&&!!o.broken}
 // How far he has gone down, from 0 on his feet to 1 on his knees.
@@ -127,7 +159,7 @@ function breakCrystal(o){
  beep(1200,2100,.13,.09)
  if(!o.crystals){
   o.broken={at:o.clock,lift:o.lift,pose:magePose(o)}
-  for(const s of castingSpells(o))if(s.at>o.clock)fizzle(o,s)
+  cutSpells(o)
   o.attacks=[]
   openingStart=o.clock+mageFall
   openingLength=mageStun
@@ -137,7 +169,8 @@ function breakCrystal(o){
  }
 }
 function mageContact(u,o){
- if(openingAt(o.clock))return u.y>=floor-24
+ // From the moment the last crystal goes he can be cut, all the way down.
+ if(mageStunned(o))return o.clock<cycleTime
  if(!aerialReach(u,o))return false
  breakCrystal(o)
  return true
@@ -189,7 +222,9 @@ function magePose(o){
   if(s.kind==='strike'){
    if(t>-.75&&(p.strike<-.75||Math.abs(t)<Math.abs(p.strike)))p.strike=t
    swinging=Math.max(swinging,easeStep(t,-.75,-.55)*(1-easeStep(t,.12,.47)))
-   p.wind=Math.max(p.wind,easeStep(t,-.66,-.23)*release)
+   // Cocked early and held still, then one last pull back with the glint: that hitch
+   // always means the blade is next.
+   p.wind=Math.max(p.wind,(easeStep(t,-.62,-.38)+.42*easeStep(t,-.25,-.15))*release)
    p.sweep=Math.max(p.sweep,easeStep(t,-.135,.009)*release)
   }else{
    const power=s.kind==='collapse'?1.4:1
@@ -214,7 +249,7 @@ function drawBookGlow(){
  const {x,y,color}=mageAura
  c.save()
  const pulse=reduced.matches?0:Math.sin(time*11)
- c.globalAlpha*=.68+.16*pulse
+ c.globalAlpha*=(.68+.16*pulse)*mageAura.a
  drawGlow(x,y,24,color,1)
  c.restore()
 }
@@ -264,15 +299,16 @@ function lichBook(){
  crease([[0,-5],[0,7]],'#7a5040');clayShade(clayTube([[1,6,2],[1,13,1.4]]),plume.slice(1),{edge:false})
 }
 // With two spells in the air, each page carries its own rune in cast order.
-function drawSpellbook(x,y,casting){
+function drawSpellbook(x,y){
  const s=clayStamp('lichbook',lichPart,1,lichBook)
  c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),x-s.ox,y-s.oy);c.restore()
- if(!casting.length)return
  ;[-9,2].forEach((offset,i)=>{
-  const spell=casting[Math.min(i,casting.length-1)],color=spell.color
-  box(x+offset,y-5,8,9,ink);box(x+offset,y-5,8,9,color+'38');sprite(x+offset+2,y-3,bookRunes[spell.kind],{R:color})
+  const {spell,a}=magePages[i];if(!spell||!a)return
+  const color=spell.color;c.save();c.globalAlpha*=a
+  box(x+offset,y-5,8,9,ink);box(x+offset,y-5,8,9,color+'38');sprite(x+offset+2,y-3,bookRunes[spell.kind],{R:color});c.restore()
  })
- mageAura={x,y,color:casting[0].color}
+ const lit=magePages[0].a>=magePages[1].a?magePages[0]:magePages[1]
+ if(lit.spell&&lit.a)mageAura={x,y,color:lit.spell.color,a:lit.a}
 }
 function lichFrame(o){
  const p=magePose(o)
@@ -290,7 +326,7 @@ function drawMage(o){
  scythe.arms(R)
  clayPress(clayStamp('lichhead'+key,lichPart,1,()=>lichHead(R,stage,glow)),-1.6+p.wind-2*p.sweep-3.4*p.slump,-31+p.thrust-p.raise+4.4*p.slump,R[0])
  scythe.front(R)
- drawSpellbook(at.x+27,y-22+round(4*p.slump)+(reduced.matches?0:round(2*Math.sin(time*3))),casting)
+ drawSpellbook(at.x+27,y-22+round(4*p.slump)+(reduced.matches?0:round(2*Math.sin(time*3))))
  // His hem folds under him when he goes down.
  c.save();c.beginPath();c.rect(-60,-300,300,300+floor+1);c.clip();clayShow(x,y);c.restore();scythe.light()
 }
@@ -360,9 +396,10 @@ function drawMagic(o){
    if(y<floor)box(round(x),round(y),s,s,f<.3?'#ffe0c4':i%2?'#ff7968':'#ad315f')
   }
  }
- if(!o.hp)return
- drawCrystals(o)
- for(const s of castingSpells(o))drawSpell(o,s)
+ if(o.hp)drawCrystals(o)
+ for(const t of mageWaves)drawNecroticWave(waveX(t),mageAttacks.wave.color)
+ for(const q of mageSpent)drawSpell(q.s,q.t,1-easeStep(q.age,0,.3))
+ if(o.hp)for(const s of castingSpells(o))drawSpell(s,o.clock-s.at)
 }
 // Bones for the spells, each worked out once and pushed up through the floor.
 const waveTones=['#0a2a34','#125060','#1d8c7c','#3ccf8c','#9cffc0','#f0fff0']
@@ -387,12 +424,12 @@ function fissure(x,grow,glow,seed){
   box(x+d*i,y-1,1,3,'#0a0a14');box(x+d*i,y,1,1,i<reach*.7?glow:'#7a4a3a')
  }
 }
-function drawSpell(o,s){
- const t=o.clock-s.at,x=startX,still=reduced.matches?0:time
+function drawSpell(s,t,keep=1){
+ const x=startX,still=reduced.matches?0:time
  if(t<-.72||s.kind==='strike')return
- if(s.kind==='wave')return drawNecroticWave(x-t*134,s.color)
+ if(s.kind==='wave')return t<0?drawNecroticWave(waveX(t),s.color,easeStep(t,-.72,-.54)*keep):undefined
  const collapse=s.kind==='collapse',left=collapse?4:x-21,right=collapse?worldWidth:x+22,gap=collapse?11:7
- const grow=easeStep(t,-.72,-.14),spots=[];for(let i=left,n=0;i<=right;i+=gap,n++)spots.push([round(i),n])
+ const grow=easeStep(t,-.72,-.14)*keep,spots=[];for(let i=left,n=0;i<=right;i+=gap,n++)spots.push([round(i),n])
  drawGlow(collapse?72:x,floor+1,collapse?66:26,s.color,(collapse?.4:.5)*grow*(1-easeStep(t,s.duration,s.duration+.14)))
  for(const [i,n] of spots)fissure(i,grow,s.color,n*2.1)
  // Pebbles jump, more of them the closer it gets.
@@ -421,10 +458,10 @@ function drawSpell(o,s){
  c.globalAlpha=1
 }
 // A skull carried along on the front of a cold green surge.
-function drawNecroticWave(front,glow){
+function drawNecroticWave(front,glow,rise=1){
  const X=round(front),t=reduced.matches?0:time,G=waveTones,sw=(k,a)=>a*Math.sin(t*15+k)
  if(X<-50||X>worldWidth+12)return
- drawGlow(X+6,floor-6,24,glow,.55)
+ drawGlow(X+6,floor-6,24,glow,.55*rise)
  clayBegin(1)
  for(let i=0;i<4;i++){
   // Torn streamers, blown back over the top.
@@ -434,8 +471,8 @@ function drawNecroticWave(front,glow){
  for(const [a,b] of [[-2,-13],[4,-13.6],[10,-10.4]])spike([[a,b+3],[a+3,b-1.4+sw(a,1)],[a+8,b-2.6+sw(a+1,1.2)]],4.6,G.slice(2))
  crease([[-6,-3],[2,-1.6],[12,-3],[22,-1]],G[4]);crease([[6,-8],[13,-6],[20,-4]],G[4])
  clayPress(clayStamp('waveskull',.78,1,()=>lichSkull(0,'#68ffae',1.4,0)),-.6,-7.6+sw(3,.6),G[2])
- c.save();c.beginPath();c.rect(-80,-60,320,60+floor+1);c.clip();clayShow(X,floor);c.restore()
- for(let i=0;i<9;i++){const f=(t*1.7+i*.37)%1;c.globalAlpha=1-f;box(X+4+i*4+f*12,floor-6-(i*5)%9-f*9,i%3?1:2,1,i%2?glow:'#e8fff0')}
+ c.save();c.beginPath();c.rect(-80,-60,320,60+floor+1);c.clip();clayShow(X,floor+round(18*(1-rise)));c.restore()
+ for(let i=0;i<9;i++){const f=(t*1.7+i*.37)%1;c.globalAlpha=(1-f)*rise;box(X+4+i*4+f*12,floor-6-(i*5)%9-f*9,i%3?1:2,1,i%2?glow:'#e8fff0')}
  c.globalAlpha=1
 }
 

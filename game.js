@@ -116,7 +116,7 @@ function updateEffects(dt){
  if(level===6)updateWolves(enemy,dt)
  if(level===5)updateDuelistEffects(enemy,dt)
  if(level===4)updateGolemEffects(enemy,dt)
- if(level===3){for(const s of mageSmoke)s.age+=dt;mageSmoke=mageSmoke.filter(s=>s.age<s.life)}
+ if(level===3)updateMage(enemy,dt)
  if(level===2)updateShadowLeaks(enemy,dt)
  if(enemy.looseArmor&&(enemy.looseArmor.age+=dt)>=.86)enemy.looseArmor=null
  for(let s of particles){
@@ -205,7 +205,7 @@ function reset(walkIn=false,nextLevel=level){
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+level+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
  leaving=false;stopTune()
- deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mageSmoke=[];gorgonRuin=null;stoneKnight=null
+ deathAge=0;rageAge=Infinity;fallenOgre=null;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[{a:0},{a:0}];gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
   hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
@@ -372,6 +372,7 @@ function strike(u){
  const previousStage=armorStage(enemy.hp)
  enemy.hp-=power;hud()
  if(level===4&&!enemy.hp)dropBoulder(enemy)
+ if(level===3&&!enemy.hp)cutSpells(enemy)
  if(level===10&&!enemy.hp)endWyvern(enemy)
  const melting=level===4&&enemy.hp&&enemy.hp<=meltHP&&!enemy.molten
  if(melting)meltGolem(enemy)
