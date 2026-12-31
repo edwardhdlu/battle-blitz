@@ -89,7 +89,7 @@ const heroEnds=[
 ]
 function heroDeath(body){
  const t=reduced.matches?9:deathAge,times=[0,.1,heroKneel,.76,heroSlump],i=Math.max(0,times.findLastIndex(x=>t>=x)),j=Math.min(4,i+1),raw=i===j?1:Math.min(1,(t-times[i])/(times[j]-times[i]))
- const f=[1-(1-raw)**2,raw**1.8,raw*raw*(3-2*raw),raw**2.3,1][i],mix=(p,q)=>Array.isArray(p)?p.map((v,n)=>mix(v,q[n])):p+(q-p)*f,p={...body,lean:0,dip:0,toe:[0,0],raise:0,shove:0}
+ const f=[1-(1-raw)**2,raw**1.8,raw*raw*(3-2*raw),raw**2.3,1][i],mix=(p,q)=>Array.isArray(p)?p.map((v,n)=>mix(v,q[n])):p+(q-p)*f,p={...body,lean:0,dip:0,toe:[0,0],shove:0}
  for(const k in heroEnds[0])p[k]=mix(heroEnds[i][k],heroEnds[j][k])
  const hop=(at,h,l)=>h*Math.max(0,1-((t-at-l)/l)**2),gone=easeStep(t,.8,heroSlump)
  p.hip=[p.hip[0],p.hip[1]-hop(heroKneel,1,.05)-hop(heroSlump,1.6,.06)];p.head=[p.head[0],p.head[1]+hop(heroKneel,1.6,.09)]
@@ -111,6 +111,8 @@ function knight(u,t){
  // to show it: out, round to face the blow, a touch too far, and settled.
  const lapse=Math.max(0,Math.min(.1,time-(u.shieldSeen??time)));u.shieldSeen=time
  u.shieldUp=(u.clash>0||jolt>0)&&block||!calm?+block:Math.max(0,Math.min(1,(u.shieldUp||0)+(block?lapse/.11:-lapse/.13)));if(cut)u.shieldUp=0
+ // The fight's clock stops when he falls, so there his arm gives way by the time since.
+ if(u.hp)u.shieldHeld=u.shieldUp;else u.shieldUp=reduced.matches?0:(u.shieldHeld||0)*(1-easeStep(deathAge,.02,.16))
  const up=u.shieldUp,brace=up*up*(3-2*up),over=block?Math.sin(Math.PI*Math.min(1,up))*1.6:0,struck=u.clash>0?u.clash/.3:0
  const lean=cut?swing.lean-recoil:gait+4*rush+flinch-air*.5-brace*(.4+2*struck)
  const breath=u.floor&&!cut&&calm?round(.5-.5*Math.cos(t*3.1))*(gait>.3?0:1):0
@@ -142,7 +144,7 @@ function knight(u,t){
  drawHeroBody(u,u.hp?body:heroDeath(body));clayShow(0,0)
  if(up>=.3){
   // The blade stands between his helmet and the shield, where both can be seen.
-  c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()
+  if(!dropped){c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()}
   clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over-2.6*jolt,dip/k-10.6-over*.7],true,.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
  }
  // The scene holds nothing but him at this point.
