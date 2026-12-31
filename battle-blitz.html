@@ -6905,8 +6905,9 @@ function nextWyvernAct(o){
   a.shots.sort((p,q)=>p.land-q.land);a.end=a.shots[a.shots.length-1].land+.45
  }
  if(kind==='talons'){a.passes=wyPasses[r].map(t=>wyRise+passLead+t);a.end=a.passes[a.passes.length-1]+.7
-  // Enraged, one of the three passes lays fire along the ground instead.
-  a.fire=r?Math.floor(Math.random()*a.passes.length):-1}
+  // Enraged, one of the first two passes lays fire along the ground instead. The last is
+  // always talons, and only turning aside every one of those brings him down.
+  a.fire=r?Math.floor(Math.random()*(a.passes.length-1)):-1;a.clean=true}
 }
 function wyvernMouth(o){const p=wyvernPose(o),m=wyvernFrames[p.f][4];return [m[0]+p.dx,floor+m[1]+p.dy]}
 function fellWyvern(o,length,from){
@@ -6985,7 +6986,8 @@ function advanceWyvern(o,dt){
    if(crossed(at-.2))beep(980,1560,.1,.11)
    if(crossed(at)){
     u.clash=0;incoming(20,false,false);noise(2600,300,.16,.4)
-    if(u.clash>0){u.stunFlash=true;return fellWyvern(o,1.5,[talonsAt+6,-6])}
+    if(u.clash<=0)a.clean=false
+    else if(a.clean&&i===a.passes.length-1){u.stunFlash=true;return fellWyvern(o,1.5,[talonsAt+6,-6])}
     for(let i=0;i<10;i++)wyBit(u.x+i*2,floor-2,-90-Math.random()*70,-20-Math.random()*30,'#6a5668','dust')
    }
   }
