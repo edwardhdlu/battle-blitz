@@ -726,51 +726,6 @@ function drawSword(angle,charged,t){
  if(bx!==tx&&by!==ty)box(tx,by,1,1,dx<0?'#fbffff':'#95aec5')
  box(tx,ty,1,1,'#fbffff')
 }
-const face=[
-'.........XXXXXXX.........',
-'.......XXTTGGGTTXX.......',
-'......XTLGGGGLLGGTX......',
-'X....XTGGLLLLLLGGGTX....X',
-'XX...XGGGGGGGGGGGGTX..XXX',
-'XTX.XTGGTTGGGGGTTGTXXXXTX',
-'.XGTGGXXXXXGGXXXXXGGTGTX.',
-'..XKTTXYYXXTTXXYYXTTKKX..',
-'...XXTGXXGGGGGGXXGTTXX...',
-'.....XWGGGTXXTGGGWTX.....',
-'.....XWWGTTTTTTGWWTX.....',
-'.....XTWWXXXXXXWWTTX.....',
-'......XTWTTGGTTWTTX......',
-'......XKTTTTTTTTTKX......',
-'.......XXKKKKKKKXX.......',
-'.........XXXXXXX.........']
-// Replace the brows and pupils so the crosses sit directly on the face.
-const fallenFace=face.slice()
-fallenFace[6]='.XGTGGGXGXGGGGGXGXGGTGTX.'
-fallenFace[7]='..XKTTGGXGGTTGGGXGTTKKX..'
-fallenFace[8]='...XXTGXGXGGGGGXGXTTXX...'
-const steelGlove=[
- '..XXXXXXX..',
- '.XBBBSBBSX.',
- 'XSSSSSSSSMX',
- 'XYYMSYMSYYX',
- 'XSSMSSMSSMX',
- 'XMMMMMMMMMX',
- '.XHHHHHYYX.',
- '..XXXXXXX..'
-]
-const ogrePauldron=[
- '.....XXXXXXX......',
- '...XXBBBBBSSXX....',
- '..XBSSSSSSSSSSX...',
- '.XBSSSSSSSSSSSMX..',
- '.XSSSSSSSSSSSMMMX.',
- 'XSSMMSSSSSSMMMYMX.',
- 'XSMYYMSSSMMMMMMMX.',
- 'XSMYYMMMMMMMMMMMX.',
- 'XMMMMMMMMMMMMMYYX.',
- '.XMMMMMMMMMYYYXX..',
- '.XYYYYYYYYYXXX....',
- '..XXXXXXXXX.......']
 // Key poses in pixels above the floor. Keep the feet planted through the slam.
 // Time, head height, shoulder height, elbow x and y, fist x and y, hip height.
 // The fists travel up the front of the body, meet overhead, then drop in front
@@ -916,205 +871,6 @@ function ogrePose(o,impact,dir,moveHit){
 }
 function armorStage(hp){
  return hp<=bossMaxHP*.25?3:hp<=bossMaxHP*.5?2:hp<=bossMaxHP*.75?1:0
-}
-function drawLooseArmor(o){
- const piece=o.looseArmor
- if(!piece||reduced.matches)return
- const {age,dir,x,y}=piece
- const height=y+46*age-220*age*age
- const bounce=Math.max(0,1-((age-.55)/.09)**2)
- c.save()
- c.globalAlpha=Math.min(1,(.86-age)*5)
- c.translate(round(x+dir*45*age),floor-round(Math.max(8,height)+4*bounce))
- c.rotate(dir*Math.min(age,.5)*Math.PI*2)
- c.scale(dir,1)
- sprite(-8,-6,ogrePauldron)
- c.restore()
-}
-const ragePalette={...colors,G:'#ee473c',L:'#ff9570',T:'#b32539',K:'#681e35'}
-function drawOgre(o,impact,dir,moveHit){
- const damage=armorStage(o.hp)
- const skin=enraged(o)?ragePalette:colors
- const {arms,feet,head,hip,shoulder,dx,t,twist,guard}=ogrePose(o,impact,dir,moveHit)
- c.save();c.translate(round(o.x),floor);c.scale(o.dir,1)
- if(o.hp&&rageAge<1.15){
-  for(const side of [-1,1])for(let i=0;i<7;i++){
-   const f=(rageAge-i*.074)/.7
-   if(f<0||f>=1)continue
-   const x=head[0]+side*(7+Math.sqrt(f)*10+2*Math.sin(f*9+i))
-   const y=-head[1]+2-f*22
-   const r=round(1+4*Math.sin(Math.PI*f))
-   c.globalAlpha=.85*(1-f)
-   disk(x,y,r,'#efb4a1');disk(x-side,y-1,r-1,ivory)
-  }
-  c.globalAlpha=1
- }
- const glow=t>-.31&&t<-dropTime&&Math.floor(o.clock*16)%2
- // Thick stepped segments keep the joints connected through every pose.
- function limb(a,b,r,col){
-  const n=Math.max(1,Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))
-  for(let i=0;i<=n;i++){
-   const x=round(a[0]+(b[0]-a[0])*i/n),y=-round(a[1]+(b[1]-a[1])*i/n)
-   box(x-r,y-r+1,2*r,2*r-2,col);box(x-r+1,y-r,2*r-2,2*r,col)
-  }
- }
- for(const {side,x,up,knee} of feet){
-  const thigh=[side*7+round(dx*.24),hip-1],joint=[knee,up+10]
-  limb(thigh,joint,7,ink);limb(thigh,joint,6,skin.K)
-  limb([thigh[0],hip-2],[knee+side,up+10],4,skin.T)
-  box(knee-2,-up-13,5,2,skin.G)
-  // Riveted greaves and outward-facing iron boots.
-  c.save();c.translate(x,-up);c.scale(side,1)
-  sprite(-6,-10,[
-   '..XXXXXXXXXX....',
-   '.XBBSSSSSSSMX...',
-   '.XSSSSSSSMMMX...',
-   '.XMMYYMMMMMMX...',
-   '..XMMMMMMMXX....',
-   '..XHHHHHHHHXX...',
-   '..XMMMMMSSSSXX..',
-   '.XMMMMMMMSSSSSX.',
-   '.XHHHHHHHHHHHHX.',
-   '.XXXXXXXXXXXXXX.'
-  ])
-  c.restore()
- }
- for(const {root,elbow,fist} of arms){
-  for(const [r,col] of [[6,ink],[5,skin.T],[3,skin.G]]){
-   limb(root,elbow,r,col);limb(elbow,fist,r,col)
-  }
- }
- // The breastplate turns with the shoulders above an exposed midriff.
- for(let y=hip;y<=shoulder+2;y++){
-  const f=(y-hip)/(shoulder+2-hip),x=round(dx*f)
-  const w=11+round(Math.sin(f*2.1)*(7-3*Math.abs(twist)))
-  const mid=x+round(2+twist*4*f)
-  // Tuck the far flank in as that shoulder comes forward with the first jab.
-  const flank=round(10*f*f*Math.max(0,-twist))
-  const back=o.hp?x-w+flank:Math.min(x-w,-14-Math.min(4,y-hip))
-  for(let u=back;u<x+w;u++){
-   const edge=Math.min(u-back,x+w-1-u)
-   const d=Math.abs(u-mid)
-   const row=y-hip-round(d*.22)
-   let col=ink
-   if(edge>0){
-    if(damage===3){
-     col=edge<3?skin.K:edge<6||f>.89||f<.2?skin.T:skin.G
-     if((f>.51&&f<.61&&d<10)||(d===0&&f>.61))col=skin.T
-    }else if(row<8){
-     col=edge<4?skin.K:edge<7||y-hip<4?skin.T:skin.G
-    }else if(row===8)col=ink
-    else if(row===9)col=gold
-    else if(row===10)col=colors.H
-    else if(f>.94)col=colors.M
-    else if(edge<3)col='#30334c'
-    else if(u===mid)col=colors.B
-    else if(u<mid)col=d>9?'#364465':'#485784'
-    else col=d>7?colors.S:'#637eac'
-   }
-   box(u,-y,1,1,col)
-  }
- }
- if(damage){
-  // A fracture through the gold edging follows the turning chest.
-  const x=round(dx*.64)-5,y=-hip-10
-  if(damage<3){
-   line(x-2,y-4,x,y-2,ink);line(x-2,y-1,x,y-2,ink)
-   line(x-2,y-1,x,y+2,ink);box(x-1,y-2,1,1,colors.B)
-  }
-  if(damage>=2){
-   for(const offset of [0,4]){
-    line(x+6+offset,y+3,x+3+offset,y+6,skin.K)
-    line(x+7+offset,y+3,x+4+offset,y+6,'#ffac80')
-   }
-  }
- }
- const belt=round(dx*.2)
- sprite(belt-5,-hip+1,[
-  'XMMMMMMMMMX',
-  'XMSSSMMMSMX',
-  'XMSSSMMMSMX',
-  '.XMSSMMMMX.',
-  '.XMSSMYMMX.',
-  '.XMYYMMMX..',
-  '..XMMXMMX..',
-  '...XX.XX...'
- ])
- box(belt-13,-hip-2,26,5,ink);box(belt-12,-hip-1,24,3,colors.H)
- for(const offset of [-10,-6,7,11])box(belt+offset,-hip,1,1,gold)
- sprite(belt-3,-hip-3,['.XXXXX.','XYYYYYX','XYHHHYX','XYHYYYX','XYHHHYX','.XYYYX.','..XXX..'])
- box(dx-8,-head[1]+11,17,7,skin.K)
- for(const {root:[x,y],side} of arms){
-  c.save();c.translate(x,-y);c.scale(side,1)
-  if(damage>=(side<0?2:3)){
-   disk(0,0,6,ink);disk(0,0,5,skin.T);disk(1,-1,4,skin.G)
-   line(-3,-3,2,-5,skin.L)
-   line(-1,2,3,-2,skin.K);line(0,2,4,-2,'#ffac80')
-   box(-4,3,9,2,colors.H);box(2,3,2,1,gold)
-  }else{
-   for(const u of [-4,3])for(let j=0;j<5;j++)box(u+3-j,-10+j,j+1,1,ivory)
-   sprite(-8,-6,ogrePauldron)
-   if(damage>=(side<0?1:2)){
-    line(1,-6,4,-3,ink);line(4,-3,1,-1,ink)
-    line(1,-1,5,3,ink);line(2,-1,5,-1,ink)
-    line(2,-5,5,-2,colors.B)
-   }
-  }
-  c.restore()
- }
- sprite(head[0]-12,-head[1],o.hp?face:fallenFace,skin)
- // Bound topknot. It drags a little behind the head.
- const drag=round(-twist*2)
- sprite(head[0]-9+drag,-head[1]-8,[
-  '...XXXXXX...',
-  '.XXRRRRRRX..',
-  'XRRROOORRRX.',
-  'XRRDXXDRRRRX',
-  'XRDX..XDRRRX',
-  'XDDX...XRRDX',
-  'XDX....XDRDX',
-  '.X.....XYWYX',
-  '.......XHYHX'
- ])
- if(o.hp&&stunned(o)){
-  for(let i=0;i<3;i++){
-   const angle=o.clock*7+i*Math.PI*2/3
-   const x=head[0]+round(11*Math.cos(angle)),y=-head[1]-6+round(3*Math.sin(angle))
-   box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x-1,y-1,3,3,gold);box(x,y,1,1,ivory)
-  }
- }
- function bracer(a,b){
-  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1
-  const nx=-dy/len,ny=dx/len
-  limb(a,b,5,ink);limb(a,b,4,'#303750');limb(a,b,3,glow?colors.O:'#60739a')
-  line(a[0],-a[1]-2,b[0],-b[1]-2,'#bbdaea')
-  for(const f of [.12,.88]){
-   const x=a[0]+dx*f,y=a[1]+dy*f
-   line(x-4*nx,-y+4*ny,x+4*nx,-y-4*ny,gold)
-   box(round(x)-1,-round(y)-1,2,2,ivory)
-  }
- }
- for(const {elbow,fist,lead} of arms.sort((a,b)=>Number(a.lead)-Number(b.lead))){
-  const [x,y]=fist
-  const along=f=>[x+(elbow[0]-x)*f,y+(elbow[1]-y)*f]
-  limb(elbow,fist,5,ink);limb(elbow,fist,4,skin.T)
-  bracer(elbow,along(.33))
-  c.save();c.translate(round(x),-round(y))
-  if(y<elbow[1]-3)c.scale(1,-1)
-  sprite(-5,-4,steelGlove,skin)
-  c.restore()
-  // A short glint on the cocked fist marks the release of the first jab.
-  if(lead&&comboTimes.length&&!reduced.matches){
-   const flash=1-Math.abs(o.clock-(comboTimes[0]-.24))/.12
-   if(flash>0){
-    const r=round(6*flash)
-    box(x-4-r,-y-3,2*r+1,1,gold)
-    box(x-4,-y-3-r,1,2*r+1,gold)
-    if(r>2)disk(x-4,-y-3,1,ivory)
-   }
-  }
- }
- c.restore()
 }
 // A leaning splinter of floor: hot along the leading edge, stone behind.
 function shard(x,h,w,t){
@@ -1272,45 +1028,9 @@ function advanceAssassin(dt){
 
 const elfColors={X:ink,V:'#34224f',P:'#644197',L:'#a573dd',H:'#d7b7ff',
  T:'#39c8b3',A:'#adffdf',S:'#ad646f',F:'#ffc294',B:'#5b6997',W:ivory,Y:gold}
-const hood=[
- 'XXXXXXX.............',
- '.XVVPLLXXX..........',
- '..XVVPPPLLXXX.......',
- '...XVVPPPPPLLXX.....',
- '....XVVPPPPPLHLXX...',
- '....XVVPPLLHLLLPLX..',
- '....XVVPPLXVVXXXLXX.',
- '...XVVVPLXVVXXXXXXPX',
- '...XVVVPLXXAAXXAXXX.',
- '...XVVVVPXFSFFSFX...',
- '..XVVVVVVXTTTTTTXX..',
- '..XVVXVVVVXVVTTXX...',
- '.XXX..XXXXXXXXX.....'
-]
-const tornHood=[
- '....................',
- '.......XXX..........',
- '....X..XLLXXX.......',
- '....XXPPPPPLLXX.....',
- ...hood.slice(4)
-]
 function cloakDamage(a){
  return Math.min(3,Math.floor(4*(1-a.hp/bossMaxHP)))
 }
-const cuirass=[
- '..XXXXXXXXX..',
- '.XPTTTTTTTPX.',
- 'XVVPPVYYVPPVX',
- 'XVXVVVYVVPXVX',
- '.XXBBVVVBLXX.',
- '..XVVBBBLPX..',
- '...XVPVVPX...',
- '..XXYYYYYXX..',
- '..XVVVYWVPX..',
- '.XVVPPVLVVPX.',
- 'XVVPPVXVVVVPX',
- 'XXXXX..XXXXXX'
-]
 function dagger(x,y,angle,length=10){
  const dx=Math.cos(angle),dy=Math.sin(angle)
  const shaft=(a,b,n,col)=>line(x+a*dx-n*dy,y+a*dy+n*dx,x+b*dx-n*dy,y+b*dy+n*dx,col)
@@ -1334,167 +1054,130 @@ function drawKnives(a){
   dagger(x,y,angle,7)
  }
 }
+// Drawn on a slightly bigger frame than her moves are planned on, and set back to match.
+const elfSize=1.28,elfPart=.8,elfBack=5
+const elfCloth=['#1c1230','#342054','#50317e','#7048ae','#9a6cd8','#c8a4f8'],elfScarf=['#0c3a44','#167068','#28a890','#52d4b6','#a0eedc'],elfLeather=['#14152a','#262b48','#3c466c','#5c6c98','#8c9ecc']
+const elfSkin=['#7a4038','#c07858','#f0b088','#ffdcb8'],elfBlade=['#2a4460','#5a86a8','#a4d8ec','#ffffff']
+function elfHead(wear){
+ const P=elfCloth,T=elfScarf
+ puff([[6,5],[7.4,-2],[4,-7],[-2,-10],[-9,-10.4],[-17,-9.4],[-12,-5],[-8,-1],[-7,4],[-3,7],[3,7]],P,{R:8,soft:P[0]})
+ crease([[3,-6],[-3,-5],[-7,0]],P[1]);crease([[3,-7],[-3,-8.6],[-10,-9]],P[5]);crease([[-13,-8],[-8,-6]],P[2]);crease([[-5,-3],[-4,4]],P[1])
+ slab(clayRound([[7,3],[7,-3],[3,-5],[-1,-2.6],[-1,3],[3,6]]),['#0a0814','#140e20'],{R:4,edge:false})
+ motif(['SSSSSs.','GWSGWs.','sSSsss.','TTTTTt.','tTTttd.','.tttd..'],7,-2.4,{S:elfSkin[2],s:elfSkin[1],G:'#1c8a80',W:'#adffdf',T:T[3],t:T[2],d:T[1]},-1)
+ slab([[-4.6,-1],[-8,-2.6],[-13.4,-3],[-9.4,.8],[-5.6,2]],elfSkin,{R:3,soft:elfSkin[0]});markAt(-8,-1,elfSkin[1]);markAt(-6,1.6,clayGold[3])
+ clayShade(clayTube([[2,-5.6,2],[6,-5,2],[8.4,-1,1.9],[8.6,4,.8]]),['#b8c8d8','#e8f0f8'],{edge:false})
+ if(wear>=2){crease([[0,-9],[-3,-5],[-1,-3]],'#0b0d1b');crease([[-1,-9],[-4,-5]],P[5])}
+ if(wear===3){crease([[-6,-8],[-9,-4]],'#0b0d1b');crease([[4,-6.6],[1,-4]],'#0b0d1b')}
+}
+function elfBoot(){puff([[7,0],[5,-2.2],[0,-4.6],[-2.6,-3.4],[-2.6,0]],elfLeather,{R:3,soft:elfLeather[0]})}
+function elfBelt(){
+ const L=clayHide,G=clayGold,P=elfCloth
+ slab([[-3,1],[2,1],[2,9],[0,11.4],[-3,9]],P.slice(1,5),{R:3,soft:P[0]})
+ slab([[-6,-2],[6,-2],[6,1.4],[-6,1.4]],L,{R:2,soft:L[0]});motif(['GYG','G.G','GGG'],-1.4,-2,{G:G[2],Y:G[4]})
+ for(const x of [-5,3]){puff([[x-1.6,0],[x+2.4,0],[x+2.4,4.6],[x-1.6,4.6]],L,{R:2,soft:L[0]});markAt(x,2,G[3])}
+}
+function elfDagger(x,y,angle,length,lit){
+ const dx=Math.cos(angle),dy=Math.sin(angle),at=(l,n)=>[x+dx*l-dy*n,y+dy*l+dx*n],bend=length*.13
+ clayShade(clayTube([[...at(1,0),2.5],[...at(length*.45,bend*.6),2.7],[...at(length*.8,bend*.35),2],[...at(length,-bend*.3),.5]]),lit?['#a4d8ec','#ffffff','#ffffff']:elfBlade)
+ rod([[...at(.6,-1.9),1.5],[...at(.6,1.9),1.5]],clayGold.slice(1),{soft:clayGold[0]})
+ puff([at(-1.8,-1.4),at(1,-1.8),at(1.2,1.6),at(-1.8,1.4)],elfLeather.slice(1),{R:2,soft:elfLeather[0]})
+}
 function drawAssassin(a){
- const t=a.clock,live=!!a.hp
- const wear=cloakDamage(a)
- const dash=a.attack==='ambush',volley=a.attack==='volley'
- const open=openingAt(t)
- const sinceStab=t-ambushStrike
+ const t=a.clock,live=!!a.hp,wear=cloakDamage(a),z=elfSize
+ const dash=a.attack==='ambush',volley=a.attack==='volley',open=openingAt(t),sinceStab=t-ambushStrike
  const rushing=dash&&[dashOut,dashReturn].some(([lo,hi])=>sinceStab>=lo&&sinceStab<hi)
- const stunned=open&&a.parries===comboTimes.length
- const hurt=hitRecoil(impact)
- const stab=dash?stabExtension(sinceStab):0
- const drawBack=dash?easeStep(sinceStab,-.36,-.1)*(1-easeStep(sinceStab,-.075,0)):0
- const motion=Math.min(1,a.lift/hoverHeight)
+ const stunned=open&&a.parries===comboTimes.length,hurt=hitRecoil(impact),stab=dash?stabExtension(sinceStab):0
+ const drawBack=dash?easeStep(sinceStab,-.36,-.1)*(1-easeStep(sinceStab,-.075,0)):0,motion=Math.min(1,a.lift/hoverHeight)
  // Load the hips first, then drive the shoulders through each cut.
  let load=0,drive=0,turn=0
- if((volley||a.attack==='flurry')&&!open){
-  comboTimes.forEach((beat,i)=>{
-   const d=t-beat+(volley?knifeFlight:0)
-   const wind=easeStep(d,-.21,-.11)*(1-easeStep(d,-.11,-.02))
-   const push=easeStep(d,-.09,0)*(1-easeStep(d,.02,.15))
-   load+=wind;drive+=push;turn+=(i%2?-1:1)*(push-wind*.7)
-  })
- }
- const sway=reduced.matches?0:Math.sin(time*3.8)
+ if((volley||a.attack==='flurry')&&!open)comboTimes.forEach((beat,i)=>{
+  const d=t-beat+(volley?knifeFlight:0),wind=easeStep(d,-.21,-.11)*(1-easeStep(d,-.11,-.02)),push=easeStep(d,-.09,0)*(1-easeStep(d,.02,.15))
+  load+=wind;drive+=push;turn+=(i%2?-1:1)*(push-wind*.7)
+ })
+ const still=reduced.matches?0:1,sway=still*Math.sin(time*3.8)
  const settle=open?easeStep(t,openingStart,openingStart+.09)*(1-easeStep(t,cycleTime-.16,cycleTime)):0
  const dip=rushing?6:dash&&!open?3+2*stab:load*2+drive+(stunned?5:2)*settle
- const shoulder=-19+round(dip+sway)
- const lean=round(1+(rushing?6:0)+5*stab-2*drawBack+3*drive-2*load+settle*2+sway*.7)
- const hips=round(lean*.45-turn)
- const headX=lean+round(drive+stab+settle)
- c.save()
- c.translate(round(a.x-a.dir*4*hurt),floor-a.lift)
- c.scale(a.dir,1)
- // Split cloak, with the hem streaming behind the dash.
- for(let y=shoulder;y<-1;y++){
-  const f=(y-shoulder)/(-shoulder)
-  let hem=round(lean*(1-f)-5-f*(rushing?25:9+motion*3+4*drive+3*stab)+Math.sin(y*.45+time*5)*f*2)
-  // Cut irregular notches into the moving silhouette, not the background.
-  if(wear){
-   const notch=Math.max(0,5-Math.abs(y+5)*2)
-   hem+=notch
-   if(wear>=2)hem+=Math.max(0,4-Math.abs(y+10)*2)
-   if(wear===3&&y>-5)hem+=6
-   hem=Math.min(-3,hem)
-  }
-  box(hem,y,3-hem,1,ink)
-  box(hem+1,y,2-hem,1,elfColors.V)
-  box(hem+2,y,2,1,elfColors.P)
-  if(y<-4&&hem<-5)box(hem+5,y,1,1,elfColors.P)
-  if(wear>=2&&y>=-9&&y<=-7)box(hem+1,y,1,1,elfColors.L)
+ const shoulder=-20+dip+sway*.6,lean=1+(rushing?6:0)+5*stab-2*drawBack+3*drive-2*load+settle*2+sway*.5,hips=lean*.45-turn,headX=lean+drive+stab+settle
+ const P=elfCloth,N=elfLeather,L=clayHide,hip=shoulder+9
+ c.save();c.translate(round(a.x-a.dir*(4*hurt+elfBack)),floor-a.lift)
+ clayBegin(z,a.dir)
+ // The cloak streams behind the dash, and comes apart at the hem.
+ const hem=[],flow=still*time*5
+ for(let i=0;i<=9;i++){
+  const f=i/9,y=shoulder+(-1-shoulder)*f;let x=lean*(1-f)-4-f*(rushing?22:9+motion*3+4*drive+3*stab)+Math.sin(y*.45+flow)*f*2
+  if(wear&&f>.45)x+=(i%2?wear*1.7:-.4)
+  hem.push([Math.min(-3,x),y])
  }
- for(const side of [-1,1]){
-  const stride=rushing?1:drive+stab
-  const foot=round(side*(6+stride*3)+motion*(side>0?-2:-3)+hips*.4)
-  const knee=round(side*4+3+hips+dip*.4+motion*3)
-  const toe=-2-round(motion*(side>0?6:2)+(side<0?stride*3:load*2))
-  for(const [r,col] of [[2,ink],[1,elfColors.B]]){
-   for(let i=-r;i<=r;i++){
-    line(hips+i,shoulder+8,knee+i,toe-5,col)
-    line(knee+i,toe-5,foot+i,toe,col)
-   }
-  }
-  box(knee-2,toe-6,4,3,elfColors.V)
-  box(knee-1,toe-6,3,1,elfColors.L)
-  box(foot-2,toe,7,2,ink);box(foot-1,toe-1,4,1,elfColors.P)
+ const tail=[];for(let i=0;i<=4;i++)tail.push([hem[9][0]+(3-hem[9][0])*i/4+(i?0:.5),(i%2?-4.4-wear:-1)-(i===4?2:0)])
+ slab([[lean+3,shoulder-1],...hem,...tail],P.slice(0,5),{R:7,gain:1.05,soft:P[0]})
+ for(const q of [.35,.68]){const F=hem.filter((_,i)=>i%3===0).map(([x,y])=>[x*q,y]);crease(F,P[0]);crease(F.map(([x,y])=>[x-1,y]),P[3])}
+ const leg=side=>{
+  const stride=rushing?1:drive+stab,foot=side*(6+stride*3)+motion*(side>0?-2:-3)+hips*.4,knee=side*4+3+hips+dip*.4+motion*3,toe=-1-motion*(side>0?6:2)-Math.max(0,side<0?stride*3:load*2),far=side<0
+  const cloth=far?P.slice(0,4):P.slice(0,5),boot=far?N.slice(0,4):N,ky=toe-7
+  rod([[hips+side*1.6,hip,5.4],[(hips+side*1.6+knee)/2+.6,(hip+ky)/2,4.8],[knee,ky,3.7]],cloth,{soft:P[0]})
+  rod([[knee,ky,4.2],[(knee+foot)/2,(ky+toe)/2,4],[foot,toe-1.4,2.8]],boot,{soft:N[0]})
+  for(const f of [.4,.75]){const x=knee+(foot-knee)*f,y=ky+(toe-ky)*f;crease([[x-2,y],[x+2,y+.4]],L[3])}
+  clayPress(clayStamp('elfboot',.72,a.dir,elfBoot),foot,toe+1,N[0])
+  puff([[knee-1.8,ky+1],[knee-1.6,ky-2],[knee+1.6,ky-2],[knee+2.2,ky+.8],[knee,ky+2]],boot,{R:3,spec:.3,soft:N[0]})
  }
- for(let j=0;j<cuirass.length;j++){
-  const x=lean+(hips-lean)*j/(cuirass.length-1)
-  sprite(round(x)-7,shoulder-2+j,[cuirass[j]],elfColors)
- }
- if(wear){
-  const x=round((hips+lean)/2)
-  for(let j=0;j<Math.min(2,wear);j++){
-   line(x-4+j*3,shoulder+5,x+j*3,shoulder+1,ink)
-   line(x-4+j*3,shoulder+4,x-1+j*3,shoulder+1,elfColors.H)
-  }
- }
- // Long pointed ear through the hood and a trailing turquoise scarf.
- for(let i=0;i<8;i++){
-  const x=headX-5-i,y=shoulder-6-round(i*.65)
-  box(x,y,1,5-Math.floor(i/2),ink)
-  if(i<7)box(x,y+1,1,3-Math.floor(i/3),elfColors.F)
- }
- sprite(headX-11,shoulder-13,wear===3?tornHood:hood,elfColors)
- if(wear>=2){
-  line(headX-5,shoulder-6,headX-1,shoulder-10,ink)
-  line(headX-4,shoulder-6,headX-1,shoulder-9,elfColors.H)
-  if(wear===3)line(headX-3,shoulder-5,headX,shoulder-8,elfColors.L)
- }
- for(let i=0;i<(rushing?26:14);i++){
-  const y=shoulder-1+Math.sin(time*6-i*.34)*i*.20-(drive+stab+rushing)*i*.17
-  box(lean-3-i,y,1,i<10?2:1,elfColors.T)
- }
- for(const hand of [-1,1]){
-  let blade=1
-  let x=hand*7+lean+turn*2,y=shoulder+5+hand*sway,angle=(hand>0?-.95:-2.45)+sway*.17
+ const strikes=[]
+ const arm=hand=>{
+  let blade=1,lit=false,x=hand*7+lean+turn*2,y=shoulder+5+hand*sway,angle=(hand>0?-.95:-2.45)+sway*.17
   if(open){y+=4;angle=hand>0?.8:2.3}
   if(dash&&!open){
    if(hand===1){
     // Level the blade at the waist, pull it back, then drive straight through.
     const aim=easeStep(sinceStab,-.4,-.21)*(1-easeStep(sinceStab,.07,.17))
-    x+=(-10*drawBack+5*stab)
-    y+=(-9-y)*aim
-    angle*=1-aim
-    if(stab>.25){
-     line(x-8,-9,x+9,-9,ivory)
-     line(x-5,-8,x+4,-8,elfColors.L)
-    }
-   }else{
-    x-=7*stab
-    angle-=.55*stab
-   }
+    x+=-10*drawBack+5*stab;y+=(-9-y)*aim;angle*=1-aim
+    if(stab>.25)strikes.push(['stab',x])
+   }else{x-=7*stab;angle-=.55*stab}
   }else if(a.attack&&!open)for(let i=0;i<comboTimes.length;i++){
    if(hand!==(i%2===0?1:-1))continue
    const dt=t-comboTimes[i]+(volley?knifeFlight:0)
    if(volley&&dt>=0&&dt<.4){
     // Follow through empty-handed, reach to the belt, then draw fresh steel.
-    const reach=easeStep(dt,.035,.2),draw=easeStep(dt,.2,.4)
-    const belt=lean+hand*3
-    x=11+(belt-11)*reach+(x-belt)*draw
-    y=-10+(shoulder+8+10)*reach-3*draw
-    angle=1.45+(angle-1.45)*draw
-    blade=easeStep(dt,.2,.35)
-    break
+    const reach=easeStep(dt,.035,.2),draw=easeStep(dt,.2,.4),belt=lean+hand*3
+    x=11+(belt-11)*reach+(x-belt)*draw;y=-10+(shoulder+8+10)*reach-3*draw;angle=1.45+(angle-1.45)*draw;blade=easeStep(dt,.2,.35);break
    }
    if(dt<-.23||dt>.15)continue
-   const wind=easeStep(dt,-.23,-.1)*(1-easeStep(dt,-.1,0))
-   const thrust=easeStep(dt,-.1,0)*(1-easeStep(dt,.03,.15))
-   x+=(-6*wind)+(11-x)*thrust
-   y+=-8*wind+(-10-y)*thrust
-   angle+=(-1.9-angle)*wind+((volley?.45:.02)-angle)*thrust
-   if(dt<-.09&&wind>.58)disk(x,y-6,1,ivory)
-   if(!volley&&dt>-.06&&dt<.10){
-    for(let j=0;j<19;j++){
-     const k=j/18
-     box(1+j,-10+hand*(k-.5)*11,1,j<13?2:1,j<9?elfColors.L:ivory)
-    }
-   }
+   const wind=easeStep(dt,-.23,-.1)*(1-easeStep(dt,-.1,0)),thrust=easeStep(dt,-.1,0)*(1-easeStep(dt,.03,.15))
+   x+=-6*wind+(11-x)*thrust;y+=-8*wind+(-10-y)*thrust;angle+=(-1.9-angle)*wind+((volley?.45:.02)-angle)*thrust
+   if(dt<-.09&&wind>.58)lit=true
+   if(!volley&&dt>-.06&&dt<.10)strikes.push(['cut',hand])
   }
-  const elbowX=round((lean+x)/2-hand*(2-drive))
-  const elbowY=round((shoulder+y)/2+3-2*stab)
-  for(const n of [-1,0,1]){
-   line(lean,shoulder+n,elbowX,elbowY+n,n?ink:elfColors.P)
-   line(elbowX,elbowY+n,x,y+n,n?ink:elfColors.P)
-  }
-  if(blade>0)dagger(x,y,angle,round(4+6*blade))
-  else{box(x-1,y-1,3,3,ink);box(x,y,2,1,elfColors.F)}
-  if(live&&a.attack==='flurry'&&hand===1){
-   const pulse=1-Math.abs(t-.11)/.11
-   if(pulse>0){
-    const sx=x+10*Math.cos(angle),sy=y+10*Math.sin(angle)
-    const r=round((reduced.matches?3:9)*pulse)
-    box(sx-r,sy,2*r+1,1,sky);box(sx,sy-r,1,2*r+1,sky)
-    disk(sx,sy,round(r*.38),ivory)
-   }
+  const far=hand<0,sx=lean+(far?-2.4:1.6),ex=(sx+x)/2-hand*(2-drive),ey=(shoulder+y)/2+2.6-2*stab,cloth=far?P.slice(0,4):P.slice(0,5),hide=far?N.slice(0,4):N
+  rod([[sx,shoulder+.6,4.2],[ex,ey,3.6]],cloth,{soft:P[0]});rod([[ex,ey,3.9],[(ex+x)/2,(ey+y)/2,3.6],[x,y,2.8]],hide,{soft:N[0]})
+  crease([[(ex+x)/2-1,(ey+y)/2-1.6],[(ex+x)/2+1,(ey+y)/2+1.6]],L[3])
+  if(blade>0)elfDagger(x,y,angle,4+6*blade,lit)
+  else puff([[x-1.6,y-1.4],[x+1.6,y-1.4],[x+1.8,y+1.4],[x-1.4,y+1.4]],elfSkin,{R:2,soft:elfSkin[0]})
+  if(live&&a.attack==='flurry'&&hand===1)strikes.push(['glint',x+10*Math.cos(angle),y+10*Math.sin(angle)])
+ }
+ leg(-1);arm(-1);leg(1)
+ // Leather over cloth, strapped and buckled.
+ puff([[lean-4.6,shoulder-1],[lean,shoulder-2.4],[lean+4.4,shoulder-1],[lean+3.8,shoulder+4],[hips+3.8,hip+1],[hips,hip+2.4],[hips-3.6,hip+1],[hips-3.2,shoulder+5]],P.slice(0,5),{R:6,soft:P[0]})
+ puff([[lean-3.8,shoulder+.4],[lean+.4,shoulder-.8],[lean+3.8,shoulder+.6],[lean+3.2,shoulder+5],[lean-.4,shoulder+7],[lean-3.4,shoulder+5]],N,{R:5,soft:N[0]})
+ crease([[lean-3.4,shoulder],[lean,shoulder+3.4],[lean+3,shoulder+6.4]],L[3]);crease([[lean+3.4,shoulder],[lean,shoulder+3.4],[lean-2.8,shoulder+6]],L[2]);motif(['GY','OG'],lean-.6,shoulder+2.8,{G:clayGold[2],Y:clayGold[4],O:clayGold[0]})
+ for(let j=0;j<Math.min(2,wear);j++){crease([[lean-3+j*3,shoulder+6],[lean+j*3,shoulder+1.4]],'#e88ab0');crease([[lean-2+j*3,shoulder+6],[lean+1+j*3,shoulder+1.4]],'#0b0d1b')}
+ clayPress(clayStamp('elfbelt',.66,a.dir,elfBelt),hips,hip+.4,L[0])
+ for(const [w,o,n] of [[4.4,0,rushing?25:16],[3.2,2.6,rushing?19:12]]){
+  const S=[];for(let i=0;i<=5;i++){const d=n*i/5;S.push([lean-2-d,shoulder-1.4+o*i/4+Math.sin(flow*1.2-d*.34+o)*d*.17-(drive+stab+(rushing?1:0))*d*.15,Math.max(.7,w*(1-(i/5)**2.6))])}
+  rod(S,elfScarf,{soft:elfScarf[0]})
+ }
+ clayPress(clayStamp('elfhead'+wear,elfPart,a.dir,()=>elfHead(wear)),headX+.6,shoulder-6,P[0])
+ puff([[lean+3,shoulder-2.4],[lean-1,shoulder-3],[lean-4,shoulder-1.6],[lean-2,shoulder+.6],[lean+3,shoulder+.4]],elfScarf,{R:3,soft:elfScarf[0]})
+ puff([[lean+5,shoulder+1.6],[lean+3.4,shoulder-1],[lean+.4,shoulder-.8],[lean,shoulder+2],[lean+3,shoulder+3.2]],N,{R:4,spec:.3,soft:N[0]});crease([[lean+4.6,shoulder+2],[lean+2.4,shoulder+2.8],[lean+.6,shoulder+2]],clayGold[2])
+ arm(1);clayShow(0,0)
+ const dot=(x,y,w,h,k)=>box(a.dir>0?round(x*z):round(-x*z)-w+1,round(y*z),w,h,k)
+ for(const [kind,x,y] of strikes){
+  if(kind==='stab'){dot(x-9,-9.4,23,1,ivory);dot(x-6,-8.5,13,1,elfColors.L)}
+  if(kind==='cut')for(let j=0;j<24;j++){const k=j/23;dot(1+j*.8,-10+x*(k-.5)*12,1,j<17?2:1,j<11?elfColors.L:ivory)}
+  if(kind==='glint'){
+   const pulse=1-Math.abs(t-.11)/.11;if(pulse<=0)continue
+   const X=round(x*z*a.dir),Y=round(y*z),r=round((reduced.matches?3:10)*pulse)
+   box(X-r,Y,2*r+1,1,sky);box(X,Y-r,1,2*r+1,sky);disk(X,Y,round(r*.38),ivory)
   }
  }
- if(stunned)for(let i=0;i<3;i++){
-  const angle=time*7+i*2.094
-  const x=lean+round(7*Math.cos(angle)),y=shoulder-16+round(2*Math.sin(angle))
-  box(x-1,y,3,1,gold);box(x,y-1,1,3,ivory)
- }
+ if(stunned)for(let i=0;i<3;i++){const q=time*7+i*2.094,x=round(headX*z*a.dir+9*Math.cos(q)),y=round((shoulder-15)*z+2.4*Math.sin(q));box(x-1,y,3,1,gold);box(x,y-1,1,3,ivory)}
  c.restore()
 }
 
@@ -1522,7 +1205,7 @@ function captureShadowRemains(a){
   // Neighbours share a clump, so wisps come away rather than single specks.
   const hash=n=>{const v=Math.sin((p.x>>1)*12.99+(p.y>>1)*78.23+n*37.7)*43758.5;return v-Math.floor(v)}
   const height=(floor-p.y)/Math.max(1,floor-top)
-  const behind=Math.max(0,Math.min(1,.5-a.dir*(p.x-a.x)/28))
+  const behind=Math.max(0,Math.min(1,.5-a.dir*(p.x-a.x+4*a.dir)/36))
   const [r,green,b]=p.rgb
   p.eye=height>.6&&green>240&&b>200&&r<200
   p.start=p.eye?.62:.30*height+.16*(1-behind)+.12*hash(1)
@@ -1837,7 +1520,7 @@ function aerialReach(u,o){
 function crystalPoint(o,i){
  const angle=(i-(o.crystals-1)/2)*.49
  const bob=round(1.5*Math.sin(time*3))
- return [o.x+round(26*Math.sin(angle)),floor-o.lift-40-round(26*Math.cos(angle))+bob]
+ return [o.x+round(30*Math.sin(angle)),floor-o.lift-42-round(28*Math.cos(angle))+bob]
 }
 // Broken by an aerial slash or by a perfect parry in mid-air.
 function breakCrystal(o){
@@ -1891,55 +1574,11 @@ function drawCrystals(o){
  if(!o.crystals&&openingAt(o.clock)){
   for(let i=0;i<3;i++){
    const a=time*6+i*2*Math.PI/3
-   const x=o.x+10*Math.cos(a),y=floor-42+3*Math.sin(a)
+   const x=o.x+10*Math.cos(a),y=floor-58+3*Math.sin(a)
    box(x-2,y,5,1,gold);box(x,y-2,1,5,ivory)
   }
  }
 }
-const lichHood=[
- '.............XXXXXX',
- '..........XXXPPVVX.',
- '........XXPPVVVNX..',
- '......XXPPVVVVNNX..',
- '....XXPPVVNNNVVNX..',
- '...XPVVNNNNNNVVVNX.',
- '..XPVNXXXXXXXNNVNX.',
- '.XPVXXWWWWWIIXNVVX.',
- '.XVNXWWWWWWWWIXNVX.',
- 'XVNXXWWWWWWWIIXNVX.',
- 'XVNXXXXWWXXXXIXNVX.',
- 'XNNXFFXWIXFFXIXNVX.',
- '.XNXIIWXXWIIIXNNVX.',
- '..XNXWWIIWWIXNNVNX.',
- '...XNXWIWIWIXNVNX..',
- '....XXXIIIIXXNXX...'
-]
-const lichMantle=[
- '..XX...........XX..',
- '.XPVXX.......XXVPX.',
- '.XVVPVXXXXXXXVPVVX.',
- 'XNVVVYYNNNNNYYVVVNX',
- 'XNVNNNOYYOYYONNNVNX',
- 'XXNNVNNXYFYXNNVNNXX',
- '..XNVVNNXYXNNVVNX..',
- '...XNVVNNYNNVVNX...',
- '...XNNVVNYNVVNNX...',
- '....XNNVVYVVNNX....',
- '....XOOYYYYYOOX....',
- '....XNNNOYONNNX....',
- '...XNVNOYYYONVNX...',
- '...XNVNYNNNYNVNX...',
- '..XNVVYNNVNNYVVNX..',
- '..XNVYNNVVVNNYVNX..',
- '.XNVYNNVVNVVNNYVNX.',
- '.XNYNNVVNNNVVNNYNX.',
- 'XNVNNVVNNNNNVVNNVNX',
- 'XVVNNVNNNXNNNVNNVVX',
- 'XVNNVNNXX.XXNNVNNVX',
- 'XNNXNNX.....XNNXNNX',
- 'XNX.XNX.....XNX.XNX',
- 'XX..XX.......XX..XX'
-]
 // Pose envelopes overlap so the cloak and weapon can settle between casts.
 function magePose(o){
  const p={sweep:0,wind:0,raise:0,thrust:0,push:0,strike:-2}
@@ -1965,47 +1604,10 @@ function magePose(o){
  for(const k of ['raise','thrust','push'])p[k]=Math.min(1.4,p[k])*(1-swinging)
  return p
 }
-function mageArm(x,y,hx,hy,pal){
- const mx=round((x+hx)/2)+2,my=round((y+hy)/2)+4
- for(let i=0;i<=8;i++){
-  disk(x+(mx-x)*i/8,y+(my-y)*i/8,3,ink)
-  disk(x+(mx-x)*i/8,y+(my-y)*i/8,2,pal.V)
- }
- line(mx,my,hx,hy,ivory);line(mx,my+1,hx,hy+1,pal.I)
- disk(mx,my,2,gold);disk(mx,my,1,pal.N)
-}
-const spellbook=[
- '..XXXXXX...XXXXXX..',
- '.XPPPPPPXXXPPPPPPX.',
- 'XXPPPPPPPIPPPPPPPXX',
- 'XBPHHHHPPIPPHHHHPBX',
- 'XBPPPPPPPIPPPPPPPBX',
- 'XBPHHHPPPIPPHHHHPBX',
- 'XBPPPPPPPIPPPPPPPBX',
- 'XBPHHHHPPIPPHHHPPBX',
- 'XBPPPPPPPIPPPPPPPBX',
- 'XYIIIIIPPIPPIIIIIYX',
- 'XBBBBBBIIRIIBBBBBBX',
- '.XXXXXXBBRBBXXXXXX.',
- '.......XXRXX.......',
- '.........R.........'
-]
 const bookRunes={
  spikes:['..R..','.RRR.','R.R.R','..R..','..R..'],
  wave:['...RR','..R..','.R.R.','..R..','RR...'],
  collapse:['..R..','R.R.R','.RRR.','..R..','.R.R.']
-}
-// With two spells in the air, each page carries its own rune in cast order.
-function drawSpellbook(x,y,casting){
- sprite(x,y,spellbook,{...colors,I:'#d9a875',P:'#fff1c8',B:'#7e3c36'})
- if(!casting.length)return
- ;[2,10].forEach((offset,i)=>{
-  const spell=casting[Math.min(i,casting.length-1)],color=spell.color
-  box(x+offset,y+2,7,7,ink)
-  box(x+offset,y+2,7,7,color+'38')
-  sprite(x+offset+1,y+3,bookRunes[spell.kind],{R:color})
- })
- mageAura={x:x+9,y:y+5,color:casting[0].color}
 }
 let mageAura=null
 function drawBookGlow(){
@@ -2017,88 +1619,132 @@ function drawBookGlow(){
  drawGlow(x,y,24,color,1)
  c.restore()
 }
+// Drawn on a bigger frame than his moves are planned on. Measured from his hem, and set
+// back a little so the longer scythe still lands on the knight.
+const lichSize=1.28,lichPart=.85,lichBack=4
+const lichRobes=[['#150c24','#281440','#401f66','#5c2f92','#8450c4','#b688f0'],['#260a1c','#48122e','#741d42','#a82c50','#dc4c5c','#ff9478']]
+const lichBone=['#5a4448','#9a8078','#d2bca4','#f4e6c8','#fffdf0'],lichWood=['#2a1a1c','#5a3a2c','#8c6440','#c09860'],lichSteel=['#2a3458','#5c70a4','#98acd8','#dce8ff','#ffffff']
+function lichRobe(R,stage,glow){
+ const G=clayGold,L=clayHide,cut=stage*1.8,hem=[[18,-3],[16,1],[14,-5],[11,0],[8,-6],[5,2],[2,-4],[-1,1],[-4,-5],[-7,2],[-10,-4],[-13,1],[-15,-4],[-17,-1]].map(([x,y],i)=>[x,y-(i%2?0:cut)-(stage>1&&i%5===2?6:0)-(stage>2&&i%4===1?7:0)])
+ slab([...clayRound([[-16,-6],[-11,-20],[-8,-34],[0,-38],[8,-34],[12,-20],[17,-7]]).slice(0,-5),...hem],R.slice(0,5),{R:12,soft:R[0]})
+ for(const P of [[[-6,-28],[-9,-14],[-12,-2]],[[-2,-24],[-3,-12],[-5,-2]],[[5,-26],[7,-12],[9,-3]],[[9,-24],[12,-12],[15,-2]]]){crease(P,R[0]);crease(P.map(([x,y])=>[x-1,y]),R[4]);crease(P.map(([x,y])=>[x+1,y]),R[1])}
+ if(stage>1){crease([[-13,-10],[-8,-14],[-10,-9]],'#0b0d1b');crease([[8,-18],[13,-15]],'#0b0d1b')}
+ slab([[-3.4,-33],[3.4,-33],[4.6,-16],[5,-7],[1,-4],[-3,-7],[-3.6,-16]],[R[0],R[1],R[2]],{R:4,soft:R[0]})
+ crease([[-3,-32],[-3,-18],[-2.6,-8],[1,-5]],G[2]);crease([[3,-32],[4,-18],[4.4,-8],[1,-5]],G[2]);for(const y of [-20,-12])motif(['.G.','GYG','.G.'],0,y,{G:G[1],Y:G[3]})
+ slab([[-9,-25],[10,-25],[10,-21.6],[-9.6,-21.6]],L,{R:2,soft:L[0]});puff([[-2,-26.6],[3,-26.6],[3.6,-20.4],[-2.4,-20.4]],G,{R:3,soft:G[0]});marks([[0,-24],[1,-24]],glow)
+ crease([[8,-22],[9,-17],[10,-13]],G[2],3);motif(['.BB.','BXXB','BBBB','.BB.'],8,-15,{B:lichBone[3],X:'#1a1020'})
+ puff([[-13,-28],[-10,-36],[0,-40],[10,-36],[14,-28],[8,-27],[4,-30],[0,-27],[-4,-30],[-8,-27]],R,{R:7,soft:R[0]})
+ crease([[-12,-29],[-8,-28],[-4,-31],[0,-28],[4,-31],[8,-28],[13,-29]],G[2]);crease([[-8,-34],[-9,-30]],R[1]);crease([[6,-35],[8,-30]],R[1])
+}
+function lichSkull(stage,glow,x=0,y=0){
+ const B=lichBone,D='#120a18'
+ puff([[x-8,y+1],[x-7.6,y-4],[x-3,y-7],[x+2,y-5],[x+3.4,y],[x+1,y+3.6],[x-6,y+4]],B,{R:6,soft:B[0]});puff([[x-7,y+4],[x-3,y+3],[x+1,y+3],[x+.6,y+7],[x-3,y+8.6],[x-6.4,y+7.4]],B.slice(0,4),{R:4,soft:B[0]})
+ for(const e of [-7,-1.4])motif(['XXXX',glow?'XCWX':'XXXX','.XX.'],x+e,y-2.6,{X:D,C:glow,W:'#fffdf0'})
+ motif(['.X','XX'],x-4,y+1,{X:'#2a1a24'});motif(['BXBXBXB'],x-6,y+4,{B:B[4],X:B[0]});motif(['XBXBXB'],x-6,y+5,{B:B[3],X:B[0]})
+ marks([[x+2,y+1],[x+2,y+2]],B[1])
+ if(stage>0)crease([[x,y-6],[x-1,y-4],[x+1,y-3]],D)
+ if(stage>1)crease([[x-5,y-6],[x-6,y-4],[x-4,y-3]],D)
+ if(stage>2&&glow){crease([[x+1,y-3],[x+2,y-1],[x+1,y+1]],D);marks([[x,y-5],[x+1,y-4]],glow)}
+}
+function lichHead(R,stage,glow){
+ puff([[-9,9],[-11,0],[-8,-8],[-1,-13],[6,-14],[13,-11],[10,-5],[11,3],[8,9],[0,12]],R,{R:9,soft:R[0]})
+ crease([[3,-12],[8,-4],[8,6]],R[1]);crease([[1,-12],[6,-4],[6,7]],R[4]);crease([[-8,-7],[-2,-11.6],[5,-13]],R[5])
+ if(stage){crease([[9,-11],[6,-8],[9,-6]],'#0b0d1b');if(stage>1)crease([[-4,-11],[-2,-8],[-5,-7]],'#0b0d1b');if(stage>2){crease([[9,4],[6,6],[8,9]],'#0b0d1b');crease([[4,-13],[3,-9]],'#0b0d1b')}}
+ slab(clayRound([[-8,7],[-9,-1],[-6,-7],[0,-9],[5,-4],[5,4],[1,9],[-5,10]]),['#090512','#120a1e'],{R:5,edge:false})
+ lichSkull(stage,glow)
+ puff([[-2,9],[2,9],[3,13],[0,15],[-3,13]],clayGold,{R:3,spec:.3,soft:clayGold[0]});motif(['CW','CC'],0,11,{C:glow,W:'#fffdf0'})
+}
+function lichHand(){for(const [a,b] of [[-4,-4],[-5.4,-1.4],[-5,1.4],[-1.4,-5]])rod([[0,0,2],[a/2-.4,b/2-.4,1.8],[a,b,1.3]],lichBone.slice(1),{soft:lichBone[0]})}
+function lichBook(){
+ slab([[-12,-6],[0,-4],[12,-6],[12,7],[0,9],[-12,7]],['#3a1418','#6a2424','#9a3c30','#c86a40'],{R:3})
+ for(const s of [-1,1]){
+  const top=[2,4,6,8,10,11].map(t=>[s*t,-5-2.3*Math.sin(t/11*Math.PI)]),low=[10,8,6,4,2].map(t=>[s*t,5-2*Math.sin(t/11*Math.PI)])
+  slab([[s*.6,-5],...top,[s*11,4.6],...low,[s*.6,6.4]],['#8a6a50','#c8a878','#f0dcae','#fff8dc'],{R:7,soft:'#5a3a34'})
+  for(let q=0;q<4;q++)for(let t=3;t<10;t++)if((t+q)%5)markAt(s*t,-4+q*2.5,!q&&s<0&&t>7?'#b8303c':'#a07850')
+ }
+ crease([[0,-5],[0,7]],'#7a5040');clayShade(clayTube([[1,6,2],[1,13,1.4]]),plume.slice(1),{edge:false})
+}
+// With two spells in the air, each page carries its own rune in cast order.
+function drawSpellbook(x,y,casting){
+ const s=clayStamp('lichbook',lichPart,1,lichBook)
+ c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),x-s.ox,y-s.oy);c.restore()
+ if(!casting.length)return
+ ;[-9,2].forEach((offset,i)=>{
+  const spell=casting[Math.min(i,casting.length-1)],color=spell.color
+  box(x+offset,y-5,8,9,ink);box(x+offset,y-5,8,9,color+'38');sprite(x+offset+2,y-3,bookRunes[spell.kind],{R:color})
+ })
+ mageAura={x,y,color:casting[0].color}
+}
+function lichFrame(o){
+ const p=magePose(o)
+ return {p,x:round(o.x+lichBack+4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12),y:round(floor-1-o.lift+Math.sin(time*3)*1.4+(-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)*(o.lift?1:.5))}
+}
 function drawMage(o){
  mageAura=null
- const p=magePose(o),casting=castingSpells(o)
- const color=casting.length?casting[0].color:'#68ffe4'
- const pal={...colors,F:color,I:'#bfa399',N:'#302053',V:o.phaseTwo?'#ad315f':'#6634aa',P:o.phaseTwo?'#ff7968':'#c086ff'}
- const x=o.x+round(4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12)
- const y=floor-39-o.lift+round(Math.sin(time*3)*1.4-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)
- if(!o.hp&&deathAge>=.09)return drawMageBones(x,y,deathAge-.09)
- c.save()
- // Trailing folds and split hem.
- const cloth=wornLich(wearStage(o.hp))
- cloth.mantle.forEach((row,i)=>{
-  const f=i/23
-  const drift=f*f*(2+Math.sin(time*5-i*.33)*2+9*p.sweep+4*p.push)
-  sprite(x-9+drift,y+14+i,[row],pal)
- })
- sprite(x-10+round(p.wind-2*p.sweep),y+round(p.thrust-p.raise),cloth.hood,pal)
- const bob=reduced.matches?0:round(2*Math.sin(time*3))
- drawSpellbook(x+13,y+18+bob,casting)
- drawScythe(x,y,p,pal)
- c.restore()
+ const {p,x,y}=lichFrame(o),casting=castingSpells(o),glow=casting.length?casting[0].color:'#68ffe4',look=o.phaseTwo?1:0,R=lichRobes[look],stage=wearStage(o.hp),key=look+'|'+stage+'|'+glow
+ if(!o.hp&&deathAge>=.09)return drawMageBones(x,y-39,deathAge-.09)
+ clayBegin(lichSize)
+ const scythe=lichScythe(x,y,p,glow)
+ scythe.behind()
+ // Folds trail behind him, more so toward the hem.
+ clayPress(clayStamp('lichrobe'+key,lichPart,1,()=>lichRobe(R,stage,glow)),0,0,R[0],j=>{const f=Math.max(0,Math.min(1,(j+30)/30));return f*f*(1.4+Math.sin(time*5-j*.3)*1.8*(reduced.matches?0:1)+10*p.sweep+5*p.push)})
+ scythe.arms(R)
+ clayPress(clayStamp('lichhead'+key,lichPart,1,()=>lichHead(R,stage,glow)),-1.6+p.wind-2*p.sweep,-31+p.thrust-p.raise,R[0])
+ scythe.front(R)
+ drawSpellbook(x+27,y-22+(reduced.matches?0:round(2*Math.sin(time*3))),casting)
+ clayShow(x,y);scythe.light()
 }
-function drawScythe(x,y,p,pal){
- const t=p.strike
+function lichScythe(X,Y,p,glow){
+ const t=p.strike,z=lichSize,S=lichSteel,B=lichBone,G=clayGold
  // Bare steel for a strike. Only spells colour the blade.
- if(t>-.75)pal={...pal,F:'#c9f4ff'}
- const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust
- const hx=x+round(2+3*p.wind-9*p.sweep+4*p.raise)
+ if(t>-.75)glow='#c9f4ff'
+ const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust,hx=3+3*p.wind-9*p.sweep+4*p.raise
  // Keep the cutting edge clear as the mage descends during recovery.
- const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle))
- const hy=Math.min(y+round(22-3*p.wind+2*p.sweep),floor-3-Math.ceil(reach))
- function point(l,w,a=angle){
-  return [round(hx-Math.sin(a)*l-Math.cos(a)*w),round(hy-Math.cos(a)*l+Math.sin(a)*w)]
+ const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle)),hy=Math.min(-17-3*p.wind+2*p.sweep,(floor-4-Y)/z-reach)
+ const point=(l,w,a=angle)=>[hx-Math.sin(a)*l-Math.cos(a)*w,hy-Math.cos(a)*l+Math.sin(a)*w],front=point(-6,0),rear=point(6,0),both=t>-.75
+ const free=[-12-7*p.push,-20+6*p.thrust-9*p.raise]
+ function sleeve(from,to,R,near){
+  const dx=to[0]-from[0],dy=to[1]-from[1],mid=[from[0]+dx*.62,from[1]+dy*.62+2.6]
+  rod([[mid[0]-dx*.1,mid[1]-dy*.1,2.2],[...to,1.9]],B,{soft:B[0]})
+  rod([[...from,6],[from[0]+dx*.3,from[1]+dy*.3+2,6.6],[...mid,8.4]],near?R:R.slice(0,5),{soft:R[0]})
+  const l=Math.hypot(dx,dy+2)||1,nx=-(dy+2)/l,ny=dx/l;crease([[mid[0]+nx*3.8,mid[1]+ny*3.8],[mid[0]+dx/l*1.6,mid[1]+dy/l*1.6],[mid[0]-nx*3.8,mid[1]-ny*3.8]],G[2])
  }
- const front=point(-6,0),rear=point(6,0)
- mageArm(x+6,y+17,...rear,pal)
- if(p.strike>-.75)mageArm(x-6,y+17,...front,pal)
- else{
-  const cx=x-12-round(7*p.push),cy=y+19+round(6*p.thrust-9*p.raise)
-  mageArm(x-6,y+17,cx,cy,pal)
-  disk(cx,cy,2,ivory)
-  const r=round(4*p.raise+2*p.push)
-  if(r){
-   disk(cx-3,cy-3,r+2,pal.F+'55')
-   disk(cx-3,cy-3,r,pal.F);disk(cx-3,cy-3,round(r*.48),ivory)
-  }
+ function shaft(a,b){rod([[...point(a,0),2],[...point((a+b)/2,0),2],[...point(b,0),2]],lichWood,{soft:lichWood[0]})}
+ function blade(){
+  const outer=[],inner=[];for(let j=0;j<=24;j+=3){const l=26+j*.32-j*j*.032;outer.push(point(l,j));inner.unshift(point(l-6*(1-j/24)-.3,j))}
+  clayShade(clayFill([...clayCurve(outer,3),...clayCurve(inner,3)]),S,{R:4,gain:1.1})
+  crease(inner,glow);crease(outer.map(([x,y])=>[x,y]),'#ffffff')
+  for(const l of [20,23])puff([point(l-1,-1.6),point(l+1,-1.6),point(l+1,1.6),point(l-1,1.6)],G,{R:2,soft:G[0]})
+  const [gx,gy]=point(25.4,0);puff([[gx-3.4,gy],[gx,gy-3.4],[gx+3.4,gy],[gx,gy+3.4]],G,{R:4,spec:.4,soft:G[0]});puff([[gx-2,gy],[gx,gy-2],[gx+2,gy],[gx,gy+2]],['#3a1a6a','#7038b8','#b078f0','#f0d8ff'],{R:2,soft:'#3a1a6a'});markAt(gx-.6,gy-.6,glow)
  }
- if(t>-.135&&t<.105){
-  c.save()
-  c.globalAlpha=.85*(1-easeStep(t,.01,.105))
-  for(let i=0;i<168;i++){
-   const q=i/168,a=angle-q*Math.min(2.2,angle+1.23)
-   line(...point(24+q*4,0,a),...point(29,0,a),q<.34?'#b4faff':'#539dea')
-   box(...point(30,0,a),1,1,ivory)
-  }
-  c.restore()
- }
- for(let j=-1;j<=1;j++)line(...point(-17,j),...point(27,j),j===0?'#b58a60':ink)
- for(const l of [-16,20,23])disk(...point(l,0),1,gold)
- for(let layer=0;layer<3;layer++){
-  for(let j=0;j<=24;j+=.25){
-   const l=26+j*.32-j*j*.032
-   const width=round(6*(1-j/24))
-   if(layer===0)line(...point(l+1,j),...point(l-width-1,j),ink)
-   else if(layer===1)line(...point(l,j),...point(l-width,j),'#8597c4')
-   else{
-    box(...point(l-width,j),1,1,pal.F)
-    box(...point(l,j),1,1,ivory)
+ // In a swing the whole weapon passes in front of him.
+ const swinging=p.sweep>.12
+ return {
+  behind(){if(!swinging){shaft(-17,27);blade()}},
+  arms(R){if(!swinging){shaft(-17,8);const [x,y]=point(-16.5,0);puff([[x-1.8,y],[x,y-1.8],[x+1.8,y],[x,y+1.8]],G,{R:2,soft:G[0]})}},
+  front(R){
+   if(swinging){shaft(-17,27);blade()}
+   sleeve([6,-22],rear,R,false)
+   if(both)sleeve([-6,-22],front,R,true)
+   else{sleeve([-6,-22],free,R,true);clayPress(clayStamp('lichhand',lichPart,1,lichHand),free[0]-.6,free[1]-.2,B[0])}
+   for(const [gx,gy] of both?[front,rear]:[rear])for(let k=0;k<3;k++){const q=-1.4+k*1.5,ux=-Math.sin(angle),uy=-Math.cos(angle);rod([[gx+ux*q-uy*1.5,gy+uy*q+ux*1.5,1.6],[gx+ux*q+uy*1.5,gy+uy*q-ux*1.5,1.6]],B.slice(1),{soft:B[0]})}
+  },
+  light(){
+   const at=(l,w,a=angle)=>{const [x,y]=point(l,w,a);return [round(X+x*z),round(Y+y*z)]}
+   if(!both){
+    const r=round((4*p.raise+2*p.push)*1.2),x=round(X+(free[0]-3)*z),y=round(Y+(free[1]-3)*z)
+    if(r){drawGlow(x,y,r+8,glow,.6);disk(x,y,r+2,glow+'55');disk(x,y,r,glow);disk(x,y,round(r*.48),ivory)}
+   }
+   if(t>-.135&&t<.105){
+    c.save();c.globalAlpha=.85*(1-easeStep(t,.01,.105))
+    for(let i=0;i<210;i++){const q=i/210,a=angle-q*Math.min(2.2,angle+1.23);line(...at(24+q*4,0,a),...at(29,0,a),q<.34?'#b4faff':'#539dea');box(...at(30,0,a),1,1,ivory)}
+    c.restore()
+   }
+   if(t>-.24&&t<-.02){
+    const [gx,gy]=at(26,8),r=round(11*Math.sin(Math.PI*(t+.24)/.22))
+    disk(gx,gy,round(r*.62),'#91ebff66');disk(gx,gy,round(r*.32),'#ffffff');box(gx-r,gy,2*r+1,1,'#ffffff');box(gx,gy-r-1,1,2*r+3,'#ffffff')
    }
   }
- }
- disk(...point(25,0),3,pal.V);disk(...point(25,0),1,pal.F)
- for(const [gx,gy] of p.strike>-.75?[front,rear]:[rear]){
-  box(gx-2,gy-1,5,3,ivory);box(gx-2,gy,4,1,pal.I)
- }
- if(t>-.24&&t<-.02){
-  const [gx,gy]=point(26,8)
-  const r=round(10*Math.sin(Math.PI*(t+.24)/.22))
-  disk(gx,gy,round(r*.62),'#91ebff66')
-  disk(gx,gy,round(r*.32),'#ffffff')
-  box(gx-r,gy,2*r+1,1,'#ffffff')
-  box(gx,gy-r-1,1,2*r+3,'#ffffff')
  }
 }
 function drawMagic(o){
@@ -2164,20 +1810,9 @@ function drawSpell(o,s){
  }
 }
 
-const fallenSkull=[
- '..XXXXXX..',
- '.XWWWWWWX.',
- 'XWWWWWWIIX',
- 'XWWWIIIWIX',
- 'XXXXWWXXXX',
- 'XXXIWWIXXX',
- '.XIIXXIIX.',
- '..XWIWIX..',
- '..XXXXXX..'
-]
 // Each bone falls from its own height, rebounds once, then rests on the pile.
 function drawMageBones(x,y,t){
- const palette={X:ink,W:ivory,I:'#bc9987'}
+ const palette={I:'#bc9987'}
  for(let i=0;i<15;i++){
   const skull=i===14
   const side=i%2?1:-1
@@ -2192,7 +1827,8 @@ function drawMageBones(x,y,t){
   const cy=age<land?start-v*age+300*age*age:rest-4*b*(1-b)*(skull?5:2)
   const cx=x+spread*(.32+.68*Math.min(1,age/(land+bounce)))
   if(skull){
-   sprite(cx-5,cy,fallenSkull,palette)
+   const s=clayStamp('lichskull',lichPart,1,()=>lichSkull(2,'',2,0))
+   c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),round(cx)-s.ox,round(cy)+5-s.oy);c.restore()
    continue
   }
   const angle=side*(.48*Math.sin(i*4)+Math.max(0,land-age)*(7+i))
@@ -5797,6 +5433,280 @@ function drawTemple(t,o){
  }
  c.drawImage(templeLayer,-8,-120);c.restore()
 }
+</script><script>// Solid shading for figures that move on a skeleton. A flat shape is puffed up into a
+// rounded one, lit from the upper left, and cut into a few tones, all at one pixel per
+// arena unit. Shapes are laid down back to front. Each gets an ink line round it, which
+// softens to a dark tone wherever it falls across a part already drawn.
+const clayInk=[11,13,27],clayLight=[-.52,-.7,.49],clayTones={}
+function clayTone(hex){return clayTones[hex]??=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
+function clayLayer(w,h,ox,oy){return {w,h,ox,oy,rgb:new Uint8ClampedArray(w*h*4),ink:new Uint8Array(w*h)}}
+const clayStage=clayLayer(230,200,115,170),clayStamps={}
+let clay=clayStage,clayAt={k:1,x:0,y:0,flip:1,down:1}
+function clayBegin(k,flip=1){clay=clayStage;clay.rgb.fill(0);clay.ink.fill(0);clayAt={k,x:0,y:0,flip,down:1}}
+function clayPoint(x,y){const t=clayAt;return [t.x+x*t.k*t.flip,t.y+y*t.k*t.down]}
+function claySet(i,[r,g,b],ink=0){const p=clay.rgb;p[i*4]=r;p[i*4+1]=g;p[i*4+2]=b;p[i*4+3]=255;clay.ink[i]=ink}
+// A closed curve through the points, and an open one.
+function clayRound(P,n=5){
+ const o=[],N=P.length
+ for(let i=0;i<N;i++){
+  const a=P[(i+N-1)%N],b=P[i],e=P[(i+1)%N],d=P[(i+2)%N]
+  for(let k=0;k<n;k++){const t=k/n;o.push([0,1].map(j=>.5*(2*b[j]+(e[j]-a[j])*t+(2*a[j]-5*b[j]+4*e[j]-d[j])*t*t+(3*b[j]-a[j]-3*e[j]+d[j])*t**3)))}
+ }
+ return o
+}
+function clayCurve(P,n=7){
+ const Q=[P[0],...P,P[P.length-1]],o=[]
+ for(let i=1;i<Q.length-2;i++){
+  const [a,b,e,d]=Q.slice(i-1,i+3)
+  for(let k=0;k<n;k++){const t=k/n;o.push(b.map((_,j)=>.5*(2*b[j]+(e[j]-a[j])*t+(2*a[j]-5*b[j]+4*e[j]-d[j])*t*t+(3*b[j]-a[j]-3*e[j]+d[j])*t**3)))}
+ }
+ o.push(P[P.length-1]);return o
+}
+function clayMask(x0,y0,x1,y1){
+ const x=Math.max(-clay.ox,Math.floor(x0)-2),y=Math.max(-clay.oy,Math.floor(y0)-2)
+ const w=Math.min(clay.w-clay.ox-1,Math.ceil(x1)+3)-x,h=Math.min(clay.h-clay.oy-1,Math.ceil(y1)+3)-y
+ return w>0&&h>0?{x,y,w,h,m:new Uint8Array(w*h)}:null
+}
+function clayFill(P){
+ const Q=P.map(p=>clayPoint(...p)),X=Q.map(p=>p[0]),Y=Q.map(p=>p[1]),M=clayMask(Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y))
+ if(!M)return M
+ // Four by four samples to a pixel. It is in if about half of them are.
+ const n=new Uint8Array(M.w*M.h),S=4
+ for(let j=0;j<M.h*S;j++){
+  const v=M.y+(j+.5)/S-.5,cut=[]
+  for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if(a[1]<=v!==b[1]<=v)cut.push(a[0]+(v-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
+  cut.sort((a,b)=>a-b)
+  for(let k=0;k+1<cut.length;k+=2)for(let i=Math.max(0,Math.ceil((cut[k]-M.x+.5)*S-.5));i<M.w*S&&(i+.5)/S-.5+M.x<cut[k+1];i++)n[(j>>2)*M.w+(i>>2)]++
+ }
+ for(let i=0;i<n.length;i++)M.m[i]=n[i]>7?1:0
+ return M
+}
+function clayTube(P){
+ const S=clayCurve(P,6).map(([x,y,w])=>[...clayPoint(x,y),Math.max(.55,w*clayAt.k/2)]),M=clayMask(Math.min(...S.map(p=>p[0]-p[2])),Math.min(...S.map(p=>p[1]-p[2])),Math.max(...S.map(p=>p[0]+p[2])),Math.max(...S.map(p=>p[1]+p[2])))
+ if(!M)return M
+ // Rounded segments rather than dots, so long thin ones stay in one piece.
+ for(let s=0;s<S.length-1;s++){
+  const [ax,ay,ar]=S[s],[bx,by,br]=S[s+1],vx=bx-ax,vy=by-ay,l=vx*vx+vy*vy||1,r=Math.max(ar,br)
+  for(let y=Math.max(0,Math.floor(Math.min(ay,by)-r-M.y));y<=Math.min(M.h-1,Math.max(ay,by)+r-M.y+1);y++)for(let x=Math.max(0,Math.floor(Math.min(ax,bx)-r-M.x));x<=Math.min(M.w-1,Math.max(ax,bx)+r-M.x+1);x++){
+   const px=x+M.x,py=y+M.y,u=Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/l)),q=ar+(br-ar)*u
+   if((px-ax-vx*u)**2+(py-ay-vy*u)**2<=q*q)M.m[y*M.w+x]=1
+  }
+ }
+ return M
+}
+function clayShade(M,ramp,{R=6,bias=0,gain=1,spec=0,tex=0,soft=null,edge=true}={}){
+ if(!M)return
+ const {x:X,y:Y,w,h,m}=M,n=w*h,d=new Float32Array(n),tones=ramp.map(clayTone);R=Math.max(1.6,R*clayAt.k)
+ for(let i=0;i<n;i++)d[i]=m[i]?99:0
+ const D=1.38
+ for(let y=1;y<h;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(d[i])d[i]=Math.min(d[i],d[i-1]+1,d[i-w]+1,d[i-w-1]+D,d[i-w+1]+D)}
+ for(let y=h-2;y>=0;y--)for(let x=w-2;x>0;x--){const i=y*w+x;if(d[i])d[i]=Math.min(d[i],d[i+1]+1,d[i+w]+1,d[i+w+1]+D,d[i+w-1]+D)}
+ for(let i=0;i<n;i++){const q=Math.min(d[i],R);d[i]=Math.sqrt(q*(2*R-q))}
+ let a=d,b=new Float32Array(n)
+ for(let pass=0;pass<2;pass++){
+  for(let i=1;i<n-1;i++)b[i]=.25*a[i-1]+.5*a[i]+.25*a[i+1]
+  for(let i=w;i<n-w;i++)a[i]=.25*b[i-w]+.5*b[i]+.25*b[i+w]
+ }
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x;if(!m[i])continue
+  const gx=(a[i+1]-a[i-1])/2,gy=(a[i+w]-a[i-w])/2,l=(-gx*clayLight[0]-gy*clayLight[1]+clayLight[2])/Math.sqrt(gx*gx+gy*gy+1)
+  let v=Math.max(0,l*.82*gain+.1+bias);if(spec)v+=spec*Math.max(0,l-.86)*5
+  if(tex)v+=(speckle((x+X+90)/2.6,(y+Y+120)/2.6,tex[0])-.5)*tex[1]
+  claySet((y+Y+clay.oy)*clay.w+x+X+clay.ox,tones[Math.max(0,Math.min(ramp.length-1,Math.floor(v*ramp.length)))])
+ }
+ if(edge)clayRim(M,soft)
+}
+function clayRim({x:X,y:Y,w,h,m},soft){
+ const s=soft&&clayTone(soft)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x
+  if(m[i]||!(x&&m[i-1]||x<w-1&&m[i+1]||y&&m[i-w]||y<h-1&&m[i+w]))continue
+  const q=(y+Y+clay.oy)*clay.w+x+X+clay.ox
+  if(s&&clay.rgb[q*4+3]&&!clay.ink[q])claySet(q,s);else claySet(q,clayInk,1)
+ }
+}
+const puff=(P,r,o)=>clayShade(clayFill(clayRound(P)),r,o),slab=(P,r,o)=>clayShade(clayFill(P),r,o)
+function rod(P,r,o={}){clayShade(clayTube(P),r,{R:Math.max(...P.map(p=>p[2]))/2+.5,...o})}
+// Marks on what is already there. They never reach past its edge.
+function markAt(x,y,color){const [a,b]=clayPoint(x,y),i=(round(b)+clay.oy)*clay.w+round(a)+clay.ox;if(clay.rgb[i*4+3])claySet(i,clayTone(color))}
+function marks(P,color){for(const [x,y] of P)markAt(x,y,color)}
+function crease(P,color,skip=0){clayCurve(P,14).forEach(([x,y],i)=>{if(!skip||i%skip)markAt(x,y,color)})}
+function motif(rows,x,y,tones,way=1){
+ const [a,b]=clayPoint(x,y),f=clayAt.flip*way,d=clayAt.down
+ rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(tones[ch])claySet((round(b)+j*d+clay.oy)*clay.w+round(a)+i*f+clay.ox,clayTone(tones[ch]))}))
+}
+function spike(P,w,r){rod(P.map(([x,y],i)=>[x,y,Math.max(.8,w*(1-i/(P.length-1))**.8)]),r,{R:w/2})}
+// A part that never changes shape is worked out once for each way it can be turned.
+function clayStamp(key,k,flip,build,down=1){
+ const name=key+'|'+flip+'|'+down;if(clayStamps[name])return clayStamps[name]
+ const stage=clay,at=clayAt;clay=clayLayer(110,110,55,60);clayAt={k,x:0,y:0,flip,down}
+ build();const made=clay;clay=stage;clayAt=at;return clayStamps[name]=made
+}
+function clayPress(s,x,y,soft=null,shift=null){
+ const [a,b]=clayPoint(x,y),X=round(a)-s.ox,Y=round(b)-s.oy,q=soft&&clayTone(soft)
+ for(let j=0;j<s.h;j++){
+  const dx=shift?round(shift(j-s.oy)*clayAt.flip):0,y=Y+j+clay.oy;if(y<0||y>=clay.h)continue
+  for(let i=0;i<s.w;i++){
+   const p=j*s.w+i;if(!s.rgb[p*4+3])continue
+   const x=X+i+dx+clay.ox;if(x<0||x>=clay.w)continue
+   const t=y*clay.w+x
+   if(s.ink[p]&&q&&clay.rgb[t*4+3]&&!clay.ink[t])claySet(t,q)
+   else claySet(t,[s.rgb[p*4],s.rgb[p*4+1],s.rgb[p*4+2]],s.ink[p])
+  }
+ }
+}
+function clayPicture(l){
+ if(l.canvas&&l!==clayStage)return l.canvas
+ l.canvas??=document.createElement('canvas');if(l.canvas.width!==l.w){l.canvas.width=l.w;l.canvas.height=l.h}
+ l.canvas.getContext('2d').putImageData(l.data??=new ImageData(l.rgb,l.w,l.h),0,0);return l.canvas
+}
+function clayShow(x,y){c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(clay),x-clay.ox,y-clay.oy);c.restore()}
+const clayGold=['#5a2e1c','#a8602a','#e09a3c','#ffcf70','#fff4c8'],claySteel=['#1c2038','#323c62','#4c5f90','#6d8cbc','#9cc4e4','#e4f6ff']
+const clayHide=['#24141c','#46262a','#6e3c30','#9a5a3a','#c8854e'],clayIvory=['#6a5a54','#b8a48c','#ece0be','#fffbe8']
+</script><script>// The Ogre Brute, on the skeleton that ogrePose works out. Offsets inside the parts below
+// were drawn at a larger size, so each part carries its own scale.
+const ogreSize=1.2,ogreBack=6,ogrePart=.84
+const ogreSkins=[['#12302e','#1f5248','#2f7a50','#4f9f4c','#7fc050','#b4dc62'],['#3a0f22','#6a1a2c','#a02a32','#d2413a','#f4704e','#ffac7c']]
+const plume=['#4a0f24','#8e1c30','#d2303a','#ff6a50','#ffb47c']
+const rivet=(x,y,pale)=>{markAt(x,y,pale?claySteel[5]:clayGold[3]);markAt(x+1,y+1,pale?claySteel[0]:clayGold[0])}
+function ogreBoot(){
+ const S=clayHide[0],st=claySteel,go=clayGold
+ puff([[-10,0],[-10,-4],[-5,-7],[3,-7],[7,-4],[7,0],[-2,.6]],clayHide,{R:5});slab([[-10.6,-1],[7.4,-1],[7.4,1],[-10.6,1]],clayHide.slice(1,3),{edge:false})
+ puff([[-11,0],[-10.6,-4],[-7,-5.4],[-4,-3],[-4,0]],st,{R:4,spec:.4,soft:S})
+ rod([[1,-17,13],[1,-11,13],[1,-6,11.4]],st,{soft:st[0],spec:.4})
+ for(const t of [-15.5,-7.5]){crease([[-5,t],[1,t+1.4],[7,t]],go[2]);crease([[-3,t],[0,t+1]],go[3])}
+ crease([[-1,-14],[-1.6,-11],[-1,-8.6]],st[5]);rivet(4,-12)
+}
+function ogrePlate(state){
+ // state: 0 sound, 1 cracked, 2 torn off.
+ const st=claySteel,go=clayGold,g=ogreSkins[ogreHot]
+ if(state===2){
+  puff([[-9,4],[-8,-4],[-2,-8],[5,-6],[8,0],[6,7],[-3,8]],g,{R:8,soft:g[0]})
+  for(const s of [0,4]){crease([[-3+s,-4],[1+s,2]],'#8a3a3c');crease([[-4+s,-4],[s,2]],g[5])}
+  crease([[-8,3],[-1,6],[6,5]],clayHide[1]);crease([[-8,2],[-1,5],[6,4]],clayHide[3]);markAt(2,5,go[3]);return
+ }
+ for(const [a,b,e,d] of [[-4,-5,-7,-15],[4,-5,6,-15]])spike([[a,b],[a+e/2,b+d/2],[a+e,b+d]],6,clayIvory)
+ puff([[-11,4],[-10,-4],[-4,-8.4],[4,-8.4],[10,-4],[11,4],[0,6]],st,{R:8,spec:.6,soft:st[0]})
+ puff([[-11.6,3],[-4,4.6],[4,4.6],[11.6,3],[11,7],[0,9],[-11,7]],st.slice(0,5),{R:3,soft:st[0]})
+ crease([[-11,3],[-4,5],[4,5],[11,3]],go[2]);crease([[-9,4],[-4,5]],go[3])
+ for(const a of [-7,0,7])rivet(a,7-Math.abs(a)*.1)
+ marks([[3,-4],[4,-3],[5,-2]],st[1]);marks([[-5,-5],[-4,-6]],'#ffffff')
+ if(state){
+  crease([[1,-8],[4,-4],[0,-1],[4,3],[2,8]],'#0b0d1b');crease([[4,-4],[8,-3]],'#0b0d1b');crease([[2,-8],[5,-4],[1,-1],[5,3]],st[4])
+ }
+}
+function ogreGlove(dark){
+ const st=dark?claySteel.slice(0,5):claySteel
+ puff([[-7.4,3],[-7,-4],[-2,-6.6],[4,-6],[7,-2],[6.6,4],[0,6.4]],st,{R:6,spec:.4,soft:st[0]})
+ for(let i=0;i<4;i++){const a=-5.4+i*3.5;rod([[a,-1.4,3.7],[a-.3,3,3.3]],st.slice(1),{soft:st[0]});markAt(a,-2.4,clayGold[3]);markAt(a+1,-1.8,clayGold[1])}
+}
+function ogreHead(dead){
+ const g=ogreSkins[ogreHot],dark='#0d1a20'
+ puff([[11,-3],[17,-7],[23,-9],[19,-2],[13,3]],g.slice(0,5),{R:4,soft:g[0]});puff([[-10,-3],[-16,-6],[-21,-7],[-17,-1],[-11,3]],g,{R:4,soft:g[0]})
+ crease([[14,-1],[19,-5.6]],'#8a4a4a');crease([[-13,-1],[-18,-5]],'#c07060')
+ puff([[-12,-3],[-9,-11],[-1,-15],[7,-13],[12,-5],[12,4],[6,9],[-5,10],[-12,5]],g,{R:11,tex:[8,.12],soft:g[0]})
+ puff([[-14,3],[-9,3.4],[-3,2.6],[4,3],[11,1],[12,7],[6,13],[-6,14],[-13,10]],g,{R:7,soft:g[1]})
+ crease([[-13,4.4],[-6,3.6],[3,4.4],[9,3]],dark);crease([[-10,5.6],[-5,5],[2,5.6]],g[1]);crease([[-8,10],[-3,11],[2,10]],g[1])
+ puff([[-8,-1],[-5,-5],[-2,-5],[1,-1],[-1,2],[-6,2]],g.slice(1),{R:4,soft:g[1]});motif(['XX.XX'],-6,1,{X:dark})
+ rod([[-13,-7.6,3],[-7,-7,4.4],[-4,-4,1.8]],g.slice(1),{soft:g[1]});rod([[11,-8.4,3],[4,-7.4,4.4],[-1,-4,1.8]],g.slice(1),{soft:g[1]})
+ for(const x of [-10,2])dead?motif(['X...X','.X.X.','..X..','.X.X.','X...X'],x,-5.6,{X:dark}):motif(['XXXXX','XYWYX','.XOX.'],x,-4.2,{X:dark,Y:'#ffb52c',W:'#fff6b8',O:'#d8661c'})
+ for(const [x,q] of [[-10.4,-1],[6.4,1]])spike([[x,7],[x+q*1.6,4],[x+q*1.2,.4]],4.8,clayIvory)
+ marks([[7,-9],[6,-8],[-5,-11],[9,0]],g[1]);marks([[-3,-12],[-2,-12],[-4,-12]],g[5]);crease([[3,-11],[7,-6]],'#a86a58')
+}
+function ogreKnot(){
+ const y=15
+ for(const [a,b,e] of [[[4,-9],[13,-10],[20,1]],[[3,-10],[11,-13],[19,-5]],[[2,-9],[8,-14],[16,-10]]])rod([[1,2,6.6],[a[0],a[1]+2,6.2],[b[0],b[1]+2,4.6],[e[0],e[1]+2,.8]],plume,{soft:plume[0]})
+ puff([[-3,3],[-2.4,-2],[4,-2],[4.6,3]],clayGold,{R:3})
+}
+function ogreBuckle(){
+ const cl=['#2a1624','#48243a','#6c3650','#8e4c60'],go=clayGold,st=claySteel
+ slab([[-6,2],[6,2],[5.6,12],[3,15],[1,13],[-1,16],[-3.6,14],[-5.6,12]],cl,{R:5,soft:clayHide[0]});for(const x of [-2,2.6])crease([[x,5],[x,13]],cl[0])
+ for(const x of [-12,11]){slab([[x-6,1],[x+5,1],[x+5.4,8],[x,10.6],[x-6,8]],st,{R:5,spec:.3,soft:st[0]});crease([[x-5,7],[x,9.4],[x+4.6,7]],go[2]);rivet(x-1,5)}
+ puff([[-18,-4],[-8,-2],[8,-2],[18,-4],[18,2],[8,4.4],[-8,4.4],[-18,2]],clayHide,{R:4,soft:clayHide[0]})
+ for(const x of [-15,-10,9,14])rivet(x,0)
+ crease([[-17,-2.6],[-7,-.8],[7,-.8],[17,-2.6]],clayHide[4],3)
+ puff([[-6,-5],[5,-5],[6.4,1],[5,6.4],[-6,6.4],[-7,1]],go,{R:4,spec:.4,soft:go[0]});motif(['.DDDD.','D....D','D.DDDD','D.D..D','DDDDDD'],-3,-2,{D:go[0]})
+}
+let ogreHot=0
+function drawOgre(o,impact,dir,moveHit){
+ const damage=armorStage(o.hp),pose=ogrePose(o,impact,dir,moveHit),{arms,feet,head,hip,shoulder,dx,t,twist}=pose,flip=o.dir
+ ogreHot=enraged(o)?1:0
+ const g=ogreSkins[ogreHot],st=claySteel,go=clayGold,s=ogreSize,glow=t>-.31&&t<-dropTime&&Math.floor(o.clock*16)%2
+ const stamp=(key,build,x,y,{f=1,down=1,soft=st[0]}={})=>clayPress(clayStamp('ogre'+key+ogreHot,ogrePart,flip*f,build,down),x,y,soft)
+ c.save();c.translate(round(o.x)-ogreBack*flip,floor)
+ if(o.hp&&rageAge<1.15){
+  for(const side of [-1,1])for(let i=0;i<7;i++){
+   const f=(rageAge-i*.074)/.7
+   if(f<0||f>=1)continue
+   const x=head[0]*s*flip+side*(9+Math.sqrt(f)*12+2*Math.sin(f*9+i)),y=(2-head[1])*s-f*24,r=round(1+4*Math.sin(Math.PI*f))
+   c.globalAlpha=.85*(1-f);disk(x,y,r,'#efb4a1');disk(x-side,y-1,r-1,ivory)
+  }
+  c.globalAlpha=1
+ }
+ clayBegin(s,flip)
+ for(const {side,x,up,knee} of feet){
+  rod([[side*7+round(dx*.24),1-hip,13],[(side*7+knee)/2+side,-(hip+up+9)/2,12.4],[knee,-up-10,10.4]],side<0?g:g.slice(0,5),{soft:g[0]})
+  stamp('boot',ogreBoot,x,-up,{f:-side})
+ }
+ for(const {root,elbow} of arms)rod([[root[0],-root[1],10.6],[(root[0]+elbow[0])/2,-(root[1]+elbow[1])/2,11],[elbow[0],-elbow[1],9]],g,{soft:g[0]})
+ // The barrel of his body turns with the shoulders.
+ const left=[],right=[],lip=[],top=shoulder+3
+ for(let i=0;i<=6;i++){
+  const f=i/6,y=hip-2+(top-hip+2)*f,x=dx*f,w=12.4+Math.sin(.15+f*2.1)*(7-3*Math.abs(twist))-(i===6?5:i===5?1:0),flank=10*f*f*Math.max(0,-twist)
+  left.push([o.hp?x-w+flank:Math.min(x-w,-14),-y]);right.push([x+w,-y])
+ }
+ const body=[...left,...right.reverse()],mid=dx*.6+2+twist*3
+ clayShade(clayFill(clayRound(body,3)),g,{R:15,gain:1.06,tex:[3,.14],soft:g[0]})
+ crease([[mid-9,-hip-2.6],[mid-2,-hip-1],[mid+7,-hip-2]],g[1]);marks([[mid,-hip-4],[mid+1,-hip-4]],g[0]);markAt(mid,-hip-3,g[5])
+ if(damage<3){
+  // The breastplate, with its gold lip.
+  const at=u=>-(hip+9+Math.abs(u-mid)*.24),edge=[-1,-.6,-.2,0,.2,.6,1].map(f=>{const u=mid+f*15;return [u,at(u)]})
+  const high=-shoulder-3,M=clayFill([...edge,[dx+17,-shoulder+1],[dx+11,high],[dx-11,high],[dx-17+10*Math.max(0,-twist),-shoulder+1]]),B=clayFill(clayRound(body,3))
+  if(M&&B)for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){const a=i+M.x-B.x,b=j+M.y-B.y;if(a<0||b<0||a>=B.w||b>=B.h||!B.m[b*B.w+a])M.m[j*M.w+i]=0}
+  clayShade(M,st,{R:8,spec:.45,soft:st[0]})
+  crease(edge,go[2]);crease(edge.slice(1,4).map(([x,y])=>[x,y-.8]),go[3]);crease([[mid,high+1],[mid,at(mid)-2]],st[1]);crease([[mid-1,high+1],[mid-1,at(mid)-2]],st[4])
+  for(const u of [-7,7])rivet(mid+u,at(mid+u)-3)
+  if(damage){crease([[mid-7,high+4],[mid-4,high+7],[mid-6,high+10],[mid-3,at(mid)]],'#0b0d1b');crease([[mid-4,high+7],[mid-1,high+8]],'#0b0d1b')}
+ }else{crease([[mid-9,-hip-13],[mid,-hip-10],[mid+9,-hip-13]],g[1]);crease([[mid,-hip-19],[mid,-hip-11]],g[1])}
+ if(damage>=2)for(const u of [0,4]){crease([[mid+4+u,-hip-7],[mid+1+u,-hip-3.4]],'#7a2430');crease([[mid+5+u,-hip-7],[mid+2+u,-hip-3.4]],g[5])}
+ stamp('belt',ogreBuckle,round(dx*.2),-hip+.6,{soft:clayHide[0]})
+ for(const {root:[x,y],side} of arms)stamp('plate'+(damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0),()=>ogrePlate(damage>=(side<0?2:3)?2:damage>=(side<0?1:2)?1:0),x+side*1.4,-y-1,{f:side})
+ stamp('head'+!o.hp,()=>ogreHead(!o.hp),head[0]-1,-head[1]+7.4,{soft:g[0]})
+ stamp('knot',ogreKnot,head[0]-.4-twist*2,-head[1]-3.4,{f:-1,soft:plume[0]})
+ for(const {elbow,fist,lead} of arms.sort((a,b)=>Number(a.lead)-Number(b.lead))){
+  const [ex,ey]=[elbow[0],-elbow[1]],[x,y]=[fist[0],-fist[1]],ax=x-ex,ay=y-ey,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,q=f=>[ex+ax*f,ey+ay*f],hot=glow?['#4a1c1c','#8a3020','#cc5a2c','#ff9a48','#ffd48a','#fff6d8']:st
+  rod([[ex,ey,9.6],[...q(.3),11.4],[...q(.85),9]],hot,{spec:.5,soft:st[0]})
+  if(l>5){
+   for(const [f,w] of [[.04,4.4],[.62,4.8]]){const [a,b]=q(f);crease([[a-uy*-w,b+ux*-w],[a+ux,b+uy],[a-uy*w,b+ux*w]],go[2])}
+   crease([q(.12),q(.52)],go[3]);const [a,b]=q(.32);rivet(a-uy*2.4,b+ux*2.4)
+  }
+  stamp('glove'+(y>ey+3),()=>ogreGlove(false),x,y,{down:y>ey+3?-1:1})
+ }
+ clayShow(0,0)
+ if(o.hp&&stunned(o))for(let i=0;i<3;i++){
+  const a=o.clock*7+i*Math.PI*2/3,x=round(head[0]*s*flip+15*Math.cos(a)),y=round((-head[1]-7)*s+4*Math.sin(a))
+  box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x-1,y-1,3,3,gold);box(x,y,1,1,ivory)
+ }
+ // A short glint on the cocked fist marks the release of the first jab.
+ const lead=arms.find(a=>a.lead)
+ if(lead&&comboTimes.length&&!reduced.matches){
+  const flash=1-Math.abs(o.clock-(comboTimes[0]-.24))/.12
+  if(flash>0){
+   const r=round(7*flash),x=round((lead.fist[0]-3)*s*flip),y=round((-lead.fist[1]-3)*s)
+   box(x-r,y,2*r+1,1,gold);box(x,y-r,1,2*r+1,gold);if(r>2)disk(x,y,1,ivory)
+  }
+ }
+ c.restore()
+}
+function drawLooseArmor(o){
+ const piece=o.looseArmor
+ if(!piece||reduced.matches)return
+ const {age,dir,x,y}=piece,height=y*ogreSize+46*age-220*age*age,bounce=Math.max(0,1-((age-.55)/.09)**2)
+ ogreHot=0
+ const s=clayStamp('ogreplate10',ogrePart,dir,()=>ogrePlate(1))
+ c.save();c.imageSmoothingEnabled=false;c.globalAlpha=Math.min(1,(.86-age)*5)
+ c.translate(round(x+dir*45*age),floor-round(Math.max(9,height)+4*bounce));c.rotate(dir*Math.min(age,.5)*Math.PI*2);c.drawImage(clayPicture(s),-s.ox,-s.oy);c.restore()
+}
 </script><script>// Every boss carries the marks of the fight. Four stages, a quarter of its health
 // apart, from unhurt (0) to nearly beaten (3). The ogre, assassin and duelist lose
 // their own armour and cloth in their own files. The rest are worked out here, by
@@ -5887,26 +5797,6 @@ function gorgonPart(look,stage,name){
   }
   return paintPart([ox,oy,grid.map(r=>r.join('')).join('/')],tones)
  })(gorgonParts[name])
-}
-
-// Skeletal Mage: the robe goes to ribbons and the skull cracks.
-const lichWear=[]
-function wornLich(stage){
- if(!stage)return {hood:lichHood,mantle:lichMantle}
- return lichWear[stage]??=(()=>{
-  const mantle=gridOf(lichMantle),hood=gridOf(lichHood),cloth=[],cap=[]
-  mantle.forEach((row,j)=>row.forEach((ch,i)=>{
-   const hem=[3,1,0,2,3,1,2,0,1,3,2,0,1,3,2,1,0,2,3][i]*stage*.95+stage*1.1
-   if(ch!=='.'&&(j>23-hem||stage>1&&(i===5||i===14&&stage>2)&&j>13||stage>2&&Math.hypot(i-12.5,j-15)<1.5||stage>1&&j<3&&i<4))cloth.push([i,j])
-  }))
-  cutAway(mantle,cloth)
-  hood.forEach((row,j)=>row.forEach((ch,i)=>{if(ch!=='.'&&(j<stage-(i%3===1?1:0)||stage>1&&i>16&&j<5+stage))cap.push([i,j])}))
-  cutAway(hood,cap)
-  for(const [i,j,s] of [[10,7,1],[10,8,1],[9,9,1],[5,7,2],[5,8,2],[6,9,2],[7,13,2]])if(s<=stage)hood[j][i]='X'
-  // A piece of the brow is gone, and the light inside shows.
-  if(stage>2)for(const [i,j,ch] of [[9,7,'X'],[10,7,'F'],[11,7,'F'],[12,7,'X'],[9,8,'X'],[10,8,'F'],[11,8,'F'],[12,8,'X'],[10,9,'X'],[11,9,'X']])hood[j][i]=ch
-  return {hood:hood.map(r=>r.join('')),mantle:mantle.map(r=>r.join(''))}
- })()
 }
 
 // Twin Wolves: each keeps its own cuts, counted from its own health.
@@ -7833,7 +7723,7 @@ function drawFallingOgre(){
  for(const [x,y] of fallenOgre.bottom)lift=Math.max(lift,x*sin+y*cos)
  c.save()
  c.imageSmoothingEnabled=false
- c.translate(enemy.x+round(5*t),floor-lift-2*bounce)
+ c.translate(enemy.x-round(17*t),floor-lift-2*bounce)
  c.rotate(angle)
  c.drawImage(fallenOgre.layer,-enemy.x,-floor)
  c.restore()

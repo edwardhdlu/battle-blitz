@@ -90,26 +90,6 @@ function gorgonPart(look,stage,name){
  })(gorgonParts[name])
 }
 
-// Skeletal Mage: the robe goes to ribbons and the skull cracks.
-const lichWear=[]
-function wornLich(stage){
- if(!stage)return {hood:lichHood,mantle:lichMantle}
- return lichWear[stage]??=(()=>{
-  const mantle=gridOf(lichMantle),hood=gridOf(lichHood),cloth=[],cap=[]
-  mantle.forEach((row,j)=>row.forEach((ch,i)=>{
-   const hem=[3,1,0,2,3,1,2,0,1,3,2,0,1,3,2,1,0,2,3][i]*stage*.95+stage*1.1
-   if(ch!=='.'&&(j>23-hem||stage>1&&(i===5||i===14&&stage>2)&&j>13||stage>2&&Math.hypot(i-12.5,j-15)<1.5||stage>1&&j<3&&i<4))cloth.push([i,j])
-  }))
-  cutAway(mantle,cloth)
-  hood.forEach((row,j)=>row.forEach((ch,i)=>{if(ch!=='.'&&(j<stage-(i%3===1?1:0)||stage>1&&i>16&&j<5+stage))cap.push([i,j])}))
-  cutAway(hood,cap)
-  for(const [i,j,s] of [[10,7,1],[10,8,1],[9,9,1],[5,7,2],[5,8,2],[6,9,2],[7,13,2]])if(s<=stage)hood[j][i]='X'
-  // A piece of the brow is gone, and the light inside shows.
-  if(stage>2)for(const [i,j,ch] of [[9,7,'X'],[10,7,'F'],[11,7,'F'],[12,7,'X'],[9,8,'X'],[10,8,'F'],[11,8,'F'],[12,8,'X'],[10,9,'X'],[11,9,'X']])hood[j][i]=ch
-  return {hood:hood.map(r=>r.join('')),mantle:mantle.map(r=>r.join(''))}
- })()
-}
-
 // Twin Wolves: each keeps its own cuts, counted from its own health.
 const wolfCuts=[[-13,6,1],[-24,7,2],[-18,-1,3],[-7,-3,3]],wolfWear={}
 function woundRows(rows,stage){

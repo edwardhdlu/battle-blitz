@@ -100,7 +100,7 @@ function aerialReach(u,o){
 function crystalPoint(o,i){
  const angle=(i-(o.crystals-1)/2)*.49
  const bob=round(1.5*Math.sin(time*3))
- return [o.x+round(26*Math.sin(angle)),floor-o.lift-40-round(26*Math.cos(angle))+bob]
+ return [o.x+round(30*Math.sin(angle)),floor-o.lift-42-round(28*Math.cos(angle))+bob]
 }
 // Broken by an aerial slash or by a perfect parry in mid-air.
 function breakCrystal(o){
@@ -154,55 +154,11 @@ function drawCrystals(o){
  if(!o.crystals&&openingAt(o.clock)){
   for(let i=0;i<3;i++){
    const a=time*6+i*2*Math.PI/3
-   const x=o.x+10*Math.cos(a),y=floor-42+3*Math.sin(a)
+   const x=o.x+10*Math.cos(a),y=floor-58+3*Math.sin(a)
    box(x-2,y,5,1,gold);box(x,y-2,1,5,ivory)
   }
  }
 }
-const lichHood=[
- '.............XXXXXX',
- '..........XXXPPVVX.',
- '........XXPPVVVNX..',
- '......XXPPVVVVNNX..',
- '....XXPPVVNNNVVNX..',
- '...XPVVNNNNNNVVVNX.',
- '..XPVNXXXXXXXNNVNX.',
- '.XPVXXWWWWWIIXNVVX.',
- '.XVNXWWWWWWWWIXNVX.',
- 'XVNXXWWWWWWWIIXNVX.',
- 'XVNXXXXWWXXXXIXNVX.',
- 'XNNXFFXWIXFFXIXNVX.',
- '.XNXIIWXXWIIIXNNVX.',
- '..XNXWWIIWWIXNNVNX.',
- '...XNXWIWIWIXNVNX..',
- '....XXXIIIIXXNXX...'
-]
-const lichMantle=[
- '..XX...........XX..',
- '.XPVXX.......XXVPX.',
- '.XVVPVXXXXXXXVPVVX.',
- 'XNVVVYYNNNNNYYVVVNX',
- 'XNVNNNOYYOYYONNNVNX',
- 'XXNNVNNXYFYXNNVNNXX',
- '..XNVVNNXYXNNVVNX..',
- '...XNVVNNYNNVVNX...',
- '...XNNVVNYNVVNNX...',
- '....XNNVVYVVNNX....',
- '....XOOYYYYYOOX....',
- '....XNNNOYONNNX....',
- '...XNVNOYYYONVNX...',
- '...XNVNYNNNYNVNX...',
- '..XNVVYNNVNNYVVNX..',
- '..XNVYNNVVVNNYVNX..',
- '.XNVYNNVVNVVNNYVNX.',
- '.XNYNNVVNNNVVNNYNX.',
- 'XNVNNVVNNNNNVVNNVNX',
- 'XVVNNVNNNXNNNVNNVVX',
- 'XVNNVNNXX.XXNNVNNVX',
- 'XNNXNNX.....XNNXNNX',
- 'XNX.XNX.....XNX.XNX',
- 'XX..XX.......XX..XX'
-]
 // Pose envelopes overlap so the cloak and weapon can settle between casts.
 function magePose(o){
  const p={sweep:0,wind:0,raise:0,thrust:0,push:0,strike:-2}
@@ -228,47 +184,10 @@ function magePose(o){
  for(const k of ['raise','thrust','push'])p[k]=Math.min(1.4,p[k])*(1-swinging)
  return p
 }
-function mageArm(x,y,hx,hy,pal){
- const mx=round((x+hx)/2)+2,my=round((y+hy)/2)+4
- for(let i=0;i<=8;i++){
-  disk(x+(mx-x)*i/8,y+(my-y)*i/8,3,ink)
-  disk(x+(mx-x)*i/8,y+(my-y)*i/8,2,pal.V)
- }
- line(mx,my,hx,hy,ivory);line(mx,my+1,hx,hy+1,pal.I)
- disk(mx,my,2,gold);disk(mx,my,1,pal.N)
-}
-const spellbook=[
- '..XXXXXX...XXXXXX..',
- '.XPPPPPPXXXPPPPPPX.',
- 'XXPPPPPPPIPPPPPPPXX',
- 'XBPHHHHPPIPPHHHHPBX',
- 'XBPPPPPPPIPPPPPPPBX',
- 'XBPHHHPPPIPPHHHHPBX',
- 'XBPPPPPPPIPPPPPPPBX',
- 'XBPHHHHPPIPPHHHPPBX',
- 'XBPPPPPPPIPPPPPPPBX',
- 'XYIIIIIPPIPPIIIIIYX',
- 'XBBBBBBIIRIIBBBBBBX',
- '.XXXXXXBBRBBXXXXXX.',
- '.......XXRXX.......',
- '.........R.........'
-]
 const bookRunes={
  spikes:['..R..','.RRR.','R.R.R','..R..','..R..'],
  wave:['...RR','..R..','.R.R.','..R..','RR...'],
  collapse:['..R..','R.R.R','.RRR.','..R..','.R.R.']
-}
-// With two spells in the air, each page carries its own rune in cast order.
-function drawSpellbook(x,y,casting){
- sprite(x,y,spellbook,{...colors,I:'#d9a875',P:'#fff1c8',B:'#7e3c36'})
- if(!casting.length)return
- ;[2,10].forEach((offset,i)=>{
-  const spell=casting[Math.min(i,casting.length-1)],color=spell.color
-  box(x+offset,y+2,7,7,ink)
-  box(x+offset,y+2,7,7,color+'38')
-  sprite(x+offset+1,y+3,bookRunes[spell.kind],{R:color})
- })
- mageAura={x:x+9,y:y+5,color:casting[0].color}
 }
 let mageAura=null
 function drawBookGlow(){
@@ -280,88 +199,132 @@ function drawBookGlow(){
  drawGlow(x,y,24,color,1)
  c.restore()
 }
+// Drawn on a bigger frame than his moves are planned on. Measured from his hem, and set
+// back a little so the longer scythe still lands on the knight.
+const lichSize=1.28,lichPart=.85,lichBack=4
+const lichRobes=[['#150c24','#281440','#401f66','#5c2f92','#8450c4','#b688f0'],['#260a1c','#48122e','#741d42','#a82c50','#dc4c5c','#ff9478']]
+const lichBone=['#5a4448','#9a8078','#d2bca4','#f4e6c8','#fffdf0'],lichWood=['#2a1a1c','#5a3a2c','#8c6440','#c09860'],lichSteel=['#2a3458','#5c70a4','#98acd8','#dce8ff','#ffffff']
+function lichRobe(R,stage,glow){
+ const G=clayGold,L=clayHide,cut=stage*1.8,hem=[[18,-3],[16,1],[14,-5],[11,0],[8,-6],[5,2],[2,-4],[-1,1],[-4,-5],[-7,2],[-10,-4],[-13,1],[-15,-4],[-17,-1]].map(([x,y],i)=>[x,y-(i%2?0:cut)-(stage>1&&i%5===2?6:0)-(stage>2&&i%4===1?7:0)])
+ slab([...clayRound([[-16,-6],[-11,-20],[-8,-34],[0,-38],[8,-34],[12,-20],[17,-7]]).slice(0,-5),...hem],R.slice(0,5),{R:12,soft:R[0]})
+ for(const P of [[[-6,-28],[-9,-14],[-12,-2]],[[-2,-24],[-3,-12],[-5,-2]],[[5,-26],[7,-12],[9,-3]],[[9,-24],[12,-12],[15,-2]]]){crease(P,R[0]);crease(P.map(([x,y])=>[x-1,y]),R[4]);crease(P.map(([x,y])=>[x+1,y]),R[1])}
+ if(stage>1){crease([[-13,-10],[-8,-14],[-10,-9]],'#0b0d1b');crease([[8,-18],[13,-15]],'#0b0d1b')}
+ slab([[-3.4,-33],[3.4,-33],[4.6,-16],[5,-7],[1,-4],[-3,-7],[-3.6,-16]],[R[0],R[1],R[2]],{R:4,soft:R[0]})
+ crease([[-3,-32],[-3,-18],[-2.6,-8],[1,-5]],G[2]);crease([[3,-32],[4,-18],[4.4,-8],[1,-5]],G[2]);for(const y of [-20,-12])motif(['.G.','GYG','.G.'],0,y,{G:G[1],Y:G[3]})
+ slab([[-9,-25],[10,-25],[10,-21.6],[-9.6,-21.6]],L,{R:2,soft:L[0]});puff([[-2,-26.6],[3,-26.6],[3.6,-20.4],[-2.4,-20.4]],G,{R:3,soft:G[0]});marks([[0,-24],[1,-24]],glow)
+ crease([[8,-22],[9,-17],[10,-13]],G[2],3);motif(['.BB.','BXXB','BBBB','.BB.'],8,-15,{B:lichBone[3],X:'#1a1020'})
+ puff([[-13,-28],[-10,-36],[0,-40],[10,-36],[14,-28],[8,-27],[4,-30],[0,-27],[-4,-30],[-8,-27]],R,{R:7,soft:R[0]})
+ crease([[-12,-29],[-8,-28],[-4,-31],[0,-28],[4,-31],[8,-28],[13,-29]],G[2]);crease([[-8,-34],[-9,-30]],R[1]);crease([[6,-35],[8,-30]],R[1])
+}
+function lichSkull(stage,glow,x=0,y=0){
+ const B=lichBone,D='#120a18'
+ puff([[x-8,y+1],[x-7.6,y-4],[x-3,y-7],[x+2,y-5],[x+3.4,y],[x+1,y+3.6],[x-6,y+4]],B,{R:6,soft:B[0]});puff([[x-7,y+4],[x-3,y+3],[x+1,y+3],[x+.6,y+7],[x-3,y+8.6],[x-6.4,y+7.4]],B.slice(0,4),{R:4,soft:B[0]})
+ for(const e of [-7,-1.4])motif(['XXXX',glow?'XCWX':'XXXX','.XX.'],x+e,y-2.6,{X:D,C:glow,W:'#fffdf0'})
+ motif(['.X','XX'],x-4,y+1,{X:'#2a1a24'});motif(['BXBXBXB'],x-6,y+4,{B:B[4],X:B[0]});motif(['XBXBXB'],x-6,y+5,{B:B[3],X:B[0]})
+ marks([[x+2,y+1],[x+2,y+2]],B[1])
+ if(stage>0)crease([[x,y-6],[x-1,y-4],[x+1,y-3]],D)
+ if(stage>1)crease([[x-5,y-6],[x-6,y-4],[x-4,y-3]],D)
+ if(stage>2&&glow){crease([[x+1,y-3],[x+2,y-1],[x+1,y+1]],D);marks([[x,y-5],[x+1,y-4]],glow)}
+}
+function lichHead(R,stage,glow){
+ puff([[-9,9],[-11,0],[-8,-8],[-1,-13],[6,-14],[13,-11],[10,-5],[11,3],[8,9],[0,12]],R,{R:9,soft:R[0]})
+ crease([[3,-12],[8,-4],[8,6]],R[1]);crease([[1,-12],[6,-4],[6,7]],R[4]);crease([[-8,-7],[-2,-11.6],[5,-13]],R[5])
+ if(stage){crease([[9,-11],[6,-8],[9,-6]],'#0b0d1b');if(stage>1)crease([[-4,-11],[-2,-8],[-5,-7]],'#0b0d1b');if(stage>2){crease([[9,4],[6,6],[8,9]],'#0b0d1b');crease([[4,-13],[3,-9]],'#0b0d1b')}}
+ slab(clayRound([[-8,7],[-9,-1],[-6,-7],[0,-9],[5,-4],[5,4],[1,9],[-5,10]]),['#090512','#120a1e'],{R:5,edge:false})
+ lichSkull(stage,glow)
+ puff([[-2,9],[2,9],[3,13],[0,15],[-3,13]],clayGold,{R:3,spec:.3,soft:clayGold[0]});motif(['CW','CC'],0,11,{C:glow,W:'#fffdf0'})
+}
+function lichHand(){for(const [a,b] of [[-4,-4],[-5.4,-1.4],[-5,1.4],[-1.4,-5]])rod([[0,0,2],[a/2-.4,b/2-.4,1.8],[a,b,1.3]],lichBone.slice(1),{soft:lichBone[0]})}
+function lichBook(){
+ slab([[-12,-6],[0,-4],[12,-6],[12,7],[0,9],[-12,7]],['#3a1418','#6a2424','#9a3c30','#c86a40'],{R:3})
+ for(const s of [-1,1]){
+  const top=[2,4,6,8,10,11].map(t=>[s*t,-5-2.3*Math.sin(t/11*Math.PI)]),low=[10,8,6,4,2].map(t=>[s*t,5-2*Math.sin(t/11*Math.PI)])
+  slab([[s*.6,-5],...top,[s*11,4.6],...low,[s*.6,6.4]],['#8a6a50','#c8a878','#f0dcae','#fff8dc'],{R:7,soft:'#5a3a34'})
+  for(let q=0;q<4;q++)for(let t=3;t<10;t++)if((t+q)%5)markAt(s*t,-4+q*2.5,!q&&s<0&&t>7?'#b8303c':'#a07850')
+ }
+ crease([[0,-5],[0,7]],'#7a5040');clayShade(clayTube([[1,6,2],[1,13,1.4]]),plume.slice(1),{edge:false})
+}
+// With two spells in the air, each page carries its own rune in cast order.
+function drawSpellbook(x,y,casting){
+ const s=clayStamp('lichbook',lichPart,1,lichBook)
+ c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),x-s.ox,y-s.oy);c.restore()
+ if(!casting.length)return
+ ;[-9,2].forEach((offset,i)=>{
+  const spell=casting[Math.min(i,casting.length-1)],color=spell.color
+  box(x+offset,y-5,8,9,ink);box(x+offset,y-5,8,9,color+'38');sprite(x+offset+2,y-3,bookRunes[spell.kind],{R:color})
+ })
+ mageAura={x,y,color:casting[0].color}
+}
+function lichFrame(o){
+ const p=magePose(o)
+ return {p,x:round(o.x+lichBack+4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12),y:round(floor-1-o.lift+Math.sin(time*3)*1.4+(-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)*(o.lift?1:.5))}
+}
 function drawMage(o){
  mageAura=null
- const p=magePose(o),casting=castingSpells(o)
- const color=casting.length?casting[0].color:'#68ffe4'
- const pal={...colors,F:color,I:'#bfa399',N:'#302053',V:o.phaseTwo?'#ad315f':'#6634aa',P:o.phaseTwo?'#ff7968':'#c086ff'}
- const x=o.x+round(4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12)
- const y=floor-39-o.lift+round(Math.sin(time*3)*1.4-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)
- if(!o.hp&&deathAge>=.09)return drawMageBones(x,y,deathAge-.09)
- c.save()
- // Trailing folds and split hem.
- const cloth=wornLich(wearStage(o.hp))
- cloth.mantle.forEach((row,i)=>{
-  const f=i/23
-  const drift=f*f*(2+Math.sin(time*5-i*.33)*2+9*p.sweep+4*p.push)
-  sprite(x-9+drift,y+14+i,[row],pal)
- })
- sprite(x-10+round(p.wind-2*p.sweep),y+round(p.thrust-p.raise),cloth.hood,pal)
- const bob=reduced.matches?0:round(2*Math.sin(time*3))
- drawSpellbook(x+13,y+18+bob,casting)
- drawScythe(x,y,p,pal)
- c.restore()
+ const {p,x,y}=lichFrame(o),casting=castingSpells(o),glow=casting.length?casting[0].color:'#68ffe4',look=o.phaseTwo?1:0,R=lichRobes[look],stage=wearStage(o.hp),key=look+'|'+stage+'|'+glow
+ if(!o.hp&&deathAge>=.09)return drawMageBones(x,y-39,deathAge-.09)
+ clayBegin(lichSize)
+ const scythe=lichScythe(x,y,p,glow)
+ scythe.behind()
+ // Folds trail behind him, more so toward the hem.
+ clayPress(clayStamp('lichrobe'+key,lichPart,1,()=>lichRobe(R,stage,glow)),0,0,R[0],j=>{const f=Math.max(0,Math.min(1,(j+30)/30));return f*f*(1.4+Math.sin(time*5-j*.3)*1.8*(reduced.matches?0:1)+10*p.sweep+5*p.push)})
+ scythe.arms(R)
+ clayPress(clayStamp('lichhead'+key,lichPart,1,()=>lichHead(R,stage,glow)),-1.6+p.wind-2*p.sweep,-31+p.thrust-p.raise,R[0])
+ scythe.front(R)
+ drawSpellbook(x+27,y-22+(reduced.matches?0:round(2*Math.sin(time*3))),casting)
+ clayShow(x,y);scythe.light()
 }
-function drawScythe(x,y,p,pal){
- const t=p.strike
+function lichScythe(X,Y,p,glow){
+ const t=p.strike,z=lichSize,S=lichSteel,B=lichBone,G=clayGold
  // Bare steel for a strike. Only spells colour the blade.
- if(t>-.75)pal={...pal,F:'#c9f4ff'}
- const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust
- const hx=x+round(2+3*p.wind-9*p.sweep+4*p.raise)
+ if(t>-.75)glow='#c9f4ff'
+ const angle=-.64-.59*p.wind+3.26*p.sweep+.22*p.raise-.22*p.thrust,hx=3+3*p.wind-9*p.sweep+4*p.raise
  // Keep the cutting edge clear as the mage descends during recovery.
- const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle))
- const hy=Math.min(y+round(22-3*p.wind+2*p.sweep),floor-3-Math.ceil(reach))
- function point(l,w,a=angle){
-  return [round(hx-Math.sin(a)*l-Math.cos(a)*w),round(hy-Math.cos(a)*l+Math.sin(a)*w)]
+ const reach=Math.max(0,-26*Math.cos(angle),24*Math.sin(angle)-15*Math.cos(angle)),hy=Math.min(-17-3*p.wind+2*p.sweep,(floor-4-Y)/z-reach)
+ const point=(l,w,a=angle)=>[hx-Math.sin(a)*l-Math.cos(a)*w,hy-Math.cos(a)*l+Math.sin(a)*w],front=point(-6,0),rear=point(6,0),both=t>-.75
+ const free=[-12-7*p.push,-20+6*p.thrust-9*p.raise]
+ function sleeve(from,to,R,near){
+  const dx=to[0]-from[0],dy=to[1]-from[1],mid=[from[0]+dx*.62,from[1]+dy*.62+2.6]
+  rod([[mid[0]-dx*.1,mid[1]-dy*.1,2.2],[...to,1.9]],B,{soft:B[0]})
+  rod([[...from,6],[from[0]+dx*.3,from[1]+dy*.3+2,6.6],[...mid,8.4]],near?R:R.slice(0,5),{soft:R[0]})
+  const l=Math.hypot(dx,dy+2)||1,nx=-(dy+2)/l,ny=dx/l;crease([[mid[0]+nx*3.8,mid[1]+ny*3.8],[mid[0]+dx/l*1.6,mid[1]+dy/l*1.6],[mid[0]-nx*3.8,mid[1]-ny*3.8]],G[2])
  }
- const front=point(-6,0),rear=point(6,0)
- mageArm(x+6,y+17,...rear,pal)
- if(p.strike>-.75)mageArm(x-6,y+17,...front,pal)
- else{
-  const cx=x-12-round(7*p.push),cy=y+19+round(6*p.thrust-9*p.raise)
-  mageArm(x-6,y+17,cx,cy,pal)
-  disk(cx,cy,2,ivory)
-  const r=round(4*p.raise+2*p.push)
-  if(r){
-   disk(cx-3,cy-3,r+2,pal.F+'55')
-   disk(cx-3,cy-3,r,pal.F);disk(cx-3,cy-3,round(r*.48),ivory)
-  }
+ function shaft(a,b){rod([[...point(a,0),2],[...point((a+b)/2,0),2],[...point(b,0),2]],lichWood,{soft:lichWood[0]})}
+ function blade(){
+  const outer=[],inner=[];for(let j=0;j<=24;j+=3){const l=26+j*.32-j*j*.032;outer.push(point(l,j));inner.unshift(point(l-6*(1-j/24)-.3,j))}
+  clayShade(clayFill([...clayCurve(outer,3),...clayCurve(inner,3)]),S,{R:4,gain:1.1})
+  crease(inner,glow);crease(outer.map(([x,y])=>[x,y]),'#ffffff')
+  for(const l of [20,23])puff([point(l-1,-1.6),point(l+1,-1.6),point(l+1,1.6),point(l-1,1.6)],G,{R:2,soft:G[0]})
+  const [gx,gy]=point(25.4,0);puff([[gx-3.4,gy],[gx,gy-3.4],[gx+3.4,gy],[gx,gy+3.4]],G,{R:4,spec:.4,soft:G[0]});puff([[gx-2,gy],[gx,gy-2],[gx+2,gy],[gx,gy+2]],['#3a1a6a','#7038b8','#b078f0','#f0d8ff'],{R:2,soft:'#3a1a6a'});markAt(gx-.6,gy-.6,glow)
  }
- if(t>-.135&&t<.105){
-  c.save()
-  c.globalAlpha=.85*(1-easeStep(t,.01,.105))
-  for(let i=0;i<168;i++){
-   const q=i/168,a=angle-q*Math.min(2.2,angle+1.23)
-   line(...point(24+q*4,0,a),...point(29,0,a),q<.34?'#b4faff':'#539dea')
-   box(...point(30,0,a),1,1,ivory)
-  }
-  c.restore()
- }
- for(let j=-1;j<=1;j++)line(...point(-17,j),...point(27,j),j===0?'#b58a60':ink)
- for(const l of [-16,20,23])disk(...point(l,0),1,gold)
- for(let layer=0;layer<3;layer++){
-  for(let j=0;j<=24;j+=.25){
-   const l=26+j*.32-j*j*.032
-   const width=round(6*(1-j/24))
-   if(layer===0)line(...point(l+1,j),...point(l-width-1,j),ink)
-   else if(layer===1)line(...point(l,j),...point(l-width,j),'#8597c4')
-   else{
-    box(...point(l-width,j),1,1,pal.F)
-    box(...point(l,j),1,1,ivory)
+ // In a swing the whole weapon passes in front of him.
+ const swinging=p.sweep>.12
+ return {
+  behind(){if(!swinging){shaft(-17,27);blade()}},
+  arms(R){if(!swinging){shaft(-17,8);const [x,y]=point(-16.5,0);puff([[x-1.8,y],[x,y-1.8],[x+1.8,y],[x,y+1.8]],G,{R:2,soft:G[0]})}},
+  front(R){
+   if(swinging){shaft(-17,27);blade()}
+   sleeve([6,-22],rear,R,false)
+   if(both)sleeve([-6,-22],front,R,true)
+   else{sleeve([-6,-22],free,R,true);clayPress(clayStamp('lichhand',lichPart,1,lichHand),free[0]-.6,free[1]-.2,B[0])}
+   for(const [gx,gy] of both?[front,rear]:[rear])for(let k=0;k<3;k++){const q=-1.4+k*1.5,ux=-Math.sin(angle),uy=-Math.cos(angle);rod([[gx+ux*q-uy*1.5,gy+uy*q+ux*1.5,1.6],[gx+ux*q+uy*1.5,gy+uy*q-ux*1.5,1.6]],B.slice(1),{soft:B[0]})}
+  },
+  light(){
+   const at=(l,w,a=angle)=>{const [x,y]=point(l,w,a);return [round(X+x*z),round(Y+y*z)]}
+   if(!both){
+    const r=round((4*p.raise+2*p.push)*1.2),x=round(X+(free[0]-3)*z),y=round(Y+(free[1]-3)*z)
+    if(r){drawGlow(x,y,r+8,glow,.6);disk(x,y,r+2,glow+'55');disk(x,y,r,glow);disk(x,y,round(r*.48),ivory)}
+   }
+   if(t>-.135&&t<.105){
+    c.save();c.globalAlpha=.85*(1-easeStep(t,.01,.105))
+    for(let i=0;i<210;i++){const q=i/210,a=angle-q*Math.min(2.2,angle+1.23);line(...at(24+q*4,0,a),...at(29,0,a),q<.34?'#b4faff':'#539dea');box(...at(30,0,a),1,1,ivory)}
+    c.restore()
+   }
+   if(t>-.24&&t<-.02){
+    const [gx,gy]=at(26,8),r=round(11*Math.sin(Math.PI*(t+.24)/.22))
+    disk(gx,gy,round(r*.62),'#91ebff66');disk(gx,gy,round(r*.32),'#ffffff');box(gx-r,gy,2*r+1,1,'#ffffff');box(gx,gy-r-1,1,2*r+3,'#ffffff')
    }
   }
- }
- disk(...point(25,0),3,pal.V);disk(...point(25,0),1,pal.F)
- for(const [gx,gy] of p.strike>-.75?[front,rear]:[rear]){
-  box(gx-2,gy-1,5,3,ivory);box(gx-2,gy,4,1,pal.I)
- }
- if(t>-.24&&t<-.02){
-  const [gx,gy]=point(26,8)
-  const r=round(10*Math.sin(Math.PI*(t+.24)/.22))
-  disk(gx,gy,round(r*.62),'#91ebff66')
-  disk(gx,gy,round(r*.32),'#ffffff')
-  box(gx-r,gy,2*r+1,1,'#ffffff')
-  box(gx,gy-r-1,1,2*r+3,'#ffffff')
  }
 }
 function drawMagic(o){
@@ -427,20 +390,9 @@ function drawSpell(o,s){
  }
 }
 
-const fallenSkull=[
- '..XXXXXX..',
- '.XWWWWWWX.',
- 'XWWWWWWIIX',
- 'XWWWIIIWIX',
- 'XXXXWWXXXX',
- 'XXXIWWIXXX',
- '.XIIXXIIX.',
- '..XWIWIX..',
- '..XXXXXX..'
-]
 // Each bone falls from its own height, rebounds once, then rests on the pile.
 function drawMageBones(x,y,t){
- const palette={X:ink,W:ivory,I:'#bc9987'}
+ const palette={I:'#bc9987'}
  for(let i=0;i<15;i++){
   const skull=i===14
   const side=i%2?1:-1
@@ -455,7 +407,8 @@ function drawMageBones(x,y,t){
   const cy=age<land?start-v*age+300*age*age:rest-4*b*(1-b)*(skull?5:2)
   const cx=x+spread*(.32+.68*Math.min(1,age/(land+bounce)))
   if(skull){
-   sprite(cx-5,cy,fallenSkull,palette)
+   const s=clayStamp('lichskull',lichPart,1,()=>lichSkull(2,'',2,0))
+   c.save();c.imageSmoothingEnabled=false;c.drawImage(clayPicture(s),round(cx)-s.ox,round(cy)+5-s.oy);c.restore()
    continue
   }
   const angle=side*(.48*Math.sin(i*4)+Math.max(0,land-age)*(7+i))

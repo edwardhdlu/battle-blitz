@@ -682,7 +682,7 @@ function drawFallingOgre(){
  for(const [x,y] of fallenOgre.bottom)lift=Math.max(lift,x*sin+y*cos)
  c.save()
  c.imageSmoothingEnabled=false
- c.translate(enemy.x+round(5*t),floor-lift-2*bounce)
+ c.translate(enemy.x-round(17*t),floor-lift-2*bounce)
  c.rotate(angle)
  c.drawImage(fallenOgre.layer,-enemy.x,-floor)
  c.restore()

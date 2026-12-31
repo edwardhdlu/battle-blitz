@@ -96,45 +96,9 @@ function advanceAssassin(dt){
 
 const elfColors={X:ink,V:'#34224f',P:'#644197',L:'#a573dd',H:'#d7b7ff',
  T:'#39c8b3',A:'#adffdf',S:'#ad646f',F:'#ffc294',B:'#5b6997',W:ivory,Y:gold}
-const hood=[
- 'XXXXXXX.............',
- '.XVVPLLXXX..........',
- '..XVVPPPLLXXX.......',
- '...XVVPPPPPLLXX.....',
- '....XVVPPPPPLHLXX...',
- '....XVVPPLLHLLLPLX..',
- '....XVVPPLXVVXXXLXX.',
- '...XVVVPLXVVXXXXXXPX',
- '...XVVVPLXXAAXXAXXX.',
- '...XVVVVPXFSFFSFX...',
- '..XVVVVVVXTTTTTTXX..',
- '..XVVXVVVVXVVTTXX...',
- '.XXX..XXXXXXXXX.....'
-]
-const tornHood=[
- '....................',
- '.......XXX..........',
- '....X..XLLXXX.......',
- '....XXPPPPPLLXX.....',
- ...hood.slice(4)
-]
 function cloakDamage(a){
  return Math.min(3,Math.floor(4*(1-a.hp/bossMaxHP)))
 }
-const cuirass=[
- '..XXXXXXXXX..',
- '.XPTTTTTTTPX.',
- 'XVVPPVYYVPPVX',
- 'XVXVVVYVVPXVX',
- '.XXBBVVVBLXX.',
- '..XVVBBBLPX..',
- '...XVPVVPX...',
- '..XXYYYYYXX..',
- '..XVVVYWVPX..',
- '.XVVPPVLVVPX.',
- 'XVVPPVXVVVVPX',
- 'XXXXX..XXXXXX'
-]
 function dagger(x,y,angle,length=10){
  const dx=Math.cos(angle),dy=Math.sin(angle)
  const shaft=(a,b,n,col)=>line(x+a*dx-n*dy,y+a*dy+n*dx,x+b*dx-n*dy,y+b*dy+n*dx,col)
@@ -158,167 +122,130 @@ function drawKnives(a){
   dagger(x,y,angle,7)
  }
 }
+// Drawn on a slightly bigger frame than her moves are planned on, and set back to match.
+const elfSize=1.28,elfPart=.8,elfBack=5
+const elfCloth=['#1c1230','#342054','#50317e','#7048ae','#9a6cd8','#c8a4f8'],elfScarf=['#0c3a44','#167068','#28a890','#52d4b6','#a0eedc'],elfLeather=['#14152a','#262b48','#3c466c','#5c6c98','#8c9ecc']
+const elfSkin=['#7a4038','#c07858','#f0b088','#ffdcb8'],elfBlade=['#2a4460','#5a86a8','#a4d8ec','#ffffff']
+function elfHead(wear){
+ const P=elfCloth,T=elfScarf
+ puff([[6,5],[7.4,-2],[4,-7],[-2,-10],[-9,-10.4],[-17,-9.4],[-12,-5],[-8,-1],[-7,4],[-3,7],[3,7]],P,{R:8,soft:P[0]})
+ crease([[3,-6],[-3,-5],[-7,0]],P[1]);crease([[3,-7],[-3,-8.6],[-10,-9]],P[5]);crease([[-13,-8],[-8,-6]],P[2]);crease([[-5,-3],[-4,4]],P[1])
+ slab(clayRound([[7,3],[7,-3],[3,-5],[-1,-2.6],[-1,3],[3,6]]),['#0a0814','#140e20'],{R:4,edge:false})
+ motif(['SSSSSs.','GWSGWs.','sSSsss.','TTTTTt.','tTTttd.','.tttd..'],7,-2.4,{S:elfSkin[2],s:elfSkin[1],G:'#1c8a80',W:'#adffdf',T:T[3],t:T[2],d:T[1]},-1)
+ slab([[-4.6,-1],[-8,-2.6],[-13.4,-3],[-9.4,.8],[-5.6,2]],elfSkin,{R:3,soft:elfSkin[0]});markAt(-8,-1,elfSkin[1]);markAt(-6,1.6,clayGold[3])
+ clayShade(clayTube([[2,-5.6,2],[6,-5,2],[8.4,-1,1.9],[8.6,4,.8]]),['#b8c8d8','#e8f0f8'],{edge:false})
+ if(wear>=2){crease([[0,-9],[-3,-5],[-1,-3]],'#0b0d1b');crease([[-1,-9],[-4,-5]],P[5])}
+ if(wear===3){crease([[-6,-8],[-9,-4]],'#0b0d1b');crease([[4,-6.6],[1,-4]],'#0b0d1b')}
+}
+function elfBoot(){puff([[7,0],[5,-2.2],[0,-4.6],[-2.6,-3.4],[-2.6,0]],elfLeather,{R:3,soft:elfLeather[0]})}
+function elfBelt(){
+ const L=clayHide,G=clayGold,P=elfCloth
+ slab([[-3,1],[2,1],[2,9],[0,11.4],[-3,9]],P.slice(1,5),{R:3,soft:P[0]})
+ slab([[-6,-2],[6,-2],[6,1.4],[-6,1.4]],L,{R:2,soft:L[0]});motif(['GYG','G.G','GGG'],-1.4,-2,{G:G[2],Y:G[4]})
+ for(const x of [-5,3]){puff([[x-1.6,0],[x+2.4,0],[x+2.4,4.6],[x-1.6,4.6]],L,{R:2,soft:L[0]});markAt(x,2,G[3])}
+}
+function elfDagger(x,y,angle,length,lit){
+ const dx=Math.cos(angle),dy=Math.sin(angle),at=(l,n)=>[x+dx*l-dy*n,y+dy*l+dx*n],bend=length*.13
+ clayShade(clayTube([[...at(1,0),2.5],[...at(length*.45,bend*.6),2.7],[...at(length*.8,bend*.35),2],[...at(length,-bend*.3),.5]]),lit?['#a4d8ec','#ffffff','#ffffff']:elfBlade)
+ rod([[...at(.6,-1.9),1.5],[...at(.6,1.9),1.5]],clayGold.slice(1),{soft:clayGold[0]})
+ puff([at(-1.8,-1.4),at(1,-1.8),at(1.2,1.6),at(-1.8,1.4)],elfLeather.slice(1),{R:2,soft:elfLeather[0]})
+}
 function drawAssassin(a){
- const t=a.clock,live=!!a.hp
- const wear=cloakDamage(a)
- const dash=a.attack==='ambush',volley=a.attack==='volley'
- const open=openingAt(t)
- const sinceStab=t-ambushStrike
+ const t=a.clock,live=!!a.hp,wear=cloakDamage(a),z=elfSize
+ const dash=a.attack==='ambush',volley=a.attack==='volley',open=openingAt(t),sinceStab=t-ambushStrike
  const rushing=dash&&[dashOut,dashReturn].some(([lo,hi])=>sinceStab>=lo&&sinceStab<hi)
- const stunned=open&&a.parries===comboTimes.length
- const hurt=hitRecoil(impact)
- const stab=dash?stabExtension(sinceStab):0
- const drawBack=dash?easeStep(sinceStab,-.36,-.1)*(1-easeStep(sinceStab,-.075,0)):0
- const motion=Math.min(1,a.lift/hoverHeight)
+ const stunned=open&&a.parries===comboTimes.length,hurt=hitRecoil(impact),stab=dash?stabExtension(sinceStab):0
+ const drawBack=dash?easeStep(sinceStab,-.36,-.1)*(1-easeStep(sinceStab,-.075,0)):0,motion=Math.min(1,a.lift/hoverHeight)
  // Load the hips first, then drive the shoulders through each cut.
  let load=0,drive=0,turn=0
- if((volley||a.attack==='flurry')&&!open){
-  comboTimes.forEach((beat,i)=>{
-   const d=t-beat+(volley?knifeFlight:0)
-   const wind=easeStep(d,-.21,-.11)*(1-easeStep(d,-.11,-.02))
-   const push=easeStep(d,-.09,0)*(1-easeStep(d,.02,.15))
-   load+=wind;drive+=push;turn+=(i%2?-1:1)*(push-wind*.7)
-  })
- }
- const sway=reduced.matches?0:Math.sin(time*3.8)
+ if((volley||a.attack==='flurry')&&!open)comboTimes.forEach((beat,i)=>{
+  const d=t-beat+(volley?knifeFlight:0),wind=easeStep(d,-.21,-.11)*(1-easeStep(d,-.11,-.02)),push=easeStep(d,-.09,0)*(1-easeStep(d,.02,.15))
+  load+=wind;drive+=push;turn+=(i%2?-1:1)*(push-wind*.7)
+ })
+ const still=reduced.matches?0:1,sway=still*Math.sin(time*3.8)
  const settle=open?easeStep(t,openingStart,openingStart+.09)*(1-easeStep(t,cycleTime-.16,cycleTime)):0
  const dip=rushing?6:dash&&!open?3+2*stab:load*2+drive+(stunned?5:2)*settle
- const shoulder=-19+round(dip+sway)
- const lean=round(1+(rushing?6:0)+5*stab-2*drawBack+3*drive-2*load+settle*2+sway*.7)
- const hips=round(lean*.45-turn)
- const headX=lean+round(drive+stab+settle)
- c.save()
- c.translate(round(a.x-a.dir*4*hurt),floor-a.lift)
- c.scale(a.dir,1)
- // Split cloak, with the hem streaming behind the dash.
- for(let y=shoulder;y<-1;y++){
-  const f=(y-shoulder)/(-shoulder)
-  let hem=round(lean*(1-f)-5-f*(rushing?25:9+motion*3+4*drive+3*stab)+Math.sin(y*.45+time*5)*f*2)
-  // Cut irregular notches into the moving silhouette, not the background.
-  if(wear){
-   const notch=Math.max(0,5-Math.abs(y+5)*2)
-   hem+=notch
-   if(wear>=2)hem+=Math.max(0,4-Math.abs(y+10)*2)
-   if(wear===3&&y>-5)hem+=6
-   hem=Math.min(-3,hem)
-  }
-  box(hem,y,3-hem,1,ink)
-  box(hem+1,y,2-hem,1,elfColors.V)
-  box(hem+2,y,2,1,elfColors.P)
-  if(y<-4&&hem<-5)box(hem+5,y,1,1,elfColors.P)
-  if(wear>=2&&y>=-9&&y<=-7)box(hem+1,y,1,1,elfColors.L)
+ const shoulder=-20+dip+sway*.6,lean=1+(rushing?6:0)+5*stab-2*drawBack+3*drive-2*load+settle*2+sway*.5,hips=lean*.45-turn,headX=lean+drive+stab+settle
+ const P=elfCloth,N=elfLeather,L=clayHide,hip=shoulder+9
+ c.save();c.translate(round(a.x-a.dir*(4*hurt+elfBack)),floor-a.lift)
+ clayBegin(z,a.dir)
+ // The cloak streams behind the dash, and comes apart at the hem.
+ const hem=[],flow=still*time*5
+ for(let i=0;i<=9;i++){
+  const f=i/9,y=shoulder+(-1-shoulder)*f;let x=lean*(1-f)-4-f*(rushing?22:9+motion*3+4*drive+3*stab)+Math.sin(y*.45+flow)*f*2
+  if(wear&&f>.45)x+=(i%2?wear*1.7:-.4)
+  hem.push([Math.min(-3,x),y])
  }
- for(const side of [-1,1]){
-  const stride=rushing?1:drive+stab
-  const foot=round(side*(6+stride*3)+motion*(side>0?-2:-3)+hips*.4)
-  const knee=round(side*4+3+hips+dip*.4+motion*3)
-  const toe=-2-round(motion*(side>0?6:2)+(side<0?stride*3:load*2))
-  for(const [r,col] of [[2,ink],[1,elfColors.B]]){
-   for(let i=-r;i<=r;i++){
-    line(hips+i,shoulder+8,knee+i,toe-5,col)
-    line(knee+i,toe-5,foot+i,toe,col)
-   }
-  }
-  box(knee-2,toe-6,4,3,elfColors.V)
-  box(knee-1,toe-6,3,1,elfColors.L)
-  box(foot-2,toe,7,2,ink);box(foot-1,toe-1,4,1,elfColors.P)
+ const tail=[];for(let i=0;i<=4;i++)tail.push([hem[9][0]+(3-hem[9][0])*i/4+(i?0:.5),(i%2?-4.4-wear:-1)-(i===4?2:0)])
+ slab([[lean+3,shoulder-1],...hem,...tail],P.slice(0,5),{R:7,gain:1.05,soft:P[0]})
+ for(const q of [.35,.68]){const F=hem.filter((_,i)=>i%3===0).map(([x,y])=>[x*q,y]);crease(F,P[0]);crease(F.map(([x,y])=>[x-1,y]),P[3])}
+ const leg=side=>{
+  const stride=rushing?1:drive+stab,foot=side*(6+stride*3)+motion*(side>0?-2:-3)+hips*.4,knee=side*4+3+hips+dip*.4+motion*3,toe=-1-motion*(side>0?6:2)-Math.max(0,side<0?stride*3:load*2),far=side<0
+  const cloth=far?P.slice(0,4):P.slice(0,5),boot=far?N.slice(0,4):N,ky=toe-7
+  rod([[hips+side*1.6,hip,5.4],[(hips+side*1.6+knee)/2+.6,(hip+ky)/2,4.8],[knee,ky,3.7]],cloth,{soft:P[0]})
+  rod([[knee,ky,4.2],[(knee+foot)/2,(ky+toe)/2,4],[foot,toe-1.4,2.8]],boot,{soft:N[0]})
+  for(const f of [.4,.75]){const x=knee+(foot-knee)*f,y=ky+(toe-ky)*f;crease([[x-2,y],[x+2,y+.4]],L[3])}
+  clayPress(clayStamp('elfboot',.72,a.dir,elfBoot),foot,toe+1,N[0])
+  puff([[knee-1.8,ky+1],[knee-1.6,ky-2],[knee+1.6,ky-2],[knee+2.2,ky+.8],[knee,ky+2]],boot,{R:3,spec:.3,soft:N[0]})
  }
- for(let j=0;j<cuirass.length;j++){
-  const x=lean+(hips-lean)*j/(cuirass.length-1)
-  sprite(round(x)-7,shoulder-2+j,[cuirass[j]],elfColors)
- }
- if(wear){
-  const x=round((hips+lean)/2)
-  for(let j=0;j<Math.min(2,wear);j++){
-   line(x-4+j*3,shoulder+5,x+j*3,shoulder+1,ink)
-   line(x-4+j*3,shoulder+4,x-1+j*3,shoulder+1,elfColors.H)
-  }
- }
- // Long pointed ear through the hood and a trailing turquoise scarf.
- for(let i=0;i<8;i++){
-  const x=headX-5-i,y=shoulder-6-round(i*.65)
-  box(x,y,1,5-Math.floor(i/2),ink)
-  if(i<7)box(x,y+1,1,3-Math.floor(i/3),elfColors.F)
- }
- sprite(headX-11,shoulder-13,wear===3?tornHood:hood,elfColors)
- if(wear>=2){
-  line(headX-5,shoulder-6,headX-1,shoulder-10,ink)
-  line(headX-4,shoulder-6,headX-1,shoulder-9,elfColors.H)
-  if(wear===3)line(headX-3,shoulder-5,headX,shoulder-8,elfColors.L)
- }
- for(let i=0;i<(rushing?26:14);i++){
-  const y=shoulder-1+Math.sin(time*6-i*.34)*i*.20-(drive+stab+rushing)*i*.17
-  box(lean-3-i,y,1,i<10?2:1,elfColors.T)
- }
- for(const hand of [-1,1]){
-  let blade=1
-  let x=hand*7+lean+turn*2,y=shoulder+5+hand*sway,angle=(hand>0?-.95:-2.45)+sway*.17
+ const strikes=[]
+ const arm=hand=>{
+  let blade=1,lit=false,x=hand*7+lean+turn*2,y=shoulder+5+hand*sway,angle=(hand>0?-.95:-2.45)+sway*.17
   if(open){y+=4;angle=hand>0?.8:2.3}
   if(dash&&!open){
    if(hand===1){
     // Level the blade at the waist, pull it back, then drive straight through.
     const aim=easeStep(sinceStab,-.4,-.21)*(1-easeStep(sinceStab,.07,.17))
-    x+=(-10*drawBack+5*stab)
-    y+=(-9-y)*aim
-    angle*=1-aim
-    if(stab>.25){
-     line(x-8,-9,x+9,-9,ivory)
-     line(x-5,-8,x+4,-8,elfColors.L)
-    }
-   }else{
-    x-=7*stab
-    angle-=.55*stab
-   }
+    x+=-10*drawBack+5*stab;y+=(-9-y)*aim;angle*=1-aim
+    if(stab>.25)strikes.push(['stab',x])
+   }else{x-=7*stab;angle-=.55*stab}
   }else if(a.attack&&!open)for(let i=0;i<comboTimes.length;i++){
    if(hand!==(i%2===0?1:-1))continue
    const dt=t-comboTimes[i]+(volley?knifeFlight:0)
    if(volley&&dt>=0&&dt<.4){
     // Follow through empty-handed, reach to the belt, then draw fresh steel.
-    const reach=easeStep(dt,.035,.2),draw=easeStep(dt,.2,.4)
-    const belt=lean+hand*3
-    x=11+(belt-11)*reach+(x-belt)*draw
-    y=-10+(shoulder+8+10)*reach-3*draw
-    angle=1.45+(angle-1.45)*draw
-    blade=easeStep(dt,.2,.35)
-    break
+    const reach=easeStep(dt,.035,.2),draw=easeStep(dt,.2,.4),belt=lean+hand*3
+    x=11+(belt-11)*reach+(x-belt)*draw;y=-10+(shoulder+8+10)*reach-3*draw;angle=1.45+(angle-1.45)*draw;blade=easeStep(dt,.2,.35);break
    }
    if(dt<-.23||dt>.15)continue
-   const wind=easeStep(dt,-.23,-.1)*(1-easeStep(dt,-.1,0))
-   const thrust=easeStep(dt,-.1,0)*(1-easeStep(dt,.03,.15))
-   x+=(-6*wind)+(11-x)*thrust
-   y+=-8*wind+(-10-y)*thrust
-   angle+=(-1.9-angle)*wind+((volley?.45:.02)-angle)*thrust
-   if(dt<-.09&&wind>.58)disk(x,y-6,1,ivory)
-   if(!volley&&dt>-.06&&dt<.10){
-    for(let j=0;j<19;j++){
-     const k=j/18
-     box(1+j,-10+hand*(k-.5)*11,1,j<13?2:1,j<9?elfColors.L:ivory)
-    }
-   }
+   const wind=easeStep(dt,-.23,-.1)*(1-easeStep(dt,-.1,0)),thrust=easeStep(dt,-.1,0)*(1-easeStep(dt,.03,.15))
+   x+=-6*wind+(11-x)*thrust;y+=-8*wind+(-10-y)*thrust;angle+=(-1.9-angle)*wind+((volley?.45:.02)-angle)*thrust
+   if(dt<-.09&&wind>.58)lit=true
+   if(!volley&&dt>-.06&&dt<.10)strikes.push(['cut',hand])
   }
-  const elbowX=round((lean+x)/2-hand*(2-drive))
-  const elbowY=round((shoulder+y)/2+3-2*stab)
-  for(const n of [-1,0,1]){
-   line(lean,shoulder+n,elbowX,elbowY+n,n?ink:elfColors.P)
-   line(elbowX,elbowY+n,x,y+n,n?ink:elfColors.P)
-  }
-  if(blade>0)dagger(x,y,angle,round(4+6*blade))
-  else{box(x-1,y-1,3,3,ink);box(x,y,2,1,elfColors.F)}
-  if(live&&a.attack==='flurry'&&hand===1){
-   const pulse=1-Math.abs(t-.11)/.11
-   if(pulse>0){
-    const sx=x+10*Math.cos(angle),sy=y+10*Math.sin(angle)
-    const r=round((reduced.matches?3:9)*pulse)
-    box(sx-r,sy,2*r+1,1,sky);box(sx,sy-r,1,2*r+1,sky)
-    disk(sx,sy,round(r*.38),ivory)
-   }
+  const far=hand<0,sx=lean+(far?-2.4:1.6),ex=(sx+x)/2-hand*(2-drive),ey=(shoulder+y)/2+2.6-2*stab,cloth=far?P.slice(0,4):P.slice(0,5),hide=far?N.slice(0,4):N
+  rod([[sx,shoulder+.6,4.2],[ex,ey,3.6]],cloth,{soft:P[0]});rod([[ex,ey,3.9],[(ex+x)/2,(ey+y)/2,3.6],[x,y,2.8]],hide,{soft:N[0]})
+  crease([[(ex+x)/2-1,(ey+y)/2-1.6],[(ex+x)/2+1,(ey+y)/2+1.6]],L[3])
+  if(blade>0)elfDagger(x,y,angle,4+6*blade,lit)
+  else puff([[x-1.6,y-1.4],[x+1.6,y-1.4],[x+1.8,y+1.4],[x-1.4,y+1.4]],elfSkin,{R:2,soft:elfSkin[0]})
+  if(live&&a.attack==='flurry'&&hand===1)strikes.push(['glint',x+10*Math.cos(angle),y+10*Math.sin(angle)])
+ }
+ leg(-1);arm(-1);leg(1)
+ // Leather over cloth, strapped and buckled.
+ puff([[lean-4.6,shoulder-1],[lean,shoulder-2.4],[lean+4.4,shoulder-1],[lean+3.8,shoulder+4],[hips+3.8,hip+1],[hips,hip+2.4],[hips-3.6,hip+1],[hips-3.2,shoulder+5]],P.slice(0,5),{R:6,soft:P[0]})
+ puff([[lean-3.8,shoulder+.4],[lean+.4,shoulder-.8],[lean+3.8,shoulder+.6],[lean+3.2,shoulder+5],[lean-.4,shoulder+7],[lean-3.4,shoulder+5]],N,{R:5,soft:N[0]})
+ crease([[lean-3.4,shoulder],[lean,shoulder+3.4],[lean+3,shoulder+6.4]],L[3]);crease([[lean+3.4,shoulder],[lean,shoulder+3.4],[lean-2.8,shoulder+6]],L[2]);motif(['GY','OG'],lean-.6,shoulder+2.8,{G:clayGold[2],Y:clayGold[4],O:clayGold[0]})
+ for(let j=0;j<Math.min(2,wear);j++){crease([[lean-3+j*3,shoulder+6],[lean+j*3,shoulder+1.4]],'#e88ab0');crease([[lean-2+j*3,shoulder+6],[lean+1+j*3,shoulder+1.4]],'#0b0d1b')}
+ clayPress(clayStamp('elfbelt',.66,a.dir,elfBelt),hips,hip+.4,L[0])
+ for(const [w,o,n] of [[4.4,0,rushing?25:16],[3.2,2.6,rushing?19:12]]){
+  const S=[];for(let i=0;i<=5;i++){const d=n*i/5;S.push([lean-2-d,shoulder-1.4+o*i/4+Math.sin(flow*1.2-d*.34+o)*d*.17-(drive+stab+(rushing?1:0))*d*.15,Math.max(.7,w*(1-(i/5)**2.6))])}
+  rod(S,elfScarf,{soft:elfScarf[0]})
+ }
+ clayPress(clayStamp('elfhead'+wear,elfPart,a.dir,()=>elfHead(wear)),headX+.6,shoulder-6,P[0])
+ puff([[lean+3,shoulder-2.4],[lean-1,shoulder-3],[lean-4,shoulder-1.6],[lean-2,shoulder+.6],[lean+3,shoulder+.4]],elfScarf,{R:3,soft:elfScarf[0]})
+ puff([[lean+5,shoulder+1.6],[lean+3.4,shoulder-1],[lean+.4,shoulder-.8],[lean,shoulder+2],[lean+3,shoulder+3.2]],N,{R:4,spec:.3,soft:N[0]});crease([[lean+4.6,shoulder+2],[lean+2.4,shoulder+2.8],[lean+.6,shoulder+2]],clayGold[2])
+ arm(1);clayShow(0,0)
+ const dot=(x,y,w,h,k)=>box(a.dir>0?round(x*z):round(-x*z)-w+1,round(y*z),w,h,k)
+ for(const [kind,x,y] of strikes){
+  if(kind==='stab'){dot(x-9,-9.4,23,1,ivory);dot(x-6,-8.5,13,1,elfColors.L)}
+  if(kind==='cut')for(let j=0;j<24;j++){const k=j/23;dot(1+j*.8,-10+x*(k-.5)*12,1,j<17?2:1,j<11?elfColors.L:ivory)}
+  if(kind==='glint'){
+   const pulse=1-Math.abs(t-.11)/.11;if(pulse<=0)continue
+   const X=round(x*z*a.dir),Y=round(y*z),r=round((reduced.matches?3:10)*pulse)
+   box(X-r,Y,2*r+1,1,sky);box(X,Y-r,1,2*r+1,sky);disk(X,Y,round(r*.38),ivory)
   }
  }
- if(stunned)for(let i=0;i<3;i++){
-  const angle=time*7+i*2.094
-  const x=lean+round(7*Math.cos(angle)),y=shoulder-16+round(2*Math.sin(angle))
-  box(x-1,y,3,1,gold);box(x,y-1,1,3,ivory)
- }
+ if(stunned)for(let i=0;i<3;i++){const q=time*7+i*2.094,x=round(headX*z*a.dir+9*Math.cos(q)),y=round((shoulder-15)*z+2.4*Math.sin(q));box(x-1,y,3,1,gold);box(x,y-1,1,3,ivory)}
  c.restore()
 }
 
@@ -346,7 +273,7 @@ function captureShadowRemains(a){
   // Neighbours share a clump, so wisps come away rather than single specks.
   const hash=n=>{const v=Math.sin((p.x>>1)*12.99+(p.y>>1)*78.23+n*37.7)*43758.5;return v-Math.floor(v)}
   const height=(floor-p.y)/Math.max(1,floor-top)
-  const behind=Math.max(0,Math.min(1,.5-a.dir*(p.x-a.x)/28))
+  const behind=Math.max(0,Math.min(1,.5-a.dir*(p.x-a.x+4*a.dir)/36))
   const [r,green,b]=p.rgb
   p.eye=height>.6&&green>240&&b>200&&r<200
   p.start=p.eye?.62:.30*height+.16*(1-behind)+.12*hash(1)
