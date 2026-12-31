@@ -6862,20 +6862,22 @@ const wyvernTurns=[['bites','volley','sweep','breath','talons'],['volley','bites
 const wyvernBites=[[[0,.55,1.1],[0,.42,1.25],[0,.8,1.22]],[[0,.45,.9,1.65],[0,.42,1.2,1.62,2.04],[0,.75,1.17,1.92]]]
 const wyBiteWind=.9,wySweepWind=1,wySweeps=[[0,1.05],[0,.95,2.15]],wyInhale=.85,wySnap=.55,wyRise=1.05,wyArrive=1.55
 // The first stone leaves his mouth almost as soon as he is up.
-const wyFirst=.75,stoneFlight=.62,flameFlight=.52,flameRun=.3,stoneBack=.32
+const wyFirst=.75,stoneFlight=.62,flameFlight=.44,flameRun=.24,stoneBack=.32
 // When each stone reaches the knight. The fireballs keep a beat of their own right across
 // them, and never quite the same one twice: he has to jump with one hand and parry with
-// the other. No two arrive so close together that they cannot both be answered.
+// the other. None leaves his mouth along with a stone, or lands along with one.
 const wyStones=[
  [0,.45,.9,1.35,2,2.45,2.9,3.5,3.95,4.4,5,5.45],
  [0,.42,.84,1.26,1.8,2.22,2.64,3.34,3.76,4.12,4.7,5.12,5.54,6.2,6.62,7.04]
 ]
-const wyFlames=[{from:1.1,every:1.5},{from:.95,every:1.1}],wyApart=.14
+const wyFlames=[{from:1.1,every:1.5},{from:.95,every:1.1}],wyApart=.15
 function wyVolley(r){
  const stones=wyStones[r],shots=stones.map(at=>[at,'s']),{from,every}=wyFlames[r],late=(Math.random()-.5)*.3
+ const lag=flameFlight+flameRun-stoneFlight,clear=at=>stones.every(x=>Math.abs(at-x)>=wyApart&&Math.abs(at-lag-x)>=wyApart)
  for(let at=from+late;at<stones[stones.length-1];at+=every){
-  const near=stones.reduce((m,x)=>Math.abs(x-at)<Math.abs(m-at)?x:m)
-  shots.push([Math.abs(near-at)<wyApart?near+(at<near?-wyApart:wyApart):at,'f'])
+  // The nearest moment that is clear of every stone, at both ends of its flight.
+  let step=0;while(step<.4&&!clear(at+step)&&!clear(at-step))step+=.01
+  shots.push([clear(at+step)?at+step:at-step,'f'])
  }
  return shots
 }
@@ -6890,7 +6892,7 @@ function startWyvern(o){
 function wyvernEntry(o){return reduced.matches?9:time-o.born}
 function nextWyvernAct(o){
  // Half beaten, he roars, but only once he is back on his feet.
- if(!o.raged&&o.hp<=bossMaxHP/2){o.act={kind:'roar',t:0};o.shots=[];o.turn=0;return}
+ if(!o.raged&&o.hp<=bossMaxHP/2){o.act={kind:'roar',t:0};o.turn=0;return}
  const r=o.raged?1:0,turns=wyvernTurns[r],kind=turns[o.turn%turns.length],n=Math.floor(o.turn/turns.length)
  o.turn++;o.shots=[]
  const a=o.act={kind,t:0}
@@ -6917,7 +6919,19 @@ function fellWyvern(o,length,from){
 }
 const wyFall=.5
 function wyvernGround(){shakeAge=0;shakeStrength=4.4;noise(500,55,.45,.6);beep(95,28,.36,.3);for(let i=0;i<26;i++)wyBit(48+i*3.4,floor-1,(i-13)*7,-12-Math.random()*26,i%2?'#6a5668':'#4a3c52','dust')}
+// The blow that takes him past half ends whatever he was doing. If he was down he gets
+// straight up, and if he was flying he comes in to land. Then he roars.
+function breakOut(o){
+ const a=o.act
+ if(o.raged||!o.hp||o.hp>bossMaxHP/2||a.broke)return
+ if(a.kind==='fallen'){if(a.t<wyFall)return;a.length=Math.min(a.length,a.t-wyFall)}
+ else if(a.kind==='volley')o.act={kind:'land',t:0}
+ else if(a.rest&&a.t>a.end)a.rest=Math.min(a.rest,a.t-a.end)
+ else return
+ a.broke=true;a.dazed=false
+}
 function advanceWyvern(o,dt){
+ breakOut(o)
  const a=o.act,prev=a.t,u=player
  o.clock+=dt;a.t+=dt
  const crossed=t=>prev<t&&a.t>=t
