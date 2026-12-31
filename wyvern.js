@@ -28,9 +28,9 @@ function nextWyvernAct(o){
  const r=o.raged?1:0,turns=wyvernTurns[r],kind=turns[o.turn%turns.length],n=Math.floor(o.turn/turns.length)
  o.turn++;o.shots=[]
  const a=o.act={kind,t:0}
- if(kind==='bites'){const beats=wyvernBites[r][n%2];a.bites=beats.map((b,i)=>({at:wyBiteWind+b,last:i===beats.length-1}));a.clean=0;a.end=wyBiteWind+beats[beats.length-1];a.rest=1.45}
+ if(kind==='bites'){const beats=wyvernBites[r][n%2];a.bites=beats.map((b,i)=>({at:wyBiteWind+b,last:i===beats.length-1}));a.clean=0;a.end=wyBiteWind+beats[beats.length-1];a.rest=1.05}
  if(kind==='sweep'){a.sweeps=r?[wySweepWind,wySweepWind+wySweepGap]:[wySweepWind];a.end=a.sweeps[a.sweeps.length-1]+.42;a.rest=0}
- if(kind==='breath'){a.at=wyInhale;a.end=wyInhale+(r?1.4:1.15);a.rest=1.5;a.burn=0}
+ if(kind==='breath'){a.at=wyInhale;a.end=wyInhale+(r?1.4:1.15);a.rest=1.1;a.burn=0}
  if(kind==='volley'){
   a.hits=0;a.need=wyNeeded[r]
   a.shots=wyVolleys[r].map(([at,k])=>{const land=wyRise+1.35+at,flight=k==='s'?stoneFlight:flameFlight+flameRun;return {kind:k,land,fire:land-flight,flight}})
@@ -40,7 +40,8 @@ function nextWyvernAct(o){
 }
 function wyvernMouth(o){const p=wyvernPose(o),m=wyvernFrames[p.f][4];return [m[0]+p.dx,floor+m[1]+p.dy]}
 function fellWyvern(o,length,from){
- o.act={kind:'fallen',t:0,length,from};for(const s of o.shots)if(s.state==='in')s.state='spent'
+ // Whatever he had already spat keeps coming.
+ o.act={kind:'fallen',t:0,length,from}
  note('STAGGERED',1.2)
 }
 const wyFall=.5
@@ -162,7 +163,7 @@ function flyShots(o,dt){
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>s.flight+.25)gone();continue}
   const [x,y]=shotAt(o,s);u.clash=0;incoming(10,false,false)
-  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(520+a.hits*70,1040+a.hits*140,.16,.1)}
+  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(520+(a.hits||0)*70,1040+(a.hits||0)*140,.16,.1)}
   else{gone();for(let k=0;k<10;k++)wyBit(x,y,(k-3)*17,-30-Math.random()*40,k%3?'#5a5464':'#ff8a3c')}
   if(!u.hp)return
  }
@@ -187,7 +188,9 @@ function wyvernOpen(o){
  return !!a.rest&&a.t>a.end+.12&&a.t<a.end+a.rest
 }
 function wyvernContact(u,o){if(!wyvernOpen(o))return false;o.hitAt=[u.x+28,o.act.kind==='fallen'?22:24];return true}
-function endWyvern(o){const p=wyvernPose({...o,hp:1});o.end={dx:p.dx,dy:p.dy,f:p.f,air:/^(fly|spit|aim|swoop)/.test(p.f),down:o.act.kind==='fallen'};o.shots=[]}
+function endWyvern(o){const p=wyvernPose({...o,hp:1});o.end={dx:p.dx,dy:p.dy,f:p.f,air:/^(fly|spit|aim|swoop)/.test(p.f),down:o.act.kind==='fallen'}
+ for(const s of o.shots){const [x,y]=shotAt(o,s);for(let k=0;k<8;k++)wyBit(x,y,(k-4)*16,-20-Math.random()*30,s.kind==='s'?'#6a6474':'#ff7a2c')}
+ o.shots=[]}
 function wyvernDanger(o){
  const a=o.act;if(!a)return false
  if(a.kind==='sweep')return a.sweeps.some(s=>a.t>s-.64&&a.t<s)
