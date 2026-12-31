@@ -257,7 +257,7 @@ function drawBookGlow(){
  for(const {x,y,color,a} of mageAura){c.save();c.globalAlpha*=(.68+.16*pulse)*a;drawGlow(x,y,24,color,1);c.restore()}
 }
 // Drawn on a bigger frame than his moves are planned on. Measured from his hem, and set
-// back a little so the longer scythe still lands on the knight.
+// back a little so the longer scythe comes down on the shield in front of the knight.
 const lichSize=1.28,lichPart=.85,lichBack=4
 const lichCloth=['#150c24','#281440','#401f66','#5c2f92','#8450c4','#b688f0']
 const lichBone=['#5a4448','#9a8078','#d2bca4','#f4e6c8','#fffdf0'],lichWood=['#2a1a1c','#5a3a2c','#8c6440','#c09860'],lichSteel=['#2a3458','#5c70a4','#98acd8','#dce8ff','#ffffff']
@@ -335,7 +335,7 @@ function drawBooks(o,x,y,slump){
 }
 function lichFrame(o){
  const p=magePose(o)
- return {p,x:round(o.x+lichBack+4*p.wind-15*p.sweep+2*p.raise-3*p.thrust+impact*12),y:round(floor-1-o.lift+Math.sin(time*3)*1.4+(-3*p.wind+9*p.sweep-3*p.raise+3*p.thrust)*(o.lift?1:.5)+7*p.slump)}
+ return {p,x:round(o.x+lichBack+4*p.wind+1*p.sweep+2*p.raise-3*p.thrust+impact*12),y:round(floor-1-o.lift+Math.sin(time*3)*1.4+(-3*p.wind+13*p.sweep-3*p.raise+3*p.thrust)*(o.lift?1:.5)+7*p.slump)}
 }
 function drawMage(o){
  mageAura=[]

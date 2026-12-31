@@ -511,6 +511,11 @@ function ogrePose(o,impact,dir,moveHit){
   const weight=t>-dropTime&&t<=0?f:f*f*(3-2*f)
   pose=a.map((v,i)=>mix(v,b[i],weight))
  }
+ // Coming up from the first blow, his arms arrive exactly where the second lift begins.
+ if(between){
+  const f=clamp((o.clock-slamTime-.13)/(slamGap-.67-.13)),w=f*f*(3-2*f)
+  pose=pose.map((v,i)=>mix(v,slamPoses[1][i],w))
+ }
  const idle=clamp(Math.max(-windup-t,t-.68)*4)
  const breath=reduced.matches?0:Math.sin(time*2.4)*idle
  const recoil=hitRecoil(impact)

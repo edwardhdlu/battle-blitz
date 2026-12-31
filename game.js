@@ -628,14 +628,9 @@ function burst(x,y,f){
 function shieldBurst(u,f){
  const shove=round(2*u.clash/.24)
  c.save()
- c.translate(round(u.x+u.dir*(shove-.5)*knightScale),round(u.y-12*knightScale))
+ c.translate(round(u.x+u.dir*(11+shove)),round(u.y-12*knightScale))
  const fade=1-f
  const radius=reduced.matches?10:9+17*(1-fade**3)
- // A warm pulse expands from the shield boss, distinct from cyan parries.
- for(const r of [16,12,8]){
-  c.globalAlpha=fade*(reduced.matches?.07:.18)
-  disk(0,0,r,gold)
- }
  c.globalAlpha=fade
  for(let i=0;i<96;i++){
   const a=i*Math.PI/48
@@ -654,10 +649,10 @@ function shieldBurst(u,f){
  if(!reduced.matches)disk(0,0,round(4*fade**3),ivory)
  c.restore()
 }
+// Bursts where the blow lands, on the outer edge of the shield. Nothing is laid over the
+// shield itself, so it keeps its own colours.
 function parryFlash(x,y,f){
  c.save();c.translate(round(x),round(y))
- c.globalAlpha=(1-f)**2*(reduced.matches?.12:.42)
- disk(0,0,18,sky)
  c.globalAlpha=1-f*f
  const radius=8+Math.sqrt(f)*15
  for(let i=-24;i<=24;i++){
@@ -689,7 +684,6 @@ function draw(){
 
  if(u.stoned>0)spriteFlash='#a9b2a8'
  if(u.hurtAge<.055)spriteFlash=ivory
- if(u.clash>.26&&!u.stunFlash)spriteFlash=sky
  c.save()
  if(u.hurt>0){
   const recoil=hitRecoil(u.hurt)
@@ -781,7 +775,7 @@ function draw(){
  landingDust(u);sprintDust(u)
  placeHero()
  if(u.clash>0&&u.stunFlash)shieldBurst(u,1-u.clash/.30)
- else if(u.clash>0)parryFlash(u.x+6,u.y-12,1-u.clash/.30)
+ else if(u.clash>0)parryFlash(u.x+u.dir*14,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
  damageText()

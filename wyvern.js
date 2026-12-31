@@ -261,7 +261,8 @@ function wyvernPose(o){
   }else{
    const at=a.passes.find(x=>s<x+.7)??a.passes[a.passes.length-1],t=s-at
    if(s<wyRise+.55){const f=Math.min(1,(s-.3)/.95);p={f:fly,dx:150*f*f,dy:-70*f}}
-   else p=Math.abs(t)>.85?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-t*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7}
+   // His claws catch on the shield, and he kicks off it and up over the knight.
+   else p=Math.abs(t)>.85?{f:'fly0',dx:260,dy:-60}:{f:wyPick('swoop',2,8),dx:talonsAt-(t<0?t:t-.06*(1-Math.exp(-t/.07)))*345,dy:-62*Math.min(1,Math.abs(t)/.48)**1.7-(t>0?30*(1-Math.exp(-t/.045)):0)}
   }
  }else if(a.kind==='land')p=wyvernLanding(a.t/1.05)
  else if(a.kind==='fallen'){

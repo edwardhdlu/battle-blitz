@@ -176,7 +176,9 @@ function drawAssassin(a){
  const dip=rushing?6:dash&&!open?3+2*stab:load*2+drive+(stunned?5:2)*settle
  const shoulder=-20+dip+sway*.6,lean=1+(rushing?6:0)+5*stab-2*drawBack+3*drive-2*load+settle*2+sway*.5,hips=lean*.45-turn,headX=lean+drive+stab+settle
  const P=elfCloth,N=elfLeather,L=clayHide,hip=shoulder+9
- c.save();c.translate(round(a.x-a.dir*(4*hurt+elfBack)),floor-a.lift)
+ c.save()
+ // She stops a blade's length short, so that each cut lands on whatever faces her.
+ c.translate(round(a.x-a.dir*(4*hurt+elfBack+(volley?0:9*drive))),floor-a.lift)
  clayBegin(z,a.dir)
  // The cloak streams behind the dash, and comes apart at the hem.
  const hem=[],flow=still*time*5

@@ -3,13 +3,8 @@
 const heroSize=.92
 const heroSteel=['#1c2038','#39466e','#5f76a8','#8fb0d8','#c4def0','#f4fbff'],heroFar=['#1c2038','#2e3a60','#4a5f90','#7090bc','#9cbcd8']
 const heroTrim=['#5a2e1c','#b06c2c','#f0b04c','#ffe08c'],heroCloth=['#3a0c1c','#741828','#b42c34','#e8584c','#ff9470'],heroBelt=['#3a1c18','#6a3a24','#96583a']
-const heroShields={
- plain:[heroTrim,heroCloth,'#ffe08c'],
- lit:[['#197faa','#369ed9','#8ce8ff','#ffffff'],['#1c5a8c','#369ed9','#8ce8ff','#ffffff'],'#ffffff'],
- stun:[['#bc653f','#f0b04c','#ffd463','#fffddd'],['#bc653f','#f0b04c','#ffd463','#fffddd'],'#ffffff']
-}
-function drawHeroShield(at,face,look,wide=1){
- const [rim,field,cross]=heroShields[look],[x,y]=at
+function drawHeroShield(at,face,wide=1){
+ const rim=heroTrim,field=heroCloth,cross=heroTrim[3],[x,y]=at
  if(!face){
   // Slung low on the far arm, almost edge on.
   // Its point rests on the floor when he goes to his knees.
@@ -45,7 +40,7 @@ function drawHeroBody(u,p){
  const hold=[p.sling[0]-.6+(5.4+p.shove-p.sling[0])*p.raise,p.sling[1]+(-11-p.sling[1])*p.raise],[ax,ay]=q([[2,-14.4]])[0],[bx,by]=q([hold])[0],al=Math.hypot(bx-ax,by-ay),ab=Math.sqrt(Math.max(0,5**2-(al/2)**2))
  rod([[ax,ay,4.6],[(ax+bx)/2-(by-ay)/(al||1)*ab*.3,(ay+by)/2+ab*.8,4.2],[bx,by,3.4]],heroFar,{soft:S[0]})
  if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
- else if(p.raise<.3)drawHeroShield(q([[p.sling[0]+3*p.raise,p.sling[1]-6*p.raise]])[0],false,'plain')
+ else if(p.raise<.3)drawHeroShield(q([[p.sling[0]+3*p.raise,p.sling[1]-6*p.raise]])[0],false)
  drawHeroLeg(q([[-1.6,-9]])[0],feet[0],true,p.toe[0],p.knees&&p.knees[0])
  puff(q([[-5,-8.4],[-5.6,-13],[-3.4,-17],[2,-17.4],[4.8,-14.6],[5,-10],[3.8,-8]]),S,{R:5,gain:1.05,spec:.35,soft:S[0]})
  slab(q([[-5,-9],[4.6,-9],[5,-5.2],[1.6,-6.2],[.4,-4.6],[-1.4,-6.2],[-5.4,-5]]),S,{R:2.6,soft:S[0]});slab(q([[-5.2,-10],[4.8,-10],[4.8,-8.2],[-5.2,-8.2]]),heroBelt,{R:1.6,soft:'#1c1018'});for(const [x,k] of [[2.4,3],[3.4,2]])markAt(...q([[x,-9]])[0],G[k])
@@ -148,7 +143,7 @@ function knight(u,t){
  if(up>=.3){
   // The blade stands between his helmet and the shield, where both can be seen.
   c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()
-  clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over-2.6*jolt,dip/k-10.6-over*.7],true,u.clash>0?u.stunFlash?'stun':'lit':'plain',.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
+  clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over-2.6*jolt,dip/k-10.6-over*.7],true,.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
  }
  // The scene holds nothing but him at this point.
  if(spriteFlash){c.globalCompositeOperation='source-atop';box(-60,-80,120,120,spriteFlash);c.globalCompositeOperation='source-over'}
