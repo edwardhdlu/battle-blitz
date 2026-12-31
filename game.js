@@ -154,9 +154,13 @@ function hud(){
  }
  ui('bossValue').textContent=enemy.hp+' / '+bossMaxHP
  for(const bar of ui('boss').querySelectorAll('i,b'))bar.style.width=enemy.hp/bossMaxHP*100+'%'
- // The hermit's bell is the gold end of his bar, one piece for each rhythm.
- const bell=level===9?bellLeft(enemy):0,bellBar=ui('bellBar')
- bellBar.hidden=!bell;if(bell)bellBar.style.setProperty('--parts',bell/crackLoss);bellBar.style.width=bell/bossMaxHP*100+'%';bellBar.style.left=(enemy.hp-bell)/bossMaxHP*100+'%'
+ // The hermit's bell is the gold end of his bar, one piece for each rhythm. The pieces
+ // never move or stretch: a broken one drops off and leaves its place empty.
+ const bellBar=ui('bellBar');bellBar.hidden=level!==9
+ if(level===9){
+  bellBar.style.left=(1-crackLoss*hermitRhythms.length/bossMaxHP)*100+'%'
+  Array.from(bellBar.children).forEach((piece,i)=>piece.classList.toggle('gone',i>=bellLeft(enemy)/crackLoss))
+ }
  if(level===6)packHud()
  ui('hp').classList.toggle('low',player.hp>0&&player.hp<=30)
  // Only looks switched off, so that a tap can still say why it won't work.

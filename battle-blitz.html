@@ -15,7 +15,10 @@ section,nav{margin:0 4cqw}
 .track i{flex:1;background:#2c2d46}
 #arena{position:relative;flex:1;min-height:0}
 #bossHud{position:absolute;inset:max(4cqw,env(safe-area-inset-top)) 0 auto;text-shadow:0 2px 1px #080915,0 0 4px #080915}
-#boss{background:#23151f}#boss i,#boss b{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9383 24%,#e0445a 24% 74%,#a62b4b 74%);transition:width .09s}#boss em{position:absolute;inset:0 auto 0 0;z-index:2;background:repeating-linear-gradient(90deg,#23151f 0 3px,#0000 3px calc(100%/var(--parts,3))),linear-gradient(#ffe9a0 24%,#d99a2b 24% 74%,#8a5a1c 74%);transition:width .09s,left .09s}#boss em[hidden]{display:none}#boss i{z-index:1}#boss b{background:#ffe2a0;transition:width .45s .28s ease-out}
+#boss{background:#23151f}#boss i,#boss b{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9383 24%,#e0445a 24% 74%,#a62b4b 74%);transition:width .09s}#boss em{position:absolute;inset:0;z-index:2;display:flex;background:#23151f}#boss u{flex:1;margin-left:3px;background:linear-gradient(#ffe9a0 24%,#d99a2b 24% 74%,#8a5a1c 74%)}#boss u.gone{animation:chip .5s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes chip{0%,24%{filter:brightness(2.4) saturate(.3);transform:none;opacity:1}100%{filter:none;transform:translateY(2.6em) rotate(5deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#boss u.gone{animation:none;opacity:0}}
+#boss em[hidden]{display:none}#boss i{z-index:1}#boss b{background:#ffe2a0;transition:width .45s .28s ease-out}
 #pack{display:flex;gap:2.4cqw}[hidden]{display:none!important}#pack .track{flex:1;background:#1a1c30}#pack i,#pack b{opacity:1}#pack .away i{filter:brightness(.5)}#pack i,#pack b{position:absolute;inset:0 auto 0 0;transition:width .09s}#pack i{z-index:1;background:linear-gradient(#fff 24%,#c3d4ea 24% 74%,#8496b8 74%)}#pack b{background:#ff8f86;transition:width .45s .28s ease-out}#pack div+div i{background:linear-gradient(#a3afd6 24%,#6b78a4 24% 74%,#47517a 74%)}
 #hp{gap:.5cqw}#hp .on::before{content:"";display:block;width:var(--fill);height:100%;background:linear-gradient(#a6fff0 24%,#4eb6bd 24% 74%,#2f7f94 74%)}
 #hp.low .on::before{background:linear-gradient(#ffb3a0 24%,#e8565c 24% 74%,#a02f4a 74%)}
@@ -49,7 +52,7 @@ main{position:relative}
 </style>
 <main>
 <div id="arena">
-<section id="bossHud"><div class="row"><span><span id="bossName">OGRE BRUTE</span><span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i><b></b><em id="bellBar" hidden></em></div><div id="pack" hidden><div class="track"><i></i><b></b></div><div class="track"><i></i><b></b></div></div></section>
+<section id="bossHud"><div class="row"><span><span id="bossName">OGRE BRUTE</span><span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i><b></b><em id="bellBar" hidden><u></u><u></u><u></u></em></div><div id="pack" hidden><div class="track"><i></i><b></b></div><div class="track"><i></i><b></b></div></div></section>
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
@@ -7959,9 +7962,13 @@ function hud(){
  }
  ui('bossValue').textContent=enemy.hp+' / '+bossMaxHP
  for(const bar of ui('boss').querySelectorAll('i,b'))bar.style.width=enemy.hp/bossMaxHP*100+'%'
- // The hermit's bell is the gold end of his bar, one piece for each rhythm.
- const bell=level===9?bellLeft(enemy):0,bellBar=ui('bellBar')
- bellBar.hidden=!bell;if(bell)bellBar.style.setProperty('--parts',bell/crackLoss);bellBar.style.width=bell/bossMaxHP*100+'%';bellBar.style.left=(enemy.hp-bell)/bossMaxHP*100+'%'
+ // The hermit's bell is the gold end of his bar, one piece for each rhythm. The pieces
+ // never move or stretch: a broken one drops off and leaves its place empty.
+ const bellBar=ui('bellBar');bellBar.hidden=level!==9
+ if(level===9){
+  bellBar.style.left=(1-crackLoss*hermitRhythms.length/bossMaxHP)*100+'%'
+  Array.from(bellBar.children).forEach((piece,i)=>piece.classList.toggle('gone',i>=bellLeft(enemy)/crackLoss))
+ }
  if(level===6)packHud()
  ui('hp').classList.toggle('low',player.hp>0&&player.hp<=30)
  // Only looks switched off, so that a tap can still say why it won't work.
