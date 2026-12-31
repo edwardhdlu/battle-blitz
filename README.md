@@ -141,3 +141,12 @@ At half health it swallows the hoard behind it and comes back enraged, crusted i
 
 When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 20 follow from that: the coin is a pirate's, and the sea wants it back.
 
+## Level 12 · Reef Crab
+
+Beat the Hungry Mimic or open http://localhost:8010/?level=12. It has 620 HP and wears the wreck of the last thief's boat. With its claws up it is guarded. It opens up for about a second after each attack.
+
+- **Snips:** the small claw is quick (10 damage), the big one slow (15). Parry a whole set perfectly to stagger it.
+- **Sweep:** red outline. Jump the big claw, which then sticks in the sand.
+- **Clamp:** the big claw opens wide and closes on the shield. Hold Block. When it heaves back, with a white flash, let go and it goes over backwards. Let go too early and it costs 10 damage. Hold on too long and it costs 20. Letting go straight away slips free, but earns nothing.
+
+At half health it bursts out of the boat, faster and softer, and adds a **rush**: it backs away, drums its claws and charges in for 20 damage.
