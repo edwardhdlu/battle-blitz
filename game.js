@@ -775,7 +775,7 @@ function draw(){
  else if(!enemy.hp&&deathAge>=.09)drawOgreFall(enemy)
  else drawOgre(enemy,impact,hitDir,moveHit)
  if(level!==6&&level<10&&(enemy.hp||(level!==2&&level!==4&&!duelistAsh)))lightEnemy()
- if(level!==6&&impactAge<(u.boost?.04:.055)){
+ if(level!==6&&!(level===14&&enemy.raged)&&impactAge<(u.boost?.04:.055)){
   c.globalCompositeOperation='source-atop'
   box(0,0,worldWidth,floor,u.boost?sky:ivory)
   c.globalCompositeOperation='source-over'
