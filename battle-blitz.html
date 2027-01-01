@@ -9059,13 +9059,14 @@ function captainTorso(stage,home){
 function captainHead(stage,g,eye){
  const B=capInk.bone,G=capInk.ghost
  puff([[-8,-1],[-9,-13],[-1,-18],[8,-15],[10,-7],[5,0]],['#020306','#05080e','#0a1018'],{R:6,soft:'#020306'})
+ puff([[-5,-6],[9,-7],[10.6,-3],[9.6,2+3.4*g],[4,4.4+3.4*g],[-2,2+2*g]],['#020306','#05080e','#0a1018'],{R:4,soft:'#020306'})
  slab([[1,-5],[10,-6],[9,-1],[3,0]],B.slice(0,4),{R:3});for(const x of [3,5,7,9])capMk(x,-4,capEdge);for(const x of [2,4,6,8])capMk(x,-4,B[4])
- if(g>.05){const d=4*g;slab([[2,-3],[9,-3.6],[8.6,-3+d],[3,-2+d]],['#020306'],{edge:false});slab([[2,-2+d],[9,-2.6+d],[8,2+d],[3.4,2.6+d]],B.slice(0,4),{R:3});for(const x of [3.4,5.4,7.4])capMk(x,-2+d,B[4])}
+ if(g>.05){const d=3.4*g;slab([[2,-3],[9,-3.6],[8.6,-3+d],[3,-2+d]],['#020306'],{edge:false});slab([[2,-2+d],[9,-2.6+d],[8,2+d],[3.4,2.6+d]],B.slice(0,4),{R:3});for(const x of [3.4,5.4,7.4])capMk(x,-2+d,B[4])}
  if(eye)for(const [a,b] of [[0,-11],[7,-10.4]]){crease([[a-2.4,b-1.6],[a+2.6,b+.6]],G[1]);crease([[a-1.6,b-.4],[a+2.6,b+1.4]],G[2]);capMk(a+1,b+.4,G[3]);capMk(a+2,b+1,G[3])}
  spike([[-12,-21],[-26,-27],[-40,-19]],7,capInk.black);if(stage<2)spike([[-12,-20],[-28,-21],[-40,-11]],5,capInk.black)
  capHatAt(-1,-14,capInk.black.slice(1),capInk.gold,.9);if(stage>0)slab([[17,-31],[20,-26],[23,-32]],[capEdge],{edge:false});if(stage>2)slab([[-19,-23],[-15,-17],[-12,-24]],[capEdge],{edge:false})
 }
-function captainCollar(){capCloth([[4,-36],[15,-44],[14,-29],[8,-27]],capInk.navy.slice(1),{R:4})}
+function captainCollar(){capCloth([[-3,-37],[6,-35],[13,-37],[16,-31],[10,-25],[4,-30]],capInk.navy.slice(1),{R:4})}
 // From his fist at nought, along the blade. The belly of it is the sharp side: with roll at
 // one that is the underside, at minus one he has turned his wrist over for a cut from below,
 // and between the two it is seen nearer edge on.
@@ -9104,8 +9105,9 @@ function drawCaptain(o){
  leg(-4,p.ff,p.fl,K);leg(5,p.nf,p.nl,K.slice(1))
  capCloth(hang(hipY-3,[[-10,0],[-17,.55],[-20,.84],[-13,.7],[-9,.9],[-5,.68],[0,.06]]),C);capCloth(hang(hipY-3,[[5,0],[13,0],[19,.55],[21,.78],[15,.66],[12,.8],[8,.45],[5,.1]]),C)
  clayPress(clayStamp('captorso'+stage+home,1,-1,()=>captainTorso(stage,home),1,lean,capSheets.torso),...T([0,0]),capEdge)
- const g=Math.round(p.jaw*4)/4,eye=!home||deathAge<coinHome+.9;clayPress(clayStamp('caphead'+stage+g+eye,1,-1,()=>captainHead(stage,g,eye),1,snap(p.lean*.45+p.ht),capSheets.head),...T([4,-36]).map((v,i)=>v+(i?p.hy:p.hx)),capEdge)
+ // Under his chin, and behind it: nothing of the coat is ever over his face.
  clayPress(clayStamp('capcollar',1,-1,captainCollar,1,lean,capSheets.torso),...T([0,0]),capEdge)
+ const g=Math.round(p.jaw*4)/4,eye=!home||deathAge<coinHome+.9;clayPress(clayStamp('caphead'+stage+g+eye,1,-1,()=>captainHead(stage,g,eye),1,snap(p.lean*.45+p.ht),capSheets.head),...T([4,-36]).map((v,i)=>v+(i?p.hy:p.hx)),capEdge)
  // The sleeve, then the sword across it, then the fist closed round the grip.
  const roll=Math.round(p.ro*4)/4,N=limb(T([-7,-28]),near,20,9,C);clayPress(clayStamp('capsword'+roll,1,-1,()=>captainSword(roll),1,-at(p.sa),capSheets.sword),...N,capEdge);hand(N,capInk.bone)
  // Going, he goes as foam does: from the edges, upward, a fleck at a time.
