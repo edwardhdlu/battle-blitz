@@ -15,9 +15,7 @@ section,nav{margin:0 4cqw}
 .track i{flex:1;background:#2c2d46}
 #arena{position:relative;flex:1;min-height:0}
 #bossHud{position:absolute;inset:max(4cqw,env(safe-area-inset-top)) 0 auto;text-shadow:0 2px 1px #080915,0 0 4px #080915}
-#boss{background:#23151f}#boss i,#boss b{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9383 24%,#e0445a 24% 74%,#a62b4b 74%);transition:width .09s}#boss em{position:absolute;inset:0;z-index:2;display:flex;background:#23151f}#boss u{flex:1;margin-left:3px;background:linear-gradient(#ffe9a0 24%,#d99a2b 24% 74%,#8a5a1c 74%)}#boss u.gone{animation:chip .5s cubic-bezier(.5,0,.9,.6) forwards}
-@keyframes chip{0%,24%{filter:brightness(2.4) saturate(.3);transform:none;opacity:1}100%{filter:none;transform:translateY(2.6em) rotate(5deg);opacity:0}}
-@media(prefers-reduced-motion:reduce){#boss u.gone{animation:none;opacity:0}}
+#boss{background:#23151f}#boss i,#boss b{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9383 24%,#e0445a 24% 74%,#a62b4b 74%);transition:width .09s}#boss em{position:absolute;inset:0;z-index:2;display:flex;background:#23151f;clip-path:inset(0 var(--spent,0%) 0 0);transition:clip-path .09s}#boss u{flex:1;margin-left:3px;background:linear-gradient(#ffe9a0 24%,#d99a2b 24% 74%,#8a5a1c 74%)}
 #boss em[hidden]{display:none}#boss i{z-index:1}#boss b{background:#ffe2a0;transition:width .45s .28s ease-out}
 #pack{display:flex;gap:2.4cqw}[hidden]{display:none!important}#pack .track{flex:1;background:#1a1c30}#pack i,#pack b{opacity:1}#pack .away i{filter:brightness(.5)}#pack i,#pack b{position:absolute;inset:0 auto 0 0;transition:width .09s}#pack i{z-index:1;background:linear-gradient(#fff 24%,#c3d4ea 24% 74%,#8496b8 74%)}#pack b{background:#ff8f86;transition:width .45s .28s ease-out}#pack div+div i{background:linear-gradient(#a3afd6 24%,#6b78a4 24% 74%,#47517a 74%)}
 #hp{gap:.5cqw}#hp .on::before{content:"";display:block;width:var(--fill);height:100%;background:linear-gradient(#a6fff0 24%,#4eb6bd 24% 74%,#2f7f94 74%)}
@@ -6391,7 +6389,6 @@ function hermitClank(o){
  if(o.raged){note('GUARDED',.26);tollBell(440,.05,.3)}else{o.bellHit=.2;tollBell(330,.05,.4)}
 }
 // How much of his health is still bronze: whatever the rhythms have yet to break.
-function bellLeft(o){return o.act?.kind==='break'&&o.act.t<breakAt?crackLoss:crackLoss*Math.max(0,hermitRhythms.length-(o.cracks||0))}
 function hermitDanger(o){return !!o.act?.blows?.some(b=>b.kind==='low'&&o.act.t>b.at-(o.act.kind==='swipe'?swipeTell:o.act.kind==='low'?lowTell:.66)&&o.act.t<b.at+.03)}
 let hermitBits=[]
 function hermitBit(x,y,vx,vy,color,size=1){hermitBits.push({x,y,vx,vy,color,size,life:.4+Math.random()*.6})}
@@ -8571,12 +8568,12 @@ function hud(){
  }
  ui('bossValue').textContent=enemy.hp+' / '+bossMaxHP
  for(const bar of ui('boss').querySelectorAll('i,b'))bar.style.width=enemy.hp/bossMaxHP*100+'%'
- // The hermit's bell is the gold end of his bar, one piece for each rhythm. The pieces
- // never move or stretch: a broken one drops off and leaves its place empty.
+ // The hermit's bell is the gold end of his bar, with a notch for each rhythm. It runs down
+ // with the rest: the bar is only ever uncovered from the right.
  const bellBar=ui('bellBar');bellBar.hidden=level!==9
  if(level===9){
-  bellBar.style.left=(1-crackLoss*hermitRhythms.length/bossMaxHP)*100+'%'
-  Array.from(bellBar.children).forEach((piece,i)=>piece.classList.toggle('gone',i>=bellLeft(enemy)/crackLoss))
+  const bell=crackLoss*hermitRhythms.length,skin=bossMaxHP-bell
+  bellBar.style.left=skin/bossMaxHP*100+'%';bellBar.style.setProperty('--spent',100*(1-Math.max(0,enemy.hp-skin)/bell)+'%')
  }
  if(level===6)packHud()
  ui('hp').classList.toggle('low',player.hp>0&&player.hp<=30)
