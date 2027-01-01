@@ -19,11 +19,11 @@ Every boss shows its wounds in stages, a quarter of its health apart. The ogre l
 
 The ogre throws a left jab, a right jab 0.6 seconds later, then a one-handed overhead smash after another second. The jabs deal 10 damage each and the overhead smash deals 20 and can be blocked or parried. Hold through the combo or time separate parries. Jump the red slam to avoid 20 damage.
 
-The ogre raises both fists to guard between openings. Each sequence has a 50% chance of a punch combo or a slam until two of the same type occur in a row. The next sequence then switches types. A double slam counts as one sequence. Slam sequences alternate between single and double, starting with a single. The second slam comes 1.1 seconds after the first at normal speed. Jump each hit to avoid 20 damage. Watch for the lowered guard. You can hit him from the first punch windup, between the punches, and for 0.65 seconds after the combo. A perfect parry charges the sword, so a cut between punches can deal 10 extra. After the final slam you have 0.95 seconds. Perfectly parry all three punches to stun the ogre for 1.30 seconds instead of 0.65. The next attack shifts back by 0.65 seconds. The sword must connect during the opening. A guarded swing preserves the parry bonus.
+The ogre raises both fists to guard between openings. Each sequence has a 50% chance of a punch combo or a slam until two of the same type occur in a row. The next sequence then switches types. A slam sequence is always one slam. Jump it to avoid 20 damage. Watch for the lowered guard. You can hit him from the first punch windup, between the punches, and for 0.65 seconds after the combo. A perfect parry charges the sword, so a cut between punches can deal 10 extra. After the slam you have 0.95 seconds. Perfectly parry all three punches to stun the ogre for 1.30 seconds instead of 0.65. The next attack shifts back by 0.65 seconds. The sword must connect during the opening. A guarded swing preserves the parry bonus.
 
 Beaten, he drops to his knees and falls flat on his face.
 
-At 250 HP the ogre turns red. Its attacks and punch recovery run 25% faster. You can hit the ogre from the first slam windup through both impacts and between them. Vulnerability continues for 0.95 seconds after the final impact, even during enrage. The glowing outline still signals a slam.
+At 250 HP the ogre turns red. Its attacks and punch recovery run 25% faster. You can hit the ogre from the slam windup through the impact. Vulnerability continues for 0.95 seconds after it, even during enrage. The glowing outline still signals a slam.
 
 ## Level 2 · Elven Assassin
 
