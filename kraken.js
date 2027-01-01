@@ -313,13 +313,28 @@ function drawKraken(o){
  clayBegin(1);krakenLimb(P(a),false,cut,k,struck==='a');clayShow(X,floor);if(keg&&!keg.held)krakenKeg(keg)
  c.restore()
 }
-// Something down there, looking up. It gets nearer as the arms take a beating.
+// Something down there, looking up, and never all of it at once: the water is thick with
+// silt, and what shows of it comes and goes. It gets nearer as the arms take a beating.
+const murkDots=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16-.47)
 function krakenBelow(o,t){
  const s=o.act?.kind==='haul'?o.act.t:0;if(o.raged||!o.act&&!o.hp)return
- const near=Math.min(1,(1-o.hp/bossMaxHP)/(1-krakenSurface)),rise=easeStep(s,surfaceAt-1.1,surfaceAt),x=127+5*Math.sin(t*.5)*(1-rise),y=floor+26-4*near-16*rise,blink=Math.abs(Math.sin(t*.37+1))<.05?.15:1,w=10+3*near+5*rise,tall=Math.max(1,w*.6*blink)
- c.save();c.beginPath();c.rect(deckEdge(o)+1,floor-3,160,80);c.clip();drawGlow(round(x),round(y),round(26+10*near+20*rise),'#5cecd0',.3+.16*near+.4*rise)
- c.globalAlpha=.5+.2*near+.3*rise;for(let j=-Math.ceil(tall);j<=tall;j++){const q=round(w*Math.sqrt(Math.max(0,1-(j/(tall+.3))**2)));box(round(x)-q,round(y)+j,q*2+1,1,j<0?'#8cf4dc':'#3cc4ac')}
- c.globalAlpha=.9;const q=Math.max(1,round(tall*.8));for(let j=-q;j<=q;j++)box(round(x)-1+(Math.abs(j)>q*.6?1:0),round(y)+j,Math.abs(j)>q*.6?1:2,1,'#02080a');c.restore()
+ const near=Math.min(1,(1-o.hp/bossMaxHP)/(1-krakenSurface)),rise=easeStep(s,surfaceAt-1.1,surfaceAt),x=round(126+5*Math.sin(t*.5)*(1-rise)),y=round(floor+27-5*near-16*rise),blink=Math.abs(Math.sin(t*.37+1))<.05?.15:1,w=11+3*near+5*rise,tall=Math.max(1,w*.6*blink),thick=.57-.09*near-.07*rise
+ const murk=(X,Y)=>.62*speckle(X/8+t*.34,Y/5-t*.1,11)+.38*speckle(X/3.4-t*.42,Y/2.6+t*.12,12)+.16*murkDots[((Y%4+4)%4)*4+(X%4+4)%4]
+ c.save();c.beginPath();c.rect(deckEdge(o)+1,floor-3,160,80);c.clip()
+ drawGlow(x,y,round(24+10*near+22*rise),'#3cae9c',.24+.14*near+.42*rise)
+ for(let Y=y-Math.ceil(tall);Y<=y+Math.ceil(tall);Y++){
+  const j=Y-y,q=round(w*Math.sqrt(Math.max(0,1-(j/(tall+.3))**2))),slit=(1.2+.12*w)*Math.sqrt(Math.max(0,1-(j/(tall*.86+.1))**2))
+  for(let X=x-q;X<=x+q;X++){
+   // Lost in it, a smear through it, or for a moment quite clear.
+   const v=murk(X,Y)-thick-(.06+.16*rise)*(((X-x)/w)**2+(j/(tall+.3))**2);if(v<-.1)continue
+   const dark=Math.abs(X-x-.5)<slit,clear=v>.03;c.globalAlpha=dark?clear?.9:.5:clear?.5+.14*near+.2*rise:.26+.1*rise
+   box(X,Y,1,1,dark?'#02080a':clear&&v>.09-.12*rise&&j<-tall*.15+.1*Math.abs(X-x)?'#8cf4dc':clear&&v>.2?'#5cdcc4':'#3cae9c')
+  }
+ }
+ // The silt itself, rolling by in front, and a few flecks of it that catch the light.
+ for(let Y=floor-1;Y<floor+46;Y+=2)for(let X=round(deckEdge(o)/2)*2+1;X<154;X+=2){const v=speckle(X/11-t*.22,Y/5+t*.07,21)+.1*murkDots[((Y>>1)%4)*4+(X>>1)%4];if(v>.56){c.globalAlpha=(1-.45*rise)*(v>.66?.5:.28);box(X,Y,2,2,'#06181c')}}
+ for(let i=0;i<9;i++){const X=104+((i*17.3+t*(2+i%3))%48),Y=floor+3+((i*11.7-t*(1.4+i%4*.5))%40+40)%40;c.globalAlpha=.25+.25*Math.sin(t*1.3+i*2);if(c.globalAlpha>.1)box(round(X),round(Y),1,1,'#8cc8b8')}
+ c.restore()
 }
 function krakenShadow(o){const {h,a,b}=krakenLook(o);for(const p of [a,b]){const [x,y]=p[4];if(x<98)groundShadow(x+8,20,Math.max(0,-y-6))}if(o.raged&&h.x<-16)groundShadow(92,24,0)}
 function drawKrakenFront(o){
