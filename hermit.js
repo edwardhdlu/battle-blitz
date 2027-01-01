@@ -163,7 +163,6 @@ function hermitClank(o){
  if(o.raged){note('GUARDED',.26);tollBell(440,.05,.3)}else{o.bellHit=.2;tollBell(330,.05,.4)}
 }
 // How much of his health is still bronze: whatever the rhythms have yet to break.
-function bellLeft(o){return o.act?.kind==='break'&&o.act.t<breakAt?crackLoss:crackLoss*Math.max(0,hermitRhythms.length-(o.cracks||0))}
 function hermitDanger(o){return !!o.act?.blows?.some(b=>b.kind==='low'&&o.act.t>b.at-(o.act.kind==='swipe'?swipeTell:o.act.kind==='low'?lowTell:.66)&&o.act.t<b.at+.03)}
 let hermitBits=[]
 function hermitBit(x,y,vx,vy,color,size=1){hermitBits.push({x,y,vx,vy,color,size,life:.4+Math.random()*.6})}
