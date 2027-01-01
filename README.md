@@ -160,3 +160,23 @@ Beat the Reef Crab or open http://localhost:8010/?level=13. The captain's right-
 - **Slam:** red outline, 20 damage. Jump it.
 
 Parry everything in a throw or a swing, and jump the drag, to stagger him. At half health he tears the chain out of the boat. Parried throws are now yanked straight back for one or two more hits, slams come in pairs, and he can **bite** while the anchor is still out.
+
+## Level 14 · Drowned Kraken
+
+Beat the Drowned Bosun or open http://localhost:8010/?level=14. It has 660 HP. The fight is on the deck of the captured boat, and an arm that has struck lies on the boards for about a second, where it can be cut.
+
+- **Lash:** two or three blows from alternating arms (10 each). Parry them all to bring its head down on the deck.
+- **Slam:** red outline, 20 damage. Jump it.
+- **Barrel:** 15 damage. A perfect parry knocks it back into its eye and staggers it.
+
+At half health it hauls its head up against the deck, lashes faster, slams with both arms, follows lashes with a slam, and **bites** (15).
+
+## Level 15 · Dread Captain
+
+Beat the Drowned Kraken or open http://localhost:8010/?level=15. He has 720 HP and fights in three parts.
+
+- **Low water:** cutlass combos (10 a cut, 15 a thrust), a pistol shot (15, parry it) and a low **sweep** (red outline, 20, jump it).
+- **The tide, from two thirds health:** longer combos that mix in the pistol, and **waves** (red outline, 20, jump them) that roll in when he drives his sword into the sand.
+- **Sunrise, from one third:** faster again, waves in pairs, and flurries that end in a sweep.
+
+Beaten, he gets his coin back.

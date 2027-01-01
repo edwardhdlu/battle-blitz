@@ -53,30 +53,32 @@ function stopTune(){
 }
 
 function beginEnding(){playTune(player.hp>0)}
-function endAge(){return deathAge-deathDuration-(enemy.hp?0:victoryPause+(level>=8?.75:level===5||level===7?.5:0))}
+function endAge(){return deathAge-deathDuration-(enemy.hp?0:victoryPause+(level===15?3.1:level===14?1.3:level>=8?.75:level===5||level===7?.5:0))}
 function endFade(){return finished()?easeStep(endAge(),0,player.hp?.4:.7):0}
-// Winning, he heads for the right edge. A tap makes him sprint the rest.
+// Winning, he heads for the right edge, or back to the mast where there is only sea ahead.
+// A tap makes him sprint the rest.
+const wayOut=()=>level===14?-1:1,wentOut=x=>wayOut()>0?x>=worldWidth-entryX:x<=entryX
 function advanceVictor(dt){
  const u=player,age=endAge()
  u.landAge+=dt
- if(reduced.matches||(age<walkOut&&!leaving)||!u.floor||u.swing>0||u.x>=worldWidth-entryX)return
- u.dir=1;u.guard=0;u.rushing=leaving
+ if(reduced.matches||(age<walkOut&&!leaving)||!u.floor||u.swing>0||wentOut(u.x))return
+ u.dir=wayOut();u.guard=0;u.rushing=leaving
  const from=u.x
- u.x+=(leaving?sprintSpeed:walkSpeed)*dt
- u.phase=(u.phase+(u.x-from)/(strideLength*(leaving?2.6:1)))%1
+ u.x+=wayOut()*(leaving?sprintSpeed:walkSpeed)*dt
+ u.phase=(u.phase+Math.abs(u.x-from)/(strideLength*(leaving?2.6:1)))%1
  u.gait=Math.min(1,u.gait+dt/.12)
  if(leaving)u.rush=Math.min(1,u.rush+dt/.04)
 }
 function leave(){
  if(leaving)return
  leaving=true;stopTune()
- if(player.hp&&!reduced.matches&&player.x<worldWidth)noise(1500,380,.22,.2)
+ if(player.hp&&!reduced.matches&&player.x<worldWidth&&player.x>0)noise(1500,380,.22,.2)
 }
 function advanceCurtain(dt){
  if(!leaving){curtain=Math.max(0,curtain-dt/curtainTime);return}
- const gone=!player.hp||reduced.matches||player.x>=worldWidth-entryX
+ const gone=!player.hp||reduced.matches||wentOut(player.x)
  // Close as he reaches the edge rather than over his run.
- if(gone||player.x>worldWidth-40)curtain=Math.min(1,curtain+dt/(player.hp?.18:.12))
+ if(gone||(wayOut()>0?player.x>worldWidth-40:player.x<40))curtain=Math.min(1,curtain+dt/(player.hp?.18:.12))
  if(!gone||curtain<1)return
  if(!player.hp)reset()
  else if(level!==lastLevel)reset(true,nextBoss())
