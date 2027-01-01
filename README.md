@@ -160,7 +160,7 @@ Beat the Reef Crab or open http://localhost:8010/?level=13. The captain's right-
 - **Swing:** he whirls the anchor for three hits (10 each), and the last can come late.
 - **Slam:** red outline, 20 damage. Jump it.
 
-Parry everything in a throw or a swing, and jump the drag, to stagger him. At half health he tears the chain out of the boat. Parried throws are now yanked straight back for one or two more hits, slams come in pairs, and he can **bite** while the anchor is still out.
+Parry every hit of a swing to stagger him. At half health he tears the chain out of the boat. Parried throws are now yanked straight back for one or two more hits, slams come in pairs, and he can **bite** while the anchor is still out.
 
 ## Level 14 · Drowned Kraken
 

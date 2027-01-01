@@ -67,8 +67,9 @@ function advanceBosun(o,dt){
   // The chain comes up off the sand and goes tight. Then everything on the end of it follows.
   if(crossed(a.drag-bosunRedFor)){bosunRattle(.34);beep(110,330,.5,.12)}
   if(crossed(a.drag-haulFor))noise(1400,260,.34,.42)
-  if(crossed(a.drag)){bosunSand(u.x,14,34);if(u.y>floor-13){a.clean=-9;incoming(20,true,false);if(!u.hp)return}}
-  if(crossed(a.end)){bosunClank(.5,.7);shakeAge=0;shakeStrength=1.4;if(a.clean===a.beats.length+(a.bite?1:0))return dazeBosun(o)}
+  if(crossed(a.drag)){bosunSand(u.x,14,34);if(u.y>floor-13){incoming(20,true,false);if(!u.hp)return}}
+  // Jumping it leaves him open, but no more than that: it takes a parry to stagger him.
+  if(crossed(a.end)){bosunClank(.5,.7);shakeAge=0;shakeStrength=1.4}
   if(a.t>late+.2)bosunRest(o)
  }else if(a.kind==='swing'){
   if(crossed(.2))bosunRattle(.2)
