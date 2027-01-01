@@ -230,7 +230,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
- if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,face:1,side:1,duels:0,gloats:0,prised:0,bag:[],last:'grab',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
+ if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,posed:null,from:null,shown:null,duels:0,gloats:0,prised:0,bag:[],last:'grab',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
  if(level===11)Object.assign(enemy,{x:mimicX,act:null,raged:false,bag:[],last:'gold',sets:0,shots:[],flown:[],jolt:9,snap:9,knock:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===10)Object.assign(enemy,{x:wyvernX,turn:0,act:null,raged:false,shots:[],born:time,jolt:9,surge:9,spat:9,hitAt:[0,0]})
  if(level===9)Object.assign(enemy,{x:hermitX,turn:0,act:null,raged:false,cracks:0,rings:[],bellHit:9,jolt:9,hitAt:[0,0]})

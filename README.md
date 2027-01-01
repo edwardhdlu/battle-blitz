@@ -139,14 +139,15 @@ Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. The 
 
 At half health it swallows the hoard behind it and comes back enraged, crusted in the gold, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins** spat one after another, which can be parried straight back. Return them all and it chokes.
 
-When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 20 follow from that: the coin is a pirate's, and the sea wants it back.
+When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 15 follow from that: the coin is a pirate captain's, and the sea wants it back.
 
 ## Level 12 · Reef Crab
 
-Beat the Hungry Mimic or open http://localhost:8010/?level=12. It has 620 HP and wears the wreck of the last thief's boat. With its claws up it is guarded. It opens up for about a second after each attack.
+Beat the Hungry Mimic or open http://localhost:8010/?level=12. It has 620 HP and four claws, a big and a small one on each side. It opens up for about a second after each attack. A closed claw is a blow, and an open one is after something.
 
-- **Snips:** the small claw is quick (10 damage), the big one slow (15). Parry a whole set perfectly to stagger it.
-- **Sweep:** red outline. Jump the big claw, which then sticks in the sand.
-- **Clamp:** the big claw opens wide and closes on the shield. Hold Block. When it heaves back, with a white flash, let go and it goes over backwards. Let go too early and it costs 10 damage. Hold on too long and it costs 20. Letting go straight away slips free, but earns nothing.
+- **Snips:** the small pink claw is quick (10 damage), the big orange one slow (15). Parry a whole set perfectly to stagger it.
+- **Snatch:** the small claw, open, wants the sword. Block or parry it. If it gets the sword, parry its swings to win it back.
+- **Grab:** the big claw, open, with a red outline, wants the shield. Jump it. Blocking loses the shield, and hitting the crab wins it back.
+- **Sweep:** red outline, 20 damage. Jump it.
 
-At half health it bursts out of the boat, faster and softer, and adds a **rush**: it backs away, drums its claws and charges in for 20 damage.
+At half health it sheds its reef, speeds up, sweeps twice, and adds a **rush** with both claws (20).
