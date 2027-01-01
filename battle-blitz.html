@@ -8355,7 +8355,7 @@ const bosunPoses={
  pay:{lean:.1,dx:2,nx:32,ny:-42,fx:16,fy:-36,nf:16,ff:-14,jaw:.3},
  brace:{lean:-.3,dx:-3,nx:25,ny:-34,fx:15,fy:-31,nf:20,ff:-17,jaw:.7,dy:2},
  heave:{lean:-.32,dx:0,nx:8,ny:-37,fx:-2,fy:-32,nf:18,ff:-18,jaw:1,dy:3},
- bite:{lean:.78,dx:13,dy:9,nx:12,ny:-26,fx:-14,fy:-40,nf:16,ff:-22,jaw:0,hx:4,hy:3,ht:.1},
+ bite:{lean:.7,dx:0,dy:9,nx:12,ny:-26,fx:-14,fy:-40,nf:16,ff:-22,jaw:0,hx:4,hy:3,ht:.1},
  gape:{lean:-.12,dx:-4,nx:22,ny:-38,fx:-6,fy:-34,nf:15,ff:-15,jaw:1,ht:-.22},
  whirl:{lean:-.04,dx:-1,nx:33,ny:-49,fx:6,fy:-29,nf:17,ff:-16,jaw:.3},
  loft:{lean:-.16,dx:-2,nx:-3,ny:-74,fx:-14,fy:-70,nf:16,ff:-17,jaw:.6,dy:-1},
@@ -8476,7 +8476,7 @@ function bosunAnchorNow(o){
 const bosunIron=['#14161e','#2c3038','#4a4e58','#747a84','#a8aeb4','#dfe4e4'],bosunRust=['#2a1410','#5a2a1c','#8c4628'],bosunHide=['#101c2c','#22384e','#3a5a74','#5a8098','#8cb0bc','#c8dcd8'],bosunBelly=['#4a4a56','#8a909a','#c0c8c8','#eef2e8']
 const bosunCoat=['#1c0a14','#42141e','#701f28','#9c3434','#c45a48'],bosunLeather=['#1a1014','#3a241e','#5e3c2a','#865a3a','#b48452'],bosunBrass=['#3a2414','#7a4c1e','#b8802e','#e4b850','#ffe89c'],bosunCloth=['#16161e','#30303a','#4c4c56','#6e6e74','#94948c'],bosunCut=['#4a0c18','#8c2430','#c84a4c']
 const hawse=[134,49],bosunHip=[0,-24],bosunNeck=[10,-32]
-const bosunSheets={torso:[110,110,55,70],head:[80,80,40,48],anchor:[116,116,58,58],boot:[40,30,16,22],link:[14,14,7,7]}
+const bosunSheets={torso:[110,110,55,70],head:[110,100,46,62],anchor:[116,116,58,58],boot:[40,30,16,22],link:[14,14,7,7]}
 const spun=([x,y],a)=>{const s=Math.sin(a),k=Math.cos(a);return [x*k-y*s,x*s+y*k]}
 function bosunShell(x,y,r){puff([[x-r,y+r*.8],[x-r*.4,y-r],[x+r*.4,y-r],[x+r,y+r*.8]],barnacle,{R:2,soft:'#1a1a22'});markAt(x,y-r+1,'#22222a')}
 // From the hip up, without the arms or the head.
@@ -8494,19 +8494,27 @@ function bosunTorso(stage,raged){
  slab([[-15,-5],[18,-7],[18,-1],[-14,1]],bosunLeather,{R:3,soft:C[0]});slab([[9,-8],[16,-9],[16,0],[9,0]],bosunBrass,{R:3,spec:.4,soft:C[0]});markAt(12,-4,C[0]);markAt(13,-4,C[0])
  slab(stage?[[-16,0],[-20,9],[-15,7],[-12,14],[-8,6],[-3,9],[1,2]]:[[-16,0],[-21,14],[-15,10],[-11,17],[-7,10],[-2,15],[2,2]],C,{R:6,soft:C[0]})
 }
-// Hammer, eyes and teeth, measured from the neck. Only the jaw moves.
+// A great white, more or less as it was, measured from the neck. Only the jaw moves.
 function bosunHead(stage,g,raged,dead){
- const S=bosunHide,J=P=>P.map(([x,y])=>{const [a,b]=spun([x-3,y+3],.62*g);return [a+3,b-3]})
- puff([[-9,1],[-7,-9],[2,-15],[12,-14],[17,-7],[15,1],[2,6]],S,{R:8,spec:.3,soft:S[0]})
- if(g>.05)slab([[4,-6],[19,-7],...J([[17,-2],[6,-1]])],['#1c0814','#48141e','#7c2430'],{edge:false})
- puff(J([[2,-2],[12,-5],[19,-5],[17,1],[10,4.4],[1,4]]),bosunBelly,{R:4,soft:S[0]});for(const x of [9,12.4,15.8])spike(J([[x,-3.6],[x,-5.4],[x,-7.6]]),2.4,clayIvory)
- slab([[5,-8.6],[19.6,-9.4],[19,-6.4],[6,-5.6]],['#2c0c18','#48141e'],{edge:false});for(const x of [7.4,10.6,13.8,17])if(stage<3||x!==10.6)spike([[x,-8],[x+.3,-5.6],[x+.4,-3.4]],2.8,clayIvory)
- // The bar of the hammer runs toward us and away, one eye to each end.
- puff([[3,-26],[7,-32],[14,-31],[19,-23],[21,-13],[20,-6],[14,-5],[8,-10],[4,-17]],S,{R:7,gain:1.05,spec:.4,soft:S[0]});puff([[9,-9],[11,-13.6],[16,-14],[18.6,-10],[16,-6],[11,-5.6]],S.slice(1),{R:4,spec:.4,soft:S[0]})
- if(dead)crease([[12,-10],[14,-9.4],[16,-10]],S[0]);else{const E=raged?['#8a1810','#ff4a2c','#ffd0a0']:['#8a5a1c','#f0a030','#fff0a0'];for(const [x,y,k] of [[13,-10,1],[14,-10,2],[15,-10,1],[13,-9,1],[14,-9,1],[15,-9,0],[12,-10,0],[14,-11,0]])markAt(x,y,E[k]);markAt(15,-10,'#14060c');crease([[11,-12.6],[14,-12.4],[17,-11]],S[0]);}
- crease([[7,-29],[12,-24],[15,-18]],S[5]);for(const [x,y] of [[9,-22],[12,-19],[7,-18]])markAt(x,y,S[0])
- if(stage>0){crease([[5,-24],[11,-21],[9,-16]],bosunCut[0]);crease([[6,-24],[12,-21]],bosunCut[2])}
- if(stage>1)slab([[2.6,-27],[5,-31],[7,-27],[4,-24]],['#4a0c18','#0a0c14'],{edge:false})
+ const S=bosunHide,B=bosunBelly,J=P=>P.map(([x,y])=>{const [a,b]=spun([x-1,y+4],.6*g);return [a+1,b-4]}),teeth=(P,l,w,way,turn=q=>q,gone=[])=>P.forEach(([x,y,m=1],i)=>{if(!gone.includes(i))spike(turn([[x,y],[x+.3,y+way*l*m*.5],[x+.8,y+way*l*m]]),w,clayIvory)})
+ slab([[4,-9],[24,-10],...J([[21,-3],[6,-1]])],['#14040c','#3a0e1a','#6c1c28'],{edge:false,R:5})
+ puff(J([[-7,3],[-4,-5],[6,-5],[16,-6],[23.4,-8],[24,-4],[17,1.6],[7,5.6],[-3,8]]),B,{R:6,soft:S[0]})
+ teeth([[8,-5,.8],[11.4,-5.4],[14.8,-5.8],[18.2,-6.4],[21.4,-7.4,.8]],5,3,-1,J,stage>2?[1,3]:stage>0?[1]:[])
+ puff([[-12,6],[-13,-8],[-6,-19],[6,-24],[18,-22],[28,-17],[35,-10.6],[31,-8],[22,-9],[10,-8],[2,-4],[-3,6]],S,{R:12,gain:1.02,spec:.4,soft:S[0]})
+ puff([[4,-7],[12,-12],[22,-13],[32,-11.4],[30,-8.4],[22,-8.6],[11,-7.4]],B,{R:4,soft:S[3],edge:false})
+ teeth([[7,-8.4,.7],[10.2,-8.8],[13.6,-9.2],[17,-9.4],[20.4,-9.4],[23.6,-9.2,.9],[26.4,-9,.6]],6,3.4,1,q=>q,stage>2?[2,3]:stage>1?[3]:[])
+ // A black eye with nothing behind it, until he is angry.
+ if(dead){crease([[12,-16.6],[15,-15.4],[18.4,-16.4]],S[0]);crease([[12,-17.6],[15,-16.4],[18.4,-17.4]],S[1])}
+ else{
+  puff([[12.2,-16.4],[15,-19],[18,-16.4],[15,-13.8]],['#04060c','#0a0e18'],{R:2,edge:false})
+  if(raged){for(const [x,y] of [[14,-16],[15,-16],[16,-16],[15,-15],[14,-15],[15,-17]])markAt(x,y,'#ff4a2c');markAt(15,-17,'#ffd0a0');markAt(16,-16,'#14060c')}else{markAt(14,-17,'#e8f4f4');markAt(16,-15,'#3a5064')}
+ }
+ crease([[11,-20],[16,-20],[20,-17.6]],S[0]);for(let i=0;i<3;i++)crease([[-9+i*3,-8+i*.4],[-10.4+i*3,-4+i*.4],[-9.4+i*3,0]],S[0]);for(const x of [29,30])markAt(x,-14,S[0])
+ crease([[-4,-20],[8,-23],[20,-20.6]],S[5])
+ const cut=P=>{crease(P,bosunCut[0]);crease(P.map(([x,y])=>[x+1,y]),bosunCut[2])}
+ if(stage>0)cut([[-1,-20],[3,-15],[1,-10]])
+ if(stage>1){cut([[20,-20],[23,-16],[22,-13]]);slab([[4,-25],[8,-25],[6,-20]],['#4a0c18','#0a0c14'],{edge:false})}
+ if(stage>2){cut([[7,-20],[9,-15],[6,-12]]);cut([[26,-17],[29,-12]])}
 }
 // Ring at the middle, flukes away along the shank.
 function bosunAnchor(raged){
