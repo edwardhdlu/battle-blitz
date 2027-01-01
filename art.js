@@ -499,22 +499,14 @@ function ogrePose(o,impact,dir,moveHit){
  const t=slamPhase(o)
  const clamp=x=>Math.max(0,Math.min(1,x))
  const mix=(a,b,f)=>a+(b-a)*f
- // Rebound directly from the first impact into the second lift.
- const between=o.doubleSlam&&o.clock>slamTime+.13&&o.clock<slamBeats[1]-.67
- const poseTime=between?.13+.35*(o.clock-slamTime-.13)/(slamGap-.67-.13):t
- const end=slamPoses.findIndex(p=>p[0]>=poseTime)
+ const end=slamPoses.findIndex(p=>p[0]>=t)
  let pose=slamPoses[0]
  if(end>0){
   const a=slamPoses[end-1],b=slamPoses[end]
-  const f=(poseTime-a[0])/(b[0]-a[0])
+  const f=(t-a[0])/(b[0]-a[0])
   // Hold the high guard, accelerate through impact, ease up from the floor.
   const weight=t>-dropTime&&t<=0?f:f*f*(3-2*f)
   pose=a.map((v,i)=>mix(v,b[i],weight))
- }
- // Coming up from the first blow, his arms arrive exactly where the second lift begins.
- if(between){
-  const f=clamp((o.clock-slamTime-.13)/(slamGap-.67-.13)),w=f*f*(3-2*f)
-  pose=pose.map((v,i)=>mix(v,slamPoses[1][i],w))
  }
  const idle=clamp(Math.max(-windup-t,t-.68)*4)
  const breath=reduced.matches?0:Math.sin(time*2.4)*idle
@@ -617,7 +609,7 @@ function drawSlam(age){
  // The golem stamps on his own schedule and from further away. His wave
  // starts at the knight's feet, where the blow lands.
  const golem=level===4,start=golem?52:waveStart
- const t=golem?age:enemy.clock-(enemy.doubleSlam&&enemy.clock>=slamBeats[1]?slamBeats[1]:slamTime)
+ const t=golem?age:enemy.clock-slamTime
  if(!enemy.hp)return
  for(const side of [-1,1]){
   c.save();c.translate(enemy.x,floor);c.scale(side,1)
