@@ -243,7 +243,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
  if(level===15)Object.assign(enemy,{x:captainX,act:null,part:0,taught:-1,tide:0,dawn:0,bag:[],last:'',was:null,jolt:9,surge:9,hitAt:[0,0]})
- if(level===14)Object.assign(enemy,{x:krakenX,act:null,raged:false,bag:[],last:'',sets:0,turns:0,was:null,jolt:9,surge:9,sting:9,hitAt:[0,0]})
+ if(level===14)Object.assign(enemy,{x:krakenX,act:null,deck:0,slide:9,shown:null,raged:false,bag:[],last:'',sets:0,turns:0,was:null,jolt:9,surge:9,sting:9,hitAt:[0,0]})
  if(level===13)Object.assign(enemy,{x:bosunX,act:null,raged:false,bag:[],last:'',throws:0,swings:0,was:null,wasAnchor:null,jolt:9,surge:9,hitAt:[0,0]})
  if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,posed:null,from:null,shown:null,duels:0,gloats:0,prised:0,bag:[],last:'grab',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})
  if(level===11)Object.assign(enemy,{x:mimicX,act:null,raged:false,bag:[],last:'gold',sets:0,shots:[],flown:[],jolt:9,snap:9,knock:9,surge:9,spat:9,hitAt:[0,0]})
