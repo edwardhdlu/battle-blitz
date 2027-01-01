@@ -8611,7 +8611,7 @@ const krakenX=127,krakenKnight=53,krakenHP=660
 const krakenBags=[['lash','slam','barrel'],['lash','flurry','bite','slam','barrel']]
 // The far arm is b, the near one a. Each set is when the first lands, then the gaps.
 const krakenSets=[[[['b',1.25],['a',.72]],[['a',1.2],['b',.72],['a',.78]]],[[['a',1.1],['b',.56],['a',.62]],[['b',1.1],['a',.52],['b',.9]],[['a',1.1],['b',.56],['a',.62],['b',.56]]]]
-const krakenOpenFor=[1.15,.98],krakenRedFor=.62,barrelOut=.3,barrelHome=.26,haulAt=1.15
+const krakenOpenFor=[1.15,.98],krakenRedFor=.62,barrelOut=.62,barrelHome=.36,haulAt=1.15
 function startKraken(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
  o.clock=0;o.act={kind:'idle',t:0,len:.45}
@@ -8628,7 +8628,7 @@ function nextKrakenAct(o){
  if(kind==='lash'){let t=0;a.beats=krakenSets[r][o.sets++%krakenSets[r].length].map(([arm,gap])=>({arm,at:t+=gap}))}
  if(kind==='slam')a.slams=r?[{arm:'b',at:1.2},{arm:'a',at:2.2}]:[{arm:'b',at:1.35}]
  if(kind==='flurry'){const [x,y]=o.turns++%2?['a','b']:['b','a'];a.beats=[{arm:x,at:1.1},{arm:y,at:1.66}];a.slams=[{arm:x,at:2.7}]}
- if(kind==='barrel')a.beats=[{arm:'b',at:r?1.55:1.75,barrel:true}]
+ if(kind==='barrel')a.beats=[{arm:'b',at:r?1.85:2.05,barrel:true}]
  if(kind==='bite')a.beats=[{arm:'b',at:1.1},{arm:'bite',at:1.95}]
  const last=[...a.beats,...a.slams].sort((x,y)=>x.at-y.at).pop();a.end=last.at;a.arm=last.arm
  krakenDo(o,a)
@@ -8729,7 +8729,7 @@ function krakenLook(o){
  for(const b of a.beats||[]){
   const d=s-b.at,again=a.beats.concat(a.slams).some(q=>q.arm===b.arm&&q.at>b.at)
   if(b.arm==='bite'){head('gape',easeStep(d,-.58,-.33)*(1-easeStep(d,-.16,-.02)));head('bite',easeStep(d,-.18,0)*(1-easeStep(d,.1,.3)));if(d>-.14&&d<-.03)h.jaw=1;continue}
-  if(b.barrel){arm('b','dip',easeStep(s,0,.34)*(1-easeStep(s,.42,.85)));arm('b','lift',easeStep(s,.46,.9)*(1-easeStep(d,-barrelOut-.05,-.06)));if(d>-.55&&d<-barrelOut)B=B.map(([x,y],i)=>[x+i*1.4*easeStep(d,-.55,-barrelOut),y])}
+  if(b.barrel){arm('b','dip',easeStep(s,0,.34)*(1-easeStep(s,.42,.85)));arm('b','lift',easeStep(s,.46,.9)*(1-easeStep(d,-barrelOut-.05,-.06)));if(d>-barrelOut-.28&&d<-barrelOut)B=B.map(([x,y],i)=>[x+i*1.4*easeStep(d,-barrelOut-.28,-barrelOut),y])}
   else arm(b.arm,'cock',easeStep(d,-.62,-.32)*(1-easeStep(d,-.17,-.01)))
   arm(b.arm,b.barrel?'toss':'hit',easeStep(d,b.barrel?-barrelOut-.02:-.17,b.barrel?-barrelOut+.14:0)*(1-easeStep(d,again?.04:.12,again?.2:.3)));if(d>-.5&&d<0)h.x+=calm*2*easeStep(d,-.5,-.2)
  }
@@ -8757,7 +8757,9 @@ function krakenBarrel(o){
  if(a.returned){const f=(s-a.returned)/barrelHome,[x,y]=krakenEye(o);return f<1?{x:hit[0]+(x-hit[0])*f,y:hit[1]+(y-hit[1])*f-14*Math.sin(Math.PI*f),turn:-f*9}:null}
  if(s<.3||d>=0)return null
  if(d<-barrelOut)return {x:tip[0]-3,y:floor+tip[1]+2,turn:.3,held:true}
- const f=1+d/barrelOut,from=[103,floor-96];return {x:from[0]+(hit[0]-from[0])*f,y:from[1]+(hit[1]-from[1])*f**1.5,turn:.3+f*7}
+ // From where the arm let it go, in one long arc.
+ if(!b.from){const [x,y]=krakenLook({...o,act:{...a,t:b.at-barrelOut-.001}}).b[4];b.from=[x-3,floor+y+2]}
+ const f=1+d/barrelOut,from=b.from;return {x:from[0]+(hit[0]-from[0])*f,y:from[1]+(hit[1]-from[1])*f-44*f*(1-f),turn:.3+f*8}
 }
 // Deep red going to violet, pale underneath.
 const krakenSkin=['#1c0c22','#3c1634','#6a2244','#983a50','#c4625c','#eca07c'],krakenPale=['#5a3048','#a0647c','#dca0a0','#fbdcc8'],krakenFar=['#180c20','#2e142e','#50203e','#743048','#9a4c54']
