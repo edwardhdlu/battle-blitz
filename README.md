@@ -143,7 +143,7 @@ When it dies, one teal coin rolls out of the gold and the knight picks it up on 
 
 ## Level 12 · Reef Crab
 
-Beat the Hungry Mimic or open http://localhost:8010/?level=12. It has 620 HP and four claws, a big and a small one on each side. It opens up for about a second after each attack. A closed claw is a blow, and an open one is after something.
+Beat the Hungry Mimic or open http://localhost:8010/?level=12. It has 620 HP and two claws to fight with, a big orange one held high and a small pink one held low. The third, on its far side, is for show. It opens up for about a second after each attack. A closed claw is a blow, and an open one is after something.
 
 - **Snips:** the small pink claw is quick (10 damage), the big orange one slow (15). Parry a whole set perfectly to stagger it.
 - **Snatch:** the small claw, open, wants the sword. Block or parry it. If it gets the sword, parry its swings to win it back.
