@@ -53,7 +53,7 @@ function advanceBosun(o,dt){
  else if(a.kind==='throw'||a.kind==='snap'){
   if(crossed(.12)||crossed(.45))bosunRattle(.16)
   a.beats.forEach((b,i)=>{
-   if(crossed(b.at-.2))beep(880,1320,.09,.09)
+   if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(b.at-flingFor)){noise(900,2600,.2,.34);beep(120,260,.18,.12)}
    if(crossed(b.at)){met(i?10:15,24);bosunClank(.5,.8);if(!u.hp)return}
   })
@@ -61,7 +61,7 @@ function advanceBosun(o,dt){
   if(crossed(a.last+flyFor)){noise(420,70,.2,.5);beep(110,44,.18,.2);shakeAge=0;shakeStrength=2.2;bosunSand(a.far,14,44)}
   if(a.bite){
    if(crossed(a.bite-.42))beep(150,90,.3,.14,'sawtooth')
-   if(crossed(a.bite-.2))beep(880,1320,.09,.09)
+   if(crossed(a.bite-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(a.bite)){met(15,24);noise(1700,240,.09,.34);beep(190,70,.09,.16);if(!u.hp)return}
   }
   // The chain comes up off the sand and goes tight. Then everything on the end of it follows.
@@ -73,7 +73,7 @@ function advanceBosun(o,dt){
  }else if(a.kind==='swing'){
   if(crossed(.2))bosunRattle(.2)
   a.beats.forEach((b,i)=>{
-   if(crossed(b.at-.2))beep(880,1320,.09,.09)
+   if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(b.at-.16))noise(700,2200,.18,.3)
    if(crossed(b.at)&&u.hp){met(10,24);bosunClank(.5,1);bosunSand(u.x+14,5,18)}
   })
@@ -168,7 +168,7 @@ function bosunStance(o){
   })
   if(s>a.last+.08){
    to('pay',E(a.last+.12,a.last+.34))
-   if(a.bite){const d=s-a.bite;to('gape',easeStep(d,-.44,-.24)*(1-easeStep(d,-.12,-.02)));to('bite',easeStep(d,-.13,0)*(1-easeStep(d,.1,.3)));if(d>-.13&&d<-.03)p.jaw=1}
+   if(a.bite){const d=s-a.bite;to('gape',easeStep(d,-.52,-.32)*(1-easeStep(d,-.16,-.02)));to('bite',easeStep(d,-.17,0)*(1-easeStep(d,.1,.3)));if(d>-.17&&d<-.03)p.jaw=1}
    const g=s-a.drag;to('brace',easeStep(g,-bosunRedFor-.06,-bosunRedFor+.12)*(1-easeStep(g,-haulFor-.06,-haulFor+.08)));if(g>-bosunRedFor&&g<-haulFor)p.dx+=calm*.7*Math.sin(s*70)
    to('heave',easeStep(g,-haulFor-.06,-haulFor+.1)*(1-E(a.end,a.end+.16)));settle()
   }
@@ -347,8 +347,8 @@ function drawBosunFront(o){
  const a=o.act;c.save()
  if(o.hp&&a&&!finished()){
   const q=bosunAnchorAt(o),p=bosunStance(o),tip=[q.x-Math.cos(q.turn)*anchorLong,q.y+Math.sin(q.turn)*anchorLong]
-  if(a.beats)for(const b of a.beats)starGlint(tip[0],tip[1],1-Math.abs(a.t-(b.at-.17))/.11,16)
-  if(a.bite)starGlint(o.x-p.dx-34,floor-60,1-Math.abs(a.t-(a.bite-.17))/.11,15)
+  if(a.beats)for(const b of a.beats)starGlint(tip[0],tip[1],1-Math.abs(a.t-(b.at-glintLead))/.115,16)
+  if(a.bite)starGlint(o.x-p.dx-34,floor-60,1-Math.abs(a.t-(a.bite-glintLead))/.115,15)
   if(!reduced.matches){
    // The air behind the swing, and sand thrown up by the drag.
    if(q.swing)for(let i=1;i<22;i++){const w=q.turn-i*.055,r=anchorLong+4;c.globalAlpha=.34*(1-i/22);for(const e of [0,-5])box(round(o.x-p.dx-p.nx-Math.cos(w)*(r+e)),round(floor+p.ny+Math.sin(w)*(r+e)),2,2,'#c8d0dc')}

@@ -127,7 +127,7 @@ function advanceHermit(o,dt){
   for(const b of a.blows){
    const low=b.kind==='low'
    if(low&&crossed(b.at-(a.kind==='swipe'?swipeTell:lowTell)))beep(210,a.kind==='swipe'?520:420,a.kind==='swipe'?.4:.6,.12)
-   if(!low&&crossed(b.at-.21))beep(880*1.1**(b.i||0),1240*1.1**(b.i||0),.09,.085)
+   if(!low&&crossed(b.at-glintTight-.03))beep(880*1.1**(b.i||0),1240*1.1**(b.i||0),.09,.085)
    if(crossed(b.at-.1))noise(low?700:2600,low?2200:600,.13,.28)
    if(!crossed(b.at))continue
    if(a.kind==='blows')tollBell(262,.07,.6)
@@ -508,7 +508,7 @@ function drawHermitFront(o){
  for(const b of a.blows||[]){
   if(b.kind==='low')continue
   const [x,y]=b.i%2?[o.x+31,floor-68]:[o.x+37,floor-92]
-  gorgonGlint(x,y,b.at-a.t,17)
+  gorgonGlint(x,y,b.at-a.t,17,glintTight)
  }
  // The path of the blade.
  if(a.kind==='blows'&&!reduced.matches&&!(!player.hp&&deathAge>.12))for(const b of a.blows){

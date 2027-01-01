@@ -1499,7 +1499,7 @@ function advanceAttack(o,s,prev){
  // Spells hum as they charge. The scythe just cuts the air.
  if(s.height&&prev<s.at-.51&&o.clock>=s.at-.51)beep(230,490,.32,.1)
  if(!s.height&&prev<s.at-.13&&o.clock>=s.at-.13)noise(3100,420,.17,.3)
- if(s.kind==='strike'&&prev<s.at-.24&&o.clock>=s.at-.24)beep(1740,2450,.12,.08)
+ if(s.kind==='strike'&&prev<s.at-glintLead-.06&&o.clock>=s.at-glintLead-.06)beep(1740,2450,.12,.08)
  if(o.clock<s.at)return
  if(prev<s.at){
   if(s.kind==='wave')mageWaves.push(o.clock-s.at)
@@ -1642,8 +1642,8 @@ function magePose(o){
    swinging=Math.max(swinging,easeStep(t,-.75,-.55)*(1-easeStep(t,.12,.47)))
    // Cocked early and held still, then one last pull back with the glint: that hitch
    // always means the blade is next.
-   p.wind=Math.max(p.wind,(easeStep(t,-.62,-.38)+.42*easeStep(t,-.25,-.15))*release)
-   p.sweep=Math.max(p.sweep,easeStep(t,-.135,.009)*release)
+   p.wind=Math.max(p.wind,(easeStep(t,-.74,-.52)+.42*easeStep(t,-.4,-.28))*release)
+   p.sweep=Math.max(p.sweep,easeStep(t,-.17,.009)*release)
   }else{
    const power=s.kind==='collapse'?1.4:1
    const cast=easeStep(t,-.67,-.26)*(1-easeStep(t,-.18,.02))
@@ -1807,13 +1807,13 @@ function lichScythe(X,Y,p,glow,loose){
     const r=round((4*p.raise+2*p.push)*1.2),x=round(X+(free[0]-3)*z),y=round(Y+(free[1]-3)*z)
     if(r){drawGlow(x,y,r+8,glow,.6);disk(x,y,r+2,glow+'55');disk(x,y,r,glow);disk(x,y,round(r*.48),ivory)}
    }
-   if(t>-.135&&t<.105){
+   if(t>-.17&&t<.105){
     c.save();c.globalAlpha=.85*(1-easeStep(t,.01,.105))
     for(let i=0;i<210;i++){const q=i/210,a=angle-q*Math.min(2.2,angle+1.23);line(...at(24+q*4,0,a),...at(29,0,a),q<.34?'#b4faff':'#539dea');box(...at(30,0,a),1,1,ivory)}
     c.restore()
    }
-   if(t>-.24&&t<-.02){
-    const [gx,gy]=at(26,8),r=round(11*Math.sin(Math.PI*(t+.24)/.22))
+   if(t>-glintLead-.12&&t<.12-glintLead){
+    const [gx,gy]=at(26,8),r=round(11*Math.sin(Math.PI*(t+glintLead+.12)/.24))
     disk(gx,gy,round(r*.62),'#91ebff66');disk(gx,gy,round(r*.32),'#ffffff');box(gx-r,gy,2*r+1,1,'#ffffff');box(gx,gy-r-1,1,2*r+3,'#ffffff')
    }
   }
@@ -4325,6 +4325,8 @@ function gatherSpark(o,b){
  o.orbs.push({kind:'skim',under:true,state:'in',t:0,T:all,charge:o.act.twin?.24:.34,n:0,from:djinnSpot(o,[-8,-2])})
  beep(120,480,.32,.11)
 }
+// A fast ball is not in the air long enough for the whole of it.
+const orbGlint=b=>Math.min(glintLead,b.T-.14)
 function throwOrb(o,b){
  o.swing=o.clock;o.flash=0
  noise(700,3600,.2,.22);beep(180+b.n*40,520+b.n*90,.16,.11,'sawtooth')
@@ -4381,7 +4383,7 @@ function advanceDjinn(o,dt){
  for(const b of [...o.orbs]){
   const before=b.t;b.t+=dt
   if(b.state==='wide'){if(b.t>.5)o.orbs.splice(o.orbs.indexOf(b),1);continue}
-  if(b.state==='in'&&b.kind==='ball'&&before<b.T-.2&&b.t>=b.T-.2)beep(740*1.09**b.n,980*1.09**b.n,.09,.085)
+  if(b.state==='in'&&b.kind==='ball'&&before<b.T-orbGlint(b)-.03&&b.t>=b.T-orbGlint(b)-.03)beep(740*1.09**b.n,980*1.09**b.n,.09,.085)
   if(b.under&&before<b.charge+sparkDrop&&b.t>=b.charge+sparkDrop){
    noise(3000,700,.2,.3);shakeAge=0;shakeStrength=1.4
    for(let k=0;k<10;k++)stormBit(b.from[0]+(k-5)*2,floor-3,(k-5)*15,-20-Math.random()*50,k%2?'#ff5a6a':'#ffffff')
@@ -4694,7 +4696,7 @@ function drawDjinnFront(o){
   if(b.under&&b.t<b.charge&&!reduced.matches)for(let i=0;i<6;i++){const t=i*1.05+b.t*6,d=17*(1-(b.t*3+i*.17)%1);box(x+Math.cos(t)*d,y+Math.sin(t)*d,1,1,i%2?'#ff8a96':'#ffffff')}
   else if(b.under&&b.t<b.charge+sparkDrop+.05)zigzag(b.from[0],b.from[1],x,y,3,jitter,'#ffffff','#ff5a6a')
   if(b.state==='in'&&!red){
-   const f=1-Math.abs(b.t-(b.T-.17))/.11
+   const f=1-Math.abs(b.t-(b.T-orbGlint(b)))/.115
    if(f>0){
     const big=round(16*f),q=round(big*.42),gx=round(x),gy=round(y)
     box(gx-big,gy,2*big+1,1,'#ffffff');box(gx,gy-big,1,2*big+1,'#ffffff')
@@ -4886,7 +4888,7 @@ function advanceGorgon(o,dt){
  const crossed=t=>prev<t&&a.t>=t,[,shut]=gorgonOpening(o)
  for(const b of a.bites||[]){
   if(crossed(b.at-.5))noise(5200,7400,.3,.1)
-  if(crossed(b.at-.21))beep(880,1240,.09,.085)
+  if(crossed(b.at-glintLead-.03))beep(880,1240,.09,.085)
   if(crossed(b.at-.1))noise(2600,700,.1,.2)
   if(!crossed(b.at))continue
   beep(300,110,.05,.1,'square');u.clash=0
@@ -4913,7 +4915,7 @@ function advanceGorgon(o,dt){
  }else if(a.kind==='gaze'){
   if(crossed(.12))beep(190,760,gazeWind-.15,.1,'triangle')
   for(const look of a.looks){
-   if(crossed(look.at-.21))beep(1180,1760,.1,.1)
+   if(crossed(look.at-glintLead-.03))beep(1180,1760,.1,.1)
    if(!crossed(look.at))continue
    beep(520,392,look.end-look.at,.09,'sawtooth');noise(3000,1500,look.end-look.at,.12)
    if(!guardingNow(u)||!u.sharp||u.guard<guardWindow-perfectWindow)continue
@@ -5029,7 +5031,7 @@ function gorgonStance(o){
  const s=a.t
  if(a.kind==='bites'){
   const [from,to]=gorgonOpening(o)
-  if(s>a.bites[0].at-.45&&s<to)p.kind='lash'
+  if(s>a.bites[0].at-.55&&s<to)p.kind='lash'
   if(s>from&&s<to)p.dx=calm*Math.sin(s*40)*.6
  }else if(a.kind==='gaze'){
   p.kind=s<a.end+.1?'gaze':'idle';p.dy=s<gazeWind?-round(3*easeStep(s,.1,.6)):-3+round(calm*Math.sin(s*60)*.5)
@@ -5060,7 +5062,7 @@ function hairPath(o,i){
  if(b&&o.hp){
   const s=a.t-b.at,last=a.kind==='bites'&&b===a.bites[a.bites.length-1],hold=last?gorgonOpening(o)[1]-b.at:.1
   // Rear back, strike, and either slip home or lie where it fell.
-  const let_go=player.hp?1:1-easeStep(deathAge,0,.22),back=let_go*(s<0?easeStep(s,-.44,-.24):0),out=let_go*(s<0?easeStep(s,-.1,0)**2:1-easeStep(s,hold,hold+.24))
+  const let_go=player.hp?1:1-easeStep(deathAge,0,.22),back=let_go*(s<0?easeStep(s,-.54,-.33):0),out=let_go*(s<0?easeStep(s,-.16,0)**2:1-easeStep(s,hold,hold+.24))
   const [root]=path,limp=last&&s>.06?easeStep(s,.06,.2)*(1-easeStep(s,hold-.12,hold)):0,hit=[player.x+17,floor-15+limp*11+(limp&&still?Math.sin(s*30)*.6:0)]
   const sag=1-limp*.55,aim=[root,[root[0]+(hit[0]-root[0])*.42,root[1]+(hit[1]-root[1])*.2-7*sag],[root[0]+(hit[0]-root[0])*.8,root[1]+(hit[1]-root[1])*(.62+.33*limp)-3*sag],hit]
   for(let k=1;k<4;k++){
@@ -5379,8 +5381,8 @@ function gazeLight(from,to,wide,color,alpha,beyond=0){
  c.globalAlpha=1
 }
 // The white flash that marks every blow in the game that can be blocked.
-function gorgonGlint(x,y,until,size){
- const f=1-Math.abs(until-.17)/.11
+function gorgonGlint(x,y,until,size,lead=glintLead){
+ const f=1-Math.abs(until-lead)/.115
  if(f<=0)return
  const big=round(size*f),q=round(big*.42);x=round(x);y=round(y)
  box(x-big,y,2*big+1,1,'#ffffff');box(x,y-big,1,2*big+1,'#ffffff');box(x-round(big*.5),y-1,2*round(big*.5)+1,3,'#ffffff');box(x-1,y-round(big*.5),3,2*round(big*.5)+1,'#ffffff')
@@ -6347,7 +6349,7 @@ function advanceHermit(o,dt){
   for(const b of a.blows){
    const low=b.kind==='low'
    if(low&&crossed(b.at-(a.kind==='swipe'?swipeTell:lowTell)))beep(210,a.kind==='swipe'?520:420,a.kind==='swipe'?.4:.6,.12)
-   if(!low&&crossed(b.at-.21))beep(880*1.1**(b.i||0),1240*1.1**(b.i||0),.09,.085)
+   if(!low&&crossed(b.at-glintTight-.03))beep(880*1.1**(b.i||0),1240*1.1**(b.i||0),.09,.085)
    if(crossed(b.at-.1))noise(low?700:2600,low?2200:600,.13,.28)
    if(!crossed(b.at))continue
    if(a.kind==='blows')tollBell(262,.07,.6)
@@ -6728,7 +6730,7 @@ function drawHermitFront(o){
  for(const b of a.blows||[]){
   if(b.kind==='low')continue
   const [x,y]=b.i%2?[o.x+31,floor-68]:[o.x+37,floor-92]
-  gorgonGlint(x,y,b.at-a.t,17)
+  gorgonGlint(x,y,b.at-a.t,17,glintTight)
  }
  // The path of the blade.
  if(a.kind==='blows'&&!reduced.matches&&!(!player.hp&&deathAge>.12))for(const b of a.blows){
@@ -6941,7 +6943,7 @@ function advanceWyvern(o,dt){
  else if(a.kind==='bites'){
   for(const b of a.bites){
    if(crossed(b.at-.5))noise(260,120,.3,.16)
-   if(crossed(b.at-.2))beep(880,1320,.09,.09)
+   if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(b.at)){
     u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
     if(u.clash>0)a.clean++
@@ -6970,7 +6972,7 @@ function advanceWyvern(o,dt){
   }
   // Through the last of the flames comes his head. A shield still held up only blocks it.
   if(crossed(a.snap-.4))noise(260,120,.3,.16)
-  if(crossed(a.snap-.2))beep(880,1320,.09,.09)
+  if(crossed(a.snap-glintLead-.03))beep(880,1320,.09,.09)
   if(crossed(a.snap)){
    u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
    if(!u.hp)return
@@ -7002,7 +7004,7 @@ function advanceWyvern(o,dt){
     continue
    }
    if(crossed(at-.8)){noise(200,900,.66,.32);beep(700,260,.5,.05,'sawtooth')}
-   if(crossed(at-.2))beep(980,1560,.1,.11)
+   if(crossed(at-glintLead-.03))beep(980,1560,.1,.11)
    if(crossed(at)){
     u.clash=0;incoming(20,false,false);noise(2600,300,.16,.4)
     if(u.clash<=0)a.clean=false
@@ -7063,7 +7065,7 @@ function flyShots(o,dt){
    if(s.t>s.flight+.3)gone()
    continue
   }
-  if(was<s.flight-.2&&s.t>=s.flight-.2)beep(760,1080,.08,.09)
+  if(was<s.flight-glintLead-.03&&s.t>=s.flight-glintLead-.03)beep(760,1080,.08,.09)
   if(s.t<s.flight)continue
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>s.flight+.25)gone();continue}
@@ -7151,8 +7153,8 @@ function wyvernPose(o){
   p=resting()
   if(!p){
    const i=a.bites.findIndex(b=>s<b.at+.13),b=a.bites[Math.max(0,i)],t=s-b.at,first=i===0
-   p={f:t>=0?'bite':t>-.075?'lunge':t>-(first?.62:.36)?'rear1':t>-(first?.75:.44)?'rear0':first?idle.f:'bite',dx:0,dy:0}
-   if(p.f==='rear1')p.dx=2*easeStep(t,-.34,-.1)
+   p={f:t>=0?'bite':t>-.11?'lunge':t>-(first?.62:.38)?'rear1':t>-(first?.75:.45)?'rear0':first?idle.f:'bite',dx:0,dy:0}
+   if(p.f==='rear1')p.dx=2*easeStep(t,-.38,-.26)
    if(t>=-.075)p.dx=-2
   }
  }else if(a.kind==='sweep'){
@@ -7163,7 +7165,7 @@ function wyvernPose(o){
    if(p.f==='coil')p.dx=calm*Math.sin(s*60)*.4+1
   }
  }else if(a.kind==='breath'){
-  const t=s-a.snap;p=resting()||(s<.08?idle:s<.24?{f:'inhale0',dx:1,dy:0}:s<a.at-.07?{f:'inhale1',dx:2+calm*Math.sin(s*50)*.35*easeStep(s,.5,1),dy:0}:s<a.out+.02?{f:wyPick('blow',2,16),dx:-1,dy:0}:{f:t<-.4?'up':t<-.075?'rear1':t<0?'lunge':'bite',dx:t<-.075?2*easeStep(t,-.34,-.1):-2,dy:0})
+  const t=s-a.snap;p=resting()||(s<.08?idle:s<.24?{f:'inhale0',dx:1,dy:0}:s<a.at-.07?{f:'inhale1',dx:2+calm*Math.sin(s*50)*.35*easeStep(s,.5,1),dy:0}:s<a.out+.02?{f:wyPick('blow',2,16),dx:-1,dy:0}:{f:t<-.4?'up':t<-.11?'rear1':t<0?'lunge':'bite',dx:t<-.075?2*easeStep(t,-.38,-.26):-2,dy:0})
  }else if(a.kind==='volley'||a.kind==='talons'){
   const up=easeStep(s,.3,wyRise-.1),fly=wyPick('fly',6,s<wyRise?15:10.5),bob=2.2*calm*Math.sin(time*10.5*Math.PI/3+1)
   if(s<.3)p={f:s<.08?idle.f:'crouch',dx:0,dy:0}
@@ -7302,11 +7304,11 @@ function drawWyvernFront(o){
  if(o.hp&&state==='ready'&&e<.8){c.globalAlpha=.5*Math.sin(Math.PI*e/.8);const x=170-e*270;for(let k=-3;k<4;k++)box(x-46+Math.abs(k)*7,ledgeTop+5+k,92-Math.abs(k)*14,1,'#04060f');c.globalAlpha=1}
  if(o.hp&&a&&!finished()){
   const mouth=wyvernMouth(o)
-  if(a.kind==='bites')for(const b of a.bites)starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(b.at-.17))/.11,14)
-  if(a.kind==='breath')starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(a.snap-.17))/.11,14)
+  if(a.kind==='bites')for(const b of a.bites)starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(b.at-glintLead))/.115,14)
+  if(a.kind==='breath')starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(a.snap-glintLead))/.115,14)
   if(a.kind==='talons')for(const [i,at] of a.passes.entries()){
    if(i===a.fire)continue
-   starGlint(p.dx+84,floor-19+p.dy,1-Math.abs(a.t-(at-.17))/.11,18)
+   starGlint(p.dx+84,floor-19+p.dy,1-Math.abs(a.t-(at-glintLead))/.115,18)
    const s=a.t-at
    if(s>-.4&&s<.3&&!reduced.matches)for(let k=0;k<7;k++){c.globalAlpha=.5*(1-Math.abs(s)/.4);const y=floor+p.dy-16-k*9;box(p.dx+128+k*3,y,26+k%3*14,1,'#d8c8d8')}
    c.globalAlpha=1
@@ -7319,7 +7321,7 @@ function drawWyvernFront(o){
   if(s.kind==='s'||s.state==='out'){
    if(!reduced.matches)for(let k=4;k>0;k--){if(s.t<k*.02)continue;const [tx,ty]=shotAt(o,{...s,t:s.t-k*.02});c.globalAlpha=.4-k*.08;disk(round(tx),round(ty),Math.max(1,4-k*.6),s.state==='out'?'#9fe8ff':'#8a93b0')}
    c.globalAlpha=1;cinder(x,y,s.spin+s.t*14,s.state==='out'&&s.t<.08)
-   if(s.state==='in')starGlint(x,y,1-Math.abs(s.t-(s.flight-.17))/.11,15)
+   if(s.state==='in')starGlint(x,y,1-Math.abs(s.t-(s.flight-glintLead))/.115,15)
   }else if(s.t<flameFlight)fireball(x,y,x-px||-1,y-py||1,6)
   else{
    const f=(s.t-flameFlight)/flameRun,fade=1-easeStep(s.t,s.flight,s.flight+.3)
@@ -7559,7 +7561,7 @@ function mimicPose(o){
   }
   p.lid=crack
   a.bites.forEach((at,i)=>{
-   const d=s-at,first=!i,before=i?at-a.bites[i-1]:9;reach=-Math.min(.6,before-.1);if(d<reach||d>.5)return
+   const d=s-at,first=!i,before=i?at-a.bites[i-1]:9,reach=-Math.min(.6,before-.1);if(d<reach||d>.5)return
    // It rocks back with its mouth wide, then throws itself forward and snaps shut.
    const back=easeStep(d,reach,-.28)*(1-easeStep(d,-biteLunge,-.02)),go=easeStep(d,-biteLunge,0)*(1-easeStep(d,.06,.24)),shut=easeStep(d,-.09,.005)
    p.lid=d<.005?(p.lid+(64-p.lid)*easeStep(d,reach,-.28))*(1-shut):i<a.bites.length-1?16*easeStep(d,.12,.24):0
@@ -8266,7 +8268,7 @@ function advanceBosun(o,dt){
  else if(a.kind==='throw'||a.kind==='snap'){
   if(crossed(.12)||crossed(.45))bosunRattle(.16)
   a.beats.forEach((b,i)=>{
-   if(crossed(b.at-.2))beep(880,1320,.09,.09)
+   if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(b.at-flingFor)){noise(900,2600,.2,.34);beep(120,260,.18,.12)}
    if(crossed(b.at)){met(i?10:15,24);bosunClank(.5,.8);if(!u.hp)return}
   })
@@ -8274,7 +8276,7 @@ function advanceBosun(o,dt){
   if(crossed(a.last+flyFor)){noise(420,70,.2,.5);beep(110,44,.18,.2);shakeAge=0;shakeStrength=2.2;bosunSand(a.far,14,44)}
   if(a.bite){
    if(crossed(a.bite-.42))beep(150,90,.3,.14,'sawtooth')
-   if(crossed(a.bite-.2))beep(880,1320,.09,.09)
+   if(crossed(a.bite-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(a.bite)){met(15,24);noise(1700,240,.09,.34);beep(190,70,.09,.16);if(!u.hp)return}
   }
   // The chain comes up off the sand and goes tight. Then everything on the end of it follows.
@@ -8286,7 +8288,7 @@ function advanceBosun(o,dt){
  }else if(a.kind==='swing'){
   if(crossed(.2))bosunRattle(.2)
   a.beats.forEach((b,i)=>{
-   if(crossed(b.at-.2))beep(880,1320,.09,.09)
+   if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(b.at-.16))noise(700,2200,.18,.3)
    if(crossed(b.at)&&u.hp){met(10,24);bosunClank(.5,1);bosunSand(u.x+14,5,18)}
   })
@@ -8381,7 +8383,7 @@ function bosunStance(o){
   })
   if(s>a.last+.08){
    to('pay',E(a.last+.12,a.last+.34))
-   if(a.bite){const d=s-a.bite;to('gape',easeStep(d,-.44,-.24)*(1-easeStep(d,-.12,-.02)));to('bite',easeStep(d,-.13,0)*(1-easeStep(d,.1,.3)));if(d>-.13&&d<-.03)p.jaw=1}
+   if(a.bite){const d=s-a.bite;to('gape',easeStep(d,-.52,-.32)*(1-easeStep(d,-.16,-.02)));to('bite',easeStep(d,-.17,0)*(1-easeStep(d,.1,.3)));if(d>-.17&&d<-.03)p.jaw=1}
    const g=s-a.drag;to('brace',easeStep(g,-bosunRedFor-.06,-bosunRedFor+.12)*(1-easeStep(g,-haulFor-.06,-haulFor+.08)));if(g>-bosunRedFor&&g<-haulFor)p.dx+=calm*.7*Math.sin(s*70)
    to('heave',easeStep(g,-haulFor-.06,-haulFor+.1)*(1-E(a.end,a.end+.16)));settle()
   }
@@ -8560,8 +8562,8 @@ function drawBosunFront(o){
  const a=o.act;c.save()
  if(o.hp&&a&&!finished()){
   const q=bosunAnchorAt(o),p=bosunStance(o),tip=[q.x-Math.cos(q.turn)*anchorLong,q.y+Math.sin(q.turn)*anchorLong]
-  if(a.beats)for(const b of a.beats)starGlint(tip[0],tip[1],1-Math.abs(a.t-(b.at-.17))/.11,16)
-  if(a.bite)starGlint(o.x-p.dx-34,floor-60,1-Math.abs(a.t-(a.bite-.17))/.11,15)
+  if(a.beats)for(const b of a.beats)starGlint(tip[0],tip[1],1-Math.abs(a.t-(b.at-glintLead))/.115,16)
+  if(a.bite)starGlint(o.x-p.dx-34,floor-60,1-Math.abs(a.t-(a.bite-glintLead))/.115,15)
   if(!reduced.matches){
    // The air behind the swing, and sand thrown up by the drag.
    if(q.swing)for(let i=1;i<22;i++){const w=q.turn-i*.055,r=anchorLong+4;c.globalAlpha=.34*(1-i/22);for(const e of [0,-5])box(round(o.x-p.dx-p.nx-Math.cos(w)*(r+e)),round(floor+p.ny+Math.sin(w)*(r+e)),2,2,'#c8d0dc')}
@@ -8636,7 +8638,7 @@ function advanceKraken(o,dt){
   if(a.t>2.1)krakenRest(o);return
  }
  for(const b of a.beats){
-  if(crossed(b.at-.2))beep(880,1320,.09,.09)
+  if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
   if(b.barrel){
    if(crossed(.34)||crossed(.78)){noise(900,300,.14,.24);krakenWet(140,floor-2,8,44)}
    if(crossed(b.at-barrelOut)){noise(700,1900,.2,.3);beep(120,220,.16,.12)}
@@ -8713,10 +8715,10 @@ function krakenLook(o){
  const late=a.end+krakenOpenFor[o.raged?1:0]
  for(const b of a.beats||[]){
   const d=s-b.at,again=a.beats.concat(a.slams).some(q=>q.arm===b.arm&&q.at>b.at)
-  if(b.arm==='bite'){head('gape',easeStep(d,-.55,-.28)*(1-easeStep(d,-.12,-.02)));head('bite',easeStep(d,-.14,0)*(1-easeStep(d,.1,.3)));if(d>-.14&&d<-.03)h.jaw=1;continue}
+  if(b.arm==='bite'){head('gape',easeStep(d,-.58,-.33)*(1-easeStep(d,-.16,-.02)));head('bite',easeStep(d,-.18,0)*(1-easeStep(d,.1,.3)));if(d>-.14&&d<-.03)h.jaw=1;continue}
   if(b.barrel){arm('b','dip',easeStep(s,0,.34)*(1-easeStep(s,.42,.85)));arm('b','lift',easeStep(s,.46,.9)*(1-easeStep(d,-barrelOut-.05,-.06)));if(d>-.55&&d<-barrelOut)B=B.map(([x,y],i)=>[x+i*1.4*easeStep(d,-.55,-barrelOut),y])}
-  else arm(b.arm,'cock',easeStep(d,-.62,-.28)*(1-easeStep(d,-.13,-.01)))
-  arm(b.arm,b.barrel?'toss':'hit',easeStep(d,b.barrel?-barrelOut-.02:-.13,b.barrel?-barrelOut+.14:0)*(1-easeStep(d,again?.04:.12,again?.2:.3)));if(d>-.5&&d<0)h.x+=calm*2*easeStep(d,-.5,-.2)
+  else arm(b.arm,'cock',easeStep(d,-.62,-.32)*(1-easeStep(d,-.17,-.01)))
+  arm(b.arm,b.barrel?'toss':'hit',easeStep(d,b.barrel?-barrelOut-.02:-.17,b.barrel?-barrelOut+.14:0)*(1-easeStep(d,again?.04:.12,again?.2:.3)));if(d>-.5&&d<0)h.x+=calm*2*easeStep(d,-.5,-.2)
  }
  for(const q of a.slams||[]){
   const d=s-q.at,f=a.slams.length>1&&q!==a.slams[a.slams.length-1];arm(q.arm,'high',easeStep(d,-.95,-.5)*(1-easeStep(d,-.13,-.02)));if(d>-.5&&d<-.13){const w=calm*1.1*Math.sin(s*60);if(q.arm==='a')A=A.map(([x,y],i)=>[x+w*i/4,y]);else B=B.map(([x,y],i)=>[x+w*i/4,y])}
@@ -8808,7 +8810,7 @@ function drawKrakenFront(o){
  c.globalAlpha=1
  if(o.hp&&a&&!finished()){
   const L=krakenLook(o),keg=krakenBarrel(o)
-  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-.17))/.11;if(f<=0)continue;if(b.arm==='bite')starGlint(krakenX+L.h.x-26,floor+L.h.y-14,f,16);else if(b.barrel){if(keg)starGlint(keg.x,keg.y,f,16)}else{const [x,y]=L[b.arm][4];starGlint(x,floor+y,f,16)}}
+  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-glintLead))/.115;if(f<=0)continue;if(b.arm==='bite')starGlint(krakenX+L.h.x-26,floor+L.h.y-14,f,16);else if(b.barrel){if(keg)starGlint(keg.x,keg.y,f,16)}else{const [x,y]=L[b.arm][4];starGlint(x,floor+y,f,16)}}
   if(a.kind==='dazed'&&a.t<a.length&&a.t>.2){for(let i=0;i<4;i++){const w=t*4.6+i*Math.PI/2,x=round(krakenX+L.h.x-26+15*Math.cos(w)),y=round(floor-60+4*Math.sin(w)),n=Math.sin(w)>0?2:1;box(x-n,y,2*n+1,1,'#ffdf7a');box(x,y-n,1,2*n+1,'#ffdf7a');box(x,y,1,1,'#ffffff')}}
  }
  for(const s of krakenBits){c.globalAlpha=Math.min(1,s.life*3);if(s.kind==='plank'){const q=s.spin+s.life*9,k=Math.cos(q),j=Math.sin(q);for(let i=-3;i<=3;i++)box(s.x+i*k,s.y+i*j-1,2,2,s.color)}else{const l=s.life>.3?2:1;box(s.x,s.y,l,l,s.color)}}
@@ -8833,8 +8835,8 @@ const captainX=121,captainKnight=53,captainHP=720
 // h comes down over the top, l rises, t is a thrust and s is the pistol.
 const captainSets=[
  {combo:[[['h',1.2],['l',.55]],[['h',1.2],['l',.52],['t',.82]],[['l',1.2],['h',.78]]],shot:[[['s',1.4]]],mixed:[[['h',1.15],['s',.95]]]},
- {combo:[[['h',1.05],['l',.46],['h',.62]],[['l',1.05],['t',.78],['h',.5]]],mixed:[[['h',1.05],['l',.46],['s',.9]],[['s',1.2],['h',.74],['l',.44]]]},
- {combo:[[['h',.95],['l',.42],['h',.42],['t',.74]],[['l',.95],['h',.42],['s',.82],['l',.7]]],mixed:[[['s',1.1],['h',.68],['l',.42],['s',.82]],[['h',.95],['t',.66],['s',.8],['h',.68]]],last:[[['h',.95],['l',.42],['h',.42]]]}
+ {combo:[[['h',1.05],['l',.48],['h',.62]],[['l',1.05],['t',.78],['h',.5]]],mixed:[[['h',1.05],['l',.48],['s',.9]],[['s',1.2],['h',.74],['l',.48]]]},
+ {combo:[[['h',.95],['l',.48],['h',.48],['t',.74]],[['l',.95],['h',.48],['s',.82],['l',.7]]],mixed:[[['s',1.1],['h',.68],['l',.48],['s',.82]],[['h',.95],['t',.66],['s',.8],['h',.68]]],last:[[['h',.95],['l',.48],['h',.48]]]}
 ]
 const captainBags=[['combo','sweep','combo','shot','mixed'],['combo','wave','mixed','sweep'],['combo','last','mixed','wave']]
 const captainOpenFor=[1.1,1,.95],captainRedFor=.62,waveRun=.8,tideCall=1.3,dawnCall=1.2,coinThrown=1.0,coinHome=1.62,foamFrom=2.35,foamFor=1.7
@@ -8878,7 +8880,7 @@ function advanceCaptain(o,dt){
   if(a.t>call+1)captainRest(o);return
  }
  for(const b of a.beats){
-  if(crossed(b.at-.2))beep(880,1320,.09,.09)
+  if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
   if(b.way==='s'){if(crossed(b.at-.5)){noise(2600,1800,.03,.2);beep(520,420,.04,.08,'square')}}
   else if(crossed(b.at-.13))noise(1800,4200,.13,.22)
   if(crossed(b.at)){
@@ -8930,9 +8932,9 @@ function updateCaptain(o,dt){
 // way the blade points, pa the pistol: nought is at the knight, and it turns up from there.
 const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:22,ny:-31,sa:.85,fx:-9,fy:-27,pa:-1.5,nf:12,nl:0,ff:-11,fl:0}
 const captainPoses={
- h0:{lean:-.14,dx:2,nx:-15,ny:-67,sa:1.75,fx:14,fy:-36,pa:-.6,nf:13,ff:-14},
+ h0:{lean:-.14,dx:2,nx:-13,ny:-66,sa:1.45,fx:14,fy:-36,pa:-.6,nf:13,ff:-14},
  h1:{lean:.3,dx:12,nx:28,ny:-32,sa:-.42,fx:-14,fy:-36,pa:-2,nf:20,ff:-18,jaw:.5},
- l0:{lean:-.08,dx:-2,nx:-10,ny:-24,sa:-2.58,fx:16,fy:-38,pa:-.5,nf:14,ff:-15},
+ l0:{lean:-.08,dx:3,nx:-1,ny:-35,sa:-1.85,fx:16,fy:-38,pa:-.5,nf:14,ff:-15},
  l1:{lean:.16,dx:12,nx:29,ny:-38,sa:-.38,fx:-14,fy:-34,pa:-2,nf:20,ff:-17,jaw:.5},
  l2:{lean:-.06,dx:10,nx:24,ny:-60,sa:1,fx:-12,fy:-34,pa:-2,nf:19,ff:-17},
  t0:{lean:-.14,dx:-8,nx:-4,ny:-42,sa:-.06,fx:20,fy:-48,pa:.4,nf:16,ff:-16},
@@ -8958,10 +8960,10 @@ function captainStance(o){
  if(!a)return p
  const late=a.end+captainOpenFor[o.part],settle=()=>{const f=E(a.end+.1,a.end+.28)*(1-E(late,late+.18));if(a.kind==='wave')to('stab',f);to('spent',a.kind==='wave'?f*.0:f);if(a.kind==='wave')p.dx+=14*f;if(f>0){p.dy+=calm*f*Math.sin(s*10);p.hy+=calm*f*Math.sin(s*10-.6)}}
  ;(a.beats||[]).forEach((b,i)=>{
-  const d=s-b.at,gap=i?b.at-a.beats[i-1].at:1.2,w=b.way,back=Math.min(.34,gap*.5),next=a.beats[i+1],hold=next?Math.min(.16,(next.at-b.at)*.3):.14
-  to(w+'0',easeStep(d,-Math.min(.85,gap*.72),-back+.06)*(w==='s'?d<0?1:0:1-easeStep(d,-.11,-.005)))
+  const d=s-b.at,gap=i?b.at-a.beats[i-1].at:1.2,w=b.way,back=Math.min(.35,gap*.72),next=a.beats[i+1],hold=next?Math.min(.16,(next.at-b.at)*.3):.14
+  to(w+'0',easeStep(d,-Math.min(.85,gap*.95),-back+.02)*(w==='s'?d<0?1:0:1-easeStep(d,-.16,-.005)))
   if(w==='s'){if(d>=0)p=poseMix(p,poseMix(capPose('s0'),capPose('s1'),easeStep(d,.01,.08)),1-easeStep(d,.16,.38))}
-  else{to(w+'1',easeStep(d,-.11,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
+  else{to(w+'1',easeStep(d,-.16,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
  })
  ;(a.reds||[]).forEach(q=>{
   const d=s-q.at
@@ -9071,10 +9073,10 @@ function drawCaptainFront(o){
  const a=o.act,t=reduced.matches?0:time;c.save()
  if(o.hp&&a&&!finished()){
   const p=captainStance(o)
-  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-.17))/.11;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
+  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-glintLead))/.115;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
   if(!reduced.matches)for(const b of [...(a.beats||[]).filter(q=>'hl'.includes(q.way)),...(a.reds||[]).filter(q=>q.way==='sweep')]){
    // The cut itself, left in the air a moment.
-   const d=a.t-b.at;if(d<-.1||d>.12)continue;const f=d<0?(d+.1)/.1:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-18,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-20,floor-40,44]:[-2.2,0,o.x-22,floor-8,50]
+   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-18,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-20,floor-40,44]:[-2.2,0,o.x-22,floor-8,50]
    for(let i=0;i<40;i++){const q=i/39;if(q>f)break;const w=A+(Z-A)*q,flat=b.way==='sweep'?.16:1;c.globalAlpha=k*q*q;for(const e of [0,2,4])box(round(cx-Math.cos(w)*(r-e*q*1.5)),round(cy-Math.sin(w)*(r-e*q*1.5)*flat),2,2,e?'#9cf0dc':'#f4fffa')}
   }
   c.globalAlpha=1
@@ -9306,6 +9308,9 @@ addEventListener('keydown',e=>{
 }
 </script><script>const playerMaxHP=100,tick=10,maxStamina=50,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
+// The white flash on a blow that can be blocked is brightest this long before it lands.
+// Where blows come too close together for that, it is given less.
+const glintLead=.29,glintTight=.21
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){

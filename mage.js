@@ -87,7 +87,7 @@ function advanceAttack(o,s,prev){
  // Spells hum as they charge. The scythe just cuts the air.
  if(s.height&&prev<s.at-.51&&o.clock>=s.at-.51)beep(230,490,.32,.1)
  if(!s.height&&prev<s.at-.13&&o.clock>=s.at-.13)noise(3100,420,.17,.3)
- if(s.kind==='strike'&&prev<s.at-.24&&o.clock>=s.at-.24)beep(1740,2450,.12,.08)
+ if(s.kind==='strike'&&prev<s.at-glintLead-.06&&o.clock>=s.at-glintLead-.06)beep(1740,2450,.12,.08)
  if(o.clock<s.at)return
  if(prev<s.at){
   if(s.kind==='wave')mageWaves.push(o.clock-s.at)
@@ -230,8 +230,8 @@ function magePose(o){
    swinging=Math.max(swinging,easeStep(t,-.75,-.55)*(1-easeStep(t,.12,.47)))
    // Cocked early and held still, then one last pull back with the glint: that hitch
    // always means the blade is next.
-   p.wind=Math.max(p.wind,(easeStep(t,-.62,-.38)+.42*easeStep(t,-.25,-.15))*release)
-   p.sweep=Math.max(p.sweep,easeStep(t,-.135,.009)*release)
+   p.wind=Math.max(p.wind,(easeStep(t,-.74,-.52)+.42*easeStep(t,-.4,-.28))*release)
+   p.sweep=Math.max(p.sweep,easeStep(t,-.17,.009)*release)
   }else{
    const power=s.kind==='collapse'?1.4:1
    const cast=easeStep(t,-.67,-.26)*(1-easeStep(t,-.18,.02))
@@ -395,13 +395,13 @@ function lichScythe(X,Y,p,glow,loose){
     const r=round((4*p.raise+2*p.push)*1.2),x=round(X+(free[0]-3)*z),y=round(Y+(free[1]-3)*z)
     if(r){drawGlow(x,y,r+8,glow,.6);disk(x,y,r+2,glow+'55');disk(x,y,r,glow);disk(x,y,round(r*.48),ivory)}
    }
-   if(t>-.135&&t<.105){
+   if(t>-.17&&t<.105){
     c.save();c.globalAlpha=.85*(1-easeStep(t,.01,.105))
     for(let i=0;i<210;i++){const q=i/210,a=angle-q*Math.min(2.2,angle+1.23);line(...at(24+q*4,0,a),...at(29,0,a),q<.34?'#b4faff':'#539dea');box(...at(30,0,a),1,1,ivory)}
     c.restore()
    }
-   if(t>-.24&&t<-.02){
-    const [gx,gy]=at(26,8),r=round(11*Math.sin(Math.PI*(t+.24)/.22))
+   if(t>-glintLead-.12&&t<.12-glintLead){
+    const [gx,gy]=at(26,8),r=round(11*Math.sin(Math.PI*(t+glintLead+.12)/.24))
     disk(gx,gy,round(r*.62),'#91ebff66');disk(gx,gy,round(r*.32),'#ffffff');box(gx-r,gy,2*r+1,1,'#ffffff');box(gx,gy-r-1,1,2*r+3,'#ffffff')
    }
   }

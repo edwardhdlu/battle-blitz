@@ -6,8 +6,8 @@ const captainX=121,captainKnight=53,captainHP=720
 // h comes down over the top, l rises, t is a thrust and s is the pistol.
 const captainSets=[
  {combo:[[['h',1.2],['l',.55]],[['h',1.2],['l',.52],['t',.82]],[['l',1.2],['h',.78]]],shot:[[['s',1.4]]],mixed:[[['h',1.15],['s',.95]]]},
- {combo:[[['h',1.05],['l',.46],['h',.62]],[['l',1.05],['t',.78],['h',.5]]],mixed:[[['h',1.05],['l',.46],['s',.9]],[['s',1.2],['h',.74],['l',.44]]]},
- {combo:[[['h',.95],['l',.42],['h',.42],['t',.74]],[['l',.95],['h',.42],['s',.82],['l',.7]]],mixed:[[['s',1.1],['h',.68],['l',.42],['s',.82]],[['h',.95],['t',.66],['s',.8],['h',.68]]],last:[[['h',.95],['l',.42],['h',.42]]]}
+ {combo:[[['h',1.05],['l',.48],['h',.62]],[['l',1.05],['t',.78],['h',.5]]],mixed:[[['h',1.05],['l',.48],['s',.9]],[['s',1.2],['h',.74],['l',.48]]]},
+ {combo:[[['h',.95],['l',.48],['h',.48],['t',.74]],[['l',.95],['h',.48],['s',.82],['l',.7]]],mixed:[[['s',1.1],['h',.68],['l',.48],['s',.82]],[['h',.95],['t',.66],['s',.8],['h',.68]]],last:[[['h',.95],['l',.48],['h',.48]]]}
 ]
 const captainBags=[['combo','sweep','combo','shot','mixed'],['combo','wave','mixed','sweep'],['combo','last','mixed','wave']]
 const captainOpenFor=[1.1,1,.95],captainRedFor=.62,waveRun=.8,tideCall=1.3,dawnCall=1.2,coinThrown=1.0,coinHome=1.62,foamFrom=2.35,foamFor=1.7
@@ -51,7 +51,7 @@ function advanceCaptain(o,dt){
   if(a.t>call+1)captainRest(o);return
  }
  for(const b of a.beats){
-  if(crossed(b.at-.2))beep(880,1320,.09,.09)
+  if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
   if(b.way==='s'){if(crossed(b.at-.5)){noise(2600,1800,.03,.2);beep(520,420,.04,.08,'square')}}
   else if(crossed(b.at-.13))noise(1800,4200,.13,.22)
   if(crossed(b.at)){
@@ -103,9 +103,9 @@ function updateCaptain(o,dt){
 // way the blade points, pa the pistol: nought is at the knight, and it turns up from there.
 const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:22,ny:-31,sa:.85,fx:-9,fy:-27,pa:-1.5,nf:12,nl:0,ff:-11,fl:0}
 const captainPoses={
- h0:{lean:-.14,dx:2,nx:-15,ny:-67,sa:1.75,fx:14,fy:-36,pa:-.6,nf:13,ff:-14},
+ h0:{lean:-.14,dx:2,nx:-13,ny:-66,sa:1.45,fx:14,fy:-36,pa:-.6,nf:13,ff:-14},
  h1:{lean:.3,dx:12,nx:28,ny:-32,sa:-.42,fx:-14,fy:-36,pa:-2,nf:20,ff:-18,jaw:.5},
- l0:{lean:-.08,dx:-2,nx:-10,ny:-24,sa:-2.58,fx:16,fy:-38,pa:-.5,nf:14,ff:-15},
+ l0:{lean:-.08,dx:3,nx:-1,ny:-35,sa:-1.85,fx:16,fy:-38,pa:-.5,nf:14,ff:-15},
  l1:{lean:.16,dx:12,nx:29,ny:-38,sa:-.38,fx:-14,fy:-34,pa:-2,nf:20,ff:-17,jaw:.5},
  l2:{lean:-.06,dx:10,nx:24,ny:-60,sa:1,fx:-12,fy:-34,pa:-2,nf:19,ff:-17},
  t0:{lean:-.14,dx:-8,nx:-4,ny:-42,sa:-.06,fx:20,fy:-48,pa:.4,nf:16,ff:-16},
@@ -131,10 +131,10 @@ function captainStance(o){
  if(!a)return p
  const late=a.end+captainOpenFor[o.part],settle=()=>{const f=E(a.end+.1,a.end+.28)*(1-E(late,late+.18));if(a.kind==='wave')to('stab',f);to('spent',a.kind==='wave'?f*.0:f);if(a.kind==='wave')p.dx+=14*f;if(f>0){p.dy+=calm*f*Math.sin(s*10);p.hy+=calm*f*Math.sin(s*10-.6)}}
  ;(a.beats||[]).forEach((b,i)=>{
-  const d=s-b.at,gap=i?b.at-a.beats[i-1].at:1.2,w=b.way,back=Math.min(.34,gap*.5),next=a.beats[i+1],hold=next?Math.min(.16,(next.at-b.at)*.3):.14
-  to(w+'0',easeStep(d,-Math.min(.85,gap*.72),-back+.06)*(w==='s'?d<0?1:0:1-easeStep(d,-.11,-.005)))
+  const d=s-b.at,gap=i?b.at-a.beats[i-1].at:1.2,w=b.way,back=Math.min(.35,gap*.72),next=a.beats[i+1],hold=next?Math.min(.16,(next.at-b.at)*.3):.14
+  to(w+'0',easeStep(d,-Math.min(.85,gap*.95),-back+.02)*(w==='s'?d<0?1:0:1-easeStep(d,-.16,-.005)))
   if(w==='s'){if(d>=0)p=poseMix(p,poseMix(capPose('s0'),capPose('s1'),easeStep(d,.01,.08)),1-easeStep(d,.16,.38))}
-  else{to(w+'1',easeStep(d,-.11,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
+  else{to(w+'1',easeStep(d,-.16,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
  })
  ;(a.reds||[]).forEach(q=>{
   const d=s-q.at
@@ -244,10 +244,10 @@ function drawCaptainFront(o){
  const a=o.act,t=reduced.matches?0:time;c.save()
  if(o.hp&&a&&!finished()){
   const p=captainStance(o)
-  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-.17))/.11;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
+  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-glintLead))/.115;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
   if(!reduced.matches)for(const b of [...(a.beats||[]).filter(q=>'hl'.includes(q.way)),...(a.reds||[]).filter(q=>q.way==='sweep')]){
    // The cut itself, left in the air a moment.
-   const d=a.t-b.at;if(d<-.1||d>.12)continue;const f=d<0?(d+.1)/.1:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-18,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-20,floor-40,44]:[-2.2,0,o.x-22,floor-8,50]
+   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-18,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-20,floor-40,44]:[-2.2,0,o.x-22,floor-8,50]
    for(let i=0;i<40;i++){const q=i/39;if(q>f)break;const w=A+(Z-A)*q,flat=b.way==='sweep'?.16:1;c.globalAlpha=k*q*q;for(const e of [0,2,4])box(round(cx-Math.cos(w)*(r-e*q*1.5)),round(cy-Math.sin(w)*(r-e*q*1.5)*flat),2,2,e?'#9cf0dc':'#f4fffa')}
   }
   c.globalAlpha=1

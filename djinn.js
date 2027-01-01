@@ -58,6 +58,8 @@ function gatherSpark(o,b){
  o.orbs.push({kind:'skim',under:true,state:'in',t:0,T:all,charge:o.act.twin?.24:.34,n:0,from:djinnSpot(o,[-8,-2])})
  beep(120,480,.32,.11)
 }
+// A fast ball is not in the air long enough for the whole of it.
+const orbGlint=b=>Math.min(glintLead,b.T-.14)
 function throwOrb(o,b){
  o.swing=o.clock;o.flash=0
  noise(700,3600,.2,.22);beep(180+b.n*40,520+b.n*90,.16,.11,'sawtooth')
@@ -114,7 +116,7 @@ function advanceDjinn(o,dt){
  for(const b of [...o.orbs]){
   const before=b.t;b.t+=dt
   if(b.state==='wide'){if(b.t>.5)o.orbs.splice(o.orbs.indexOf(b),1);continue}
-  if(b.state==='in'&&b.kind==='ball'&&before<b.T-.2&&b.t>=b.T-.2)beep(740*1.09**b.n,980*1.09**b.n,.09,.085)
+  if(b.state==='in'&&b.kind==='ball'&&before<b.T-orbGlint(b)-.03&&b.t>=b.T-orbGlint(b)-.03)beep(740*1.09**b.n,980*1.09**b.n,.09,.085)
   if(b.under&&before<b.charge+sparkDrop&&b.t>=b.charge+sparkDrop){
    noise(3000,700,.2,.3);shakeAge=0;shakeStrength=1.4
    for(let k=0;k<10;k++)stormBit(b.from[0]+(k-5)*2,floor-3,(k-5)*15,-20-Math.random()*50,k%2?'#ff5a6a':'#ffffff')
@@ -427,7 +429,7 @@ function drawDjinnFront(o){
   if(b.under&&b.t<b.charge&&!reduced.matches)for(let i=0;i<6;i++){const t=i*1.05+b.t*6,d=17*(1-(b.t*3+i*.17)%1);box(x+Math.cos(t)*d,y+Math.sin(t)*d,1,1,i%2?'#ff8a96':'#ffffff')}
   else if(b.under&&b.t<b.charge+sparkDrop+.05)zigzag(b.from[0],b.from[1],x,y,3,jitter,'#ffffff','#ff5a6a')
   if(b.state==='in'&&!red){
-   const f=1-Math.abs(b.t-(b.T-.17))/.11
+   const f=1-Math.abs(b.t-(b.T-orbGlint(b)))/.115
    if(f>0){
     const big=round(16*f),q=round(big*.42),gx=round(x),gy=round(y)
     box(gx-big,gy,2*big+1,1,'#ffffff');box(gx,gy-big,1,2*big+1,'#ffffff')

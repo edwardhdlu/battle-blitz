@@ -50,7 +50,7 @@ function advanceGorgon(o,dt){
  const crossed=t=>prev<t&&a.t>=t,[,shut]=gorgonOpening(o)
  for(const b of a.bites||[]){
   if(crossed(b.at-.5))noise(5200,7400,.3,.1)
-  if(crossed(b.at-.21))beep(880,1240,.09,.085)
+  if(crossed(b.at-glintLead-.03))beep(880,1240,.09,.085)
   if(crossed(b.at-.1))noise(2600,700,.1,.2)
   if(!crossed(b.at))continue
   beep(300,110,.05,.1,'square');u.clash=0
@@ -77,7 +77,7 @@ function advanceGorgon(o,dt){
  }else if(a.kind==='gaze'){
   if(crossed(.12))beep(190,760,gazeWind-.15,.1,'triangle')
   for(const look of a.looks){
-   if(crossed(look.at-.21))beep(1180,1760,.1,.1)
+   if(crossed(look.at-glintLead-.03))beep(1180,1760,.1,.1)
    if(!crossed(look.at))continue
    beep(520,392,look.end-look.at,.09,'sawtooth');noise(3000,1500,look.end-look.at,.12)
    if(!guardingNow(u)||!u.sharp||u.guard<guardWindow-perfectWindow)continue
@@ -193,7 +193,7 @@ function gorgonStance(o){
  const s=a.t
  if(a.kind==='bites'){
   const [from,to]=gorgonOpening(o)
-  if(s>a.bites[0].at-.45&&s<to)p.kind='lash'
+  if(s>a.bites[0].at-.55&&s<to)p.kind='lash'
   if(s>from&&s<to)p.dx=calm*Math.sin(s*40)*.6
  }else if(a.kind==='gaze'){
   p.kind=s<a.end+.1?'gaze':'idle';p.dy=s<gazeWind?-round(3*easeStep(s,.1,.6)):-3+round(calm*Math.sin(s*60)*.5)
@@ -224,7 +224,7 @@ function hairPath(o,i){
  if(b&&o.hp){
   const s=a.t-b.at,last=a.kind==='bites'&&b===a.bites[a.bites.length-1],hold=last?gorgonOpening(o)[1]-b.at:.1
   // Rear back, strike, and either slip home or lie where it fell.
-  const let_go=player.hp?1:1-easeStep(deathAge,0,.22),back=let_go*(s<0?easeStep(s,-.44,-.24):0),out=let_go*(s<0?easeStep(s,-.1,0)**2:1-easeStep(s,hold,hold+.24))
+  const let_go=player.hp?1:1-easeStep(deathAge,0,.22),back=let_go*(s<0?easeStep(s,-.54,-.33):0),out=let_go*(s<0?easeStep(s,-.16,0)**2:1-easeStep(s,hold,hold+.24))
   const [root]=path,limp=last&&s>.06?easeStep(s,.06,.2)*(1-easeStep(s,hold-.12,hold)):0,hit=[player.x+17,floor-15+limp*11+(limp&&still?Math.sin(s*30)*.6:0)]
   const sag=1-limp*.55,aim=[root,[root[0]+(hit[0]-root[0])*.42,root[1]+(hit[1]-root[1])*.2-7*sag],[root[0]+(hit[0]-root[0])*.8,root[1]+(hit[1]-root[1])*(.62+.33*limp)-3*sag],hit]
   for(let k=1;k<4;k++){
@@ -543,8 +543,8 @@ function gazeLight(from,to,wide,color,alpha,beyond=0){
  c.globalAlpha=1
 }
 // The white flash that marks every blow in the game that can be blocked.
-function gorgonGlint(x,y,until,size){
- const f=1-Math.abs(until-.17)/.11
+function gorgonGlint(x,y,until,size,lead=glintLead){
+ const f=1-Math.abs(until-lead)/.115
  if(f<=0)return
  const big=round(size*f),q=round(big*.42);x=round(x);y=round(y)
  box(x-big,y,2*big+1,1,'#ffffff');box(x,y-big,1,2*big+1,'#ffffff');box(x-round(big*.5),y-1,2*round(big*.5)+1,3,'#ffffff');box(x-1,y-round(big*.5),3,2*round(big*.5)+1,'#ffffff')
