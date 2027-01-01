@@ -7436,6 +7436,7 @@ function advanceMimic(o,dt){
  }else if(a.kind==='spit'){
   if(crossed(.12)){creak();chink(2)}
   if(crossed(.5))noise(300,1400,.6,.24)
+  if(a.t>.2&&a.t<1.1&&Math.floor(prev*13)!==Math.floor(a.t*13)){chink(1);const [x,y]=mimicMouth(o);mimicBit(x+4+Math.random()*16,y-4,-16+Math.random()*30,-50-Math.random()*40,Math.random()<.5?'#fff0b0':'#f4c050')}
   for(const s of a.coins){
    if(crossed(s.fire)){o.shots.push({t:0,state:'in',from:mimicMouth(o),spin:Math.random()*6});o.spat=0;noise(1700,500,.12,.35);chink(1);beep(240,110,.12,.14)}
   }
@@ -7465,7 +7466,7 @@ function flyCoins(o,dt){
  for(const s of [...o.shots]){
   const was=s.t;s.t+=dt;const gone=()=>o.shots.splice(o.shots.indexOf(s),1)
   if(s.state==='out'){if(s.t>=spitBack){gone();if(feedMimic(o,s))return}continue}
-  if(was<spitFlight-.2&&s.t>=spitFlight-.2)beep(760,1080,.08,.09)
+  if(was<spitFlight-biteWarn-.03&&s.t>=spitFlight-biteWarn-.03)beep(760,1080,.08,.09)
   if(s.t<spitFlight)continue
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>spitFlight+.25)gone();continue}
@@ -7577,9 +7578,12 @@ function mimicPose(o){
   if(s>out)path=mimicMix(P.limp,P.in,easeStep(s,out,out+.16))
   p.tongue=s<.2||s>out+.2?null:path.map(([x,y],i)=>[x,y+(d<-.13||d>.4?wave*i/5*Math.sin(i+s*6):0)]);p.tilt=5*easeStep(d,-.6,-.2)*(1-easeStep(d,-.12,0))
  }else if(a.kind==='spit'){
-  const swell=E(.3,spitAt-.1),shut=a.end+.12;p.dx=rattle(0,.2);p.eyes=E(.16,.3)*(1-E(shut,shut+.12));p.lid=(14+26*E(spitAt-.12,spitAt))*E(.12,.3)*(1-E(shut,shut+.14));p.gold=.75*swell*(1-E(shut-.1,shut));p.tilt=7*swell*(1-E(shut-.1,shut+.1))
-  if(o.spat<.16){p.dx+=5*(1-o.spat/.16);p.lid+=12*(1-o.spat/.16)}
-  const n=a.coins.find(c=>s<c.fire);if(n&&n.fire-s<.2)p.dx+=2.4*easeStep(s,n.fire-.2,n.fire-.04)
+  // Back on its heel like a mortar, with its mouth heaped full and the next coin in its teeth.
+  const back=E(.06,.46),shut=a.end+.12,down=1-E(shut-.12,shut+.14),swell=E(.14,.7)
+  p.dx=rattle(0,.2);p.eyes=E(.16,.3)*(1-E(shut,shut+.12));p.lid=(10+30*E(.16,.6))*down;p.gold=1.7*swell*down;p.tilt=22*back*down
+  if(s>.5&&s<spitAt-.06)p.dx+=calm*.9*Math.sin(s*58)
+  const n=a.coins.find(c=>s<c.fire);if(n)p.lid-=9*easeStep(s,n.fire-.2,n.fire-.05)*down
+  if(o.spat<.2){const f=(1-o.spat/.2)*down;p.dx+=5*f;p.lid+=16*f;p.tilt-=5*f}
  }else if(a.kind==='stuck'){
   const up=E(0,.12)*(1-E(a.length-.02,a.length+.1));p.lid=66*up+calm*up*Math.sin(s*5)*2;p.tilt=3*up;p.eyes=up;p.tongue=up>.2?mimicMix(mimicPaths.in,mimicPaths.loll,E(.04,.26)*(1-E(a.length-.16,a.length))):null;if(s>a.length-.35&&s<a.length)p.dx=calm*Math.sin(s*80)
  }else if(a.kind==='gulp'){
@@ -7676,7 +7680,7 @@ const mimicSheet=[150,140,105,100]
 const mimicPart=(lid,g,at,stage,turn)=>clayStamp('mimic'+stage+g+at+(lid?'lid':'box'),1,1,()=>(lid?mimicLid:mimicBox)(g,at,stage),1,turn*Math.PI/180,mimicSheet)
 // Every angle has to be drawn once before it can be used. Doing that in the middle of a
 // bite would drop a frame, so they are made a little ahead of time, one every few frames.
-const mimicTurns=(g,stage)=>[...[0,2,-2,4,6,8,10,12].flatMap(t=>[[0,g,1,stage,t]]),[0,g,0,stage,0],...Array.from({length:27},(_,i)=>[1,g,1,stage,i*3]),...Array.from({length:19},(_,i)=>[1,g,0,stage,i*3])]
+const mimicTurns=(g,stage)=>[...[0,2,-2,4,6,8,10,12,...g?[14,16,18,20,22]:[]].flatMap(t=>[[0,g,1,stage,t]]),[0,g,0,stage,0],...Array.from({length:27},(_,i)=>[1,g,1,stage,i*3]),...Array.from({length:19},(_,i)=>[1,g,0,stage,i*3])]
 let mimicQueue=[],mimicQueued='',mimicTick=0
 function mimicAhead(g,stage){
  const mark=g+'/'+stage
@@ -7836,6 +7840,7 @@ function drawMimicFront(o){
  for(const s of o.flown){const f=(s.t/.5)**1.5;spinCoin(s.x+(mx+22-s.x)*f,s.y+(my-2-s.y)*f-s.h*Math.sin(Math.PI*f),2,s.spin+s.t*20)}
  if(o.hp&&a&&!finished()){
   if(a.bites)for(const at of a.bites)starGlint(mx-5,my-5,1-Math.abs(a.t-(at-biteWarn))/.12,16)
+  if(a.kind==='spit'){const k=a.coins.findIndex(c=>a.t<c.fire),n=a.coins[k],f=n?k?easeStep(a.t,a.coins[k-1].fire+.14,a.coins[k-1].fire+.3):easeStep(a.t,.5,.75):0;if(f>0){drawGlow(mx+2,my,16,'#ffc84a',.7*f);spinCoin(mx+2,my+7*(1-f),5,.25*Math.sin(t*16))}}
   // The tell, spilling out of the crack before the lid has properly moved.
   if((a.kind==='gold'||a.kind==='trick')&&a.t>mimicTell-.14&&a.t<mimicTell+.12)for(let i=0;i<5;i++){c.globalAlpha=.8;box(mx-6+i*9,my+4-round(3*Math.sin(t*20+i)),2,2,'#ffe48a')}
   c.globalAlpha=1
@@ -7844,7 +7849,7 @@ function drawMimicFront(o){
   if(finished())break
   const [x,y]=coinAt(o,s)
   if(!reduced.matches)for(let k=4;k>0;k--){if(s.t<k*.02)continue;const [u,v]=coinAt(o,{...s,t:s.t-k*.02});c.globalAlpha=.36-k*.07;disk(round(u),round(v),Math.max(1,4-k*.6),s.state==='out'?'#9fe8ff':'#ffc850')}
-  c.globalAlpha=1;spinCoin(x,y,5,s.spin+s.t*17);if(s.state==='in')starGlint(x,y,1-Math.abs(s.t-(spitFlight-.17))/.11,15)
+  c.globalAlpha=1;spinCoin(x,y,5,s.spin+s.t*17);if(s.state==='in')starGlint(x,y,1-Math.abs(s.t-(spitFlight-biteWarn))/.12,15)
  }
  for(const s of mimicBits){if(s.kind==='coin'){c.globalAlpha=Math.min(1,s.life*3);s.vy||s.y<floor-1?spinCoin(s.x,s.y-1,1.6,s.spin+s.life*16):(box(s.x-1,s.y,3,1,'#f4c050'),box(s.x-1,s.y+1,3,1,'#6a4220'))}else{const l=s.life>.3?2:1;c.globalAlpha=1;box(s.x,s.y,l,l,s.color)}}
  c.globalAlpha=1

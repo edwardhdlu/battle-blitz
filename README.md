@@ -137,7 +137,7 @@ Beat the Red Wyvern or open http://localhost:8010/?level=11. It has 600 HP. The 
 - **Teeth:** a creak and a pair of eyes. Bites to parry; parry them all perfectly and the lid jams open.
 - **Tongue:** red outline, then a whip along the floor. Jump it, then cut the tongue while it lies there.
 
-At half health it swallows the hoard behind it and comes back enraged, crusted in the gold, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins** spat one after another, which can be parried straight back. Return them all and it chokes.
+At half health it swallows the hoard behind it and comes back enraged, crusted in the gold, with two more: a **trick**, where the gold light goes out and the teeth come out, and **coins**: it rocks back on its heel with its mouth heaped with gold and a coin in its teeth, then spits four, which can be parried straight back. Return them all and it chokes.
 
-When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 20 follow from that: the coin is a pirate's, and the sea wants it back.
+When it dies, one teal coin rolls out of the gold and the knight picks it up on his way out. Levels 11 to 15 follow from that: the coin is a pirate captain's, and the sea wants it back.
 
