@@ -8575,7 +8575,8 @@ function drawBosunFront(o){
  const a=o.act;c.save()
  if(o.hp&&a&&!finished()){
   const q=bosunAnchorAt(o),p=bosunStance(o),tip=[q.x-Math.cos(q.turn)*anchorLong,q.y+Math.sin(q.turn)*anchorLong]
-  if(a.beats)for(const b of a.beats)starGlint(tip[0],tip[1],1-Math.abs(a.t-(b.at-glintLead))/.115,16)
+  // Never so high that the health bar hides it on a short screen.
+  if(a.beats)for(const b of a.beats)starGlint(tip[0],Math.max(tip[1],floor-96),1-Math.abs(a.t-(b.at-glintLead))/.115,16)
   if(a.bite)starGlint(o.x-p.dx-34,floor-60,1-Math.abs(a.t-(a.bite-glintLead))/.115,15)
   if(!reduced.matches){
    // The air behind the swing, and sand thrown up by the drag.
