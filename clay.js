@@ -120,8 +120,14 @@ function clayPress(s,x,y,soft=null,shift=null){
   }
  }
 }
+// The stage is used again and again within a frame: the knight, then his shield, then the
+// boss. Each showing gets a canvas of its own, so a browser that is behind with its drawing
+// never finds the next figure in place of the last.
+const clayEasels=[]
+let clayTurn=0
 function clayPicture(l){
- if(l.canvas&&l!==clayStage)return l.canvas
+ if(l===clayStage)l.canvas=clayEasels[clayTurn=(clayTurn+1)%12]??=document.createElement('canvas')
+ else if(l.canvas)return l.canvas
  l.canvas??=document.createElement('canvas');if(l.canvas.width!==l.w){l.canvas.width=l.w;l.canvas.height=l.h}
  l.canvas.getContext('2d').putImageData(l.data??=new ImageData(l.rgb,l.w,l.h),0,0);return l.canvas
 }
