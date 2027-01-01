@@ -1,5 +1,8 @@
 const playerMaxHP=100,tick=10,maxStamina=50,punchBeats=[1,1.6,2.6]
 const comboWindow=.65,slamWindow=.95
+// The white flash on a blow that can be blocked is brightest this long before it lands.
+// Where blows come too close together for that, it is given less.
+const glintLead=.29,glintTight=.21
 const slamGap=1.1
 let comboTimes,slamTime,slamBeats,cycleTime,openingStart,openingLength
 function chooseAttack(){

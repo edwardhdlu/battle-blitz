@@ -90,7 +90,7 @@ function advanceWyvern(o,dt){
  else if(a.kind==='bites'){
   for(const b of a.bites){
    if(crossed(b.at-.5))noise(260,120,.3,.16)
-   if(crossed(b.at-.2))beep(880,1320,.09,.09)
+   if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
    if(crossed(b.at)){
     u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
     if(u.clash>0)a.clean++
@@ -119,7 +119,7 @@ function advanceWyvern(o,dt){
   }
   // Through the last of the flames comes his head. A shield still held up only blocks it.
   if(crossed(a.snap-.4))noise(260,120,.3,.16)
-  if(crossed(a.snap-.2))beep(880,1320,.09,.09)
+  if(crossed(a.snap-glintLead-.03))beep(880,1320,.09,.09)
   if(crossed(a.snap)){
    u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
    if(!u.hp)return
@@ -151,7 +151,7 @@ function advanceWyvern(o,dt){
     continue
    }
    if(crossed(at-.8)){noise(200,900,.66,.32);beep(700,260,.5,.05,'sawtooth')}
-   if(crossed(at-.2))beep(980,1560,.1,.11)
+   if(crossed(at-glintLead-.03))beep(980,1560,.1,.11)
    if(crossed(at)){
     u.clash=0;incoming(20,false,false);noise(2600,300,.16,.4)
     if(u.clash<=0)a.clean=false
@@ -212,7 +212,7 @@ function flyShots(o,dt){
    if(s.t>s.flight+.3)gone()
    continue
   }
-  if(was<s.flight-.2&&s.t>=s.flight-.2)beep(760,1080,.08,.09)
+  if(was<s.flight-glintLead-.03&&s.t>=s.flight-glintLead-.03)beep(760,1080,.08,.09)
   if(s.t<s.flight)continue
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>s.flight+.25)gone();continue}
@@ -300,8 +300,8 @@ function wyvernPose(o){
   p=resting()
   if(!p){
    const i=a.bites.findIndex(b=>s<b.at+.13),b=a.bites[Math.max(0,i)],t=s-b.at,first=i===0
-   p={f:t>=0?'bite':t>-.075?'lunge':t>-(first?.62:.36)?'rear1':t>-(first?.75:.44)?'rear0':first?idle.f:'bite',dx:0,dy:0}
-   if(p.f==='rear1')p.dx=2*easeStep(t,-.34,-.1)
+   p={f:t>=0?'bite':t>-.11?'lunge':t>-(first?.62:.38)?'rear1':t>-(first?.75:.45)?'rear0':first?idle.f:'bite',dx:0,dy:0}
+   if(p.f==='rear1')p.dx=2*easeStep(t,-.38,-.26)
    if(t>=-.075)p.dx=-2
   }
  }else if(a.kind==='sweep'){
@@ -312,7 +312,7 @@ function wyvernPose(o){
    if(p.f==='coil')p.dx=calm*Math.sin(s*60)*.4+1
   }
  }else if(a.kind==='breath'){
-  const t=s-a.snap;p=resting()||(s<.08?idle:s<.24?{f:'inhale0',dx:1,dy:0}:s<a.at-.07?{f:'inhale1',dx:2+calm*Math.sin(s*50)*.35*easeStep(s,.5,1),dy:0}:s<a.out+.02?{f:wyPick('blow',2,16),dx:-1,dy:0}:{f:t<-.4?'up':t<-.075?'rear1':t<0?'lunge':'bite',dx:t<-.075?2*easeStep(t,-.34,-.1):-2,dy:0})
+  const t=s-a.snap;p=resting()||(s<.08?idle:s<.24?{f:'inhale0',dx:1,dy:0}:s<a.at-.07?{f:'inhale1',dx:2+calm*Math.sin(s*50)*.35*easeStep(s,.5,1),dy:0}:s<a.out+.02?{f:wyPick('blow',2,16),dx:-1,dy:0}:{f:t<-.4?'up':t<-.11?'rear1':t<0?'lunge':'bite',dx:t<-.075?2*easeStep(t,-.38,-.26):-2,dy:0})
  }else if(a.kind==='volley'||a.kind==='talons'){
   const up=easeStep(s,.3,wyRise-.1),fly=wyPick('fly',6,s<wyRise?15:10.5),bob=2.2*calm*Math.sin(time*10.5*Math.PI/3+1)
   if(s<.3)p={f:s<.08?idle.f:'crouch',dx:0,dy:0}
@@ -451,11 +451,11 @@ function drawWyvernFront(o){
  if(o.hp&&state==='ready'&&e<.8){c.globalAlpha=.5*Math.sin(Math.PI*e/.8);const x=170-e*270;for(let k=-3;k<4;k++)box(x-46+Math.abs(k)*7,ledgeTop+5+k,92-Math.abs(k)*14,1,'#04060f');c.globalAlpha=1}
  if(o.hp&&a&&!finished()){
   const mouth=wyvernMouth(o)
-  if(a.kind==='bites')for(const b of a.bites)starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(b.at-.17))/.11,14)
-  if(a.kind==='breath')starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(a.snap-.17))/.11,14)
+  if(a.kind==='bites')for(const b of a.bites)starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(b.at-glintLead))/.115,14)
+  if(a.kind==='breath')starGlint(mouth[0]-3,mouth[1]-2,1-Math.abs(a.t-(a.snap-glintLead))/.115,14)
   if(a.kind==='talons')for(const [i,at] of a.passes.entries()){
    if(i===a.fire)continue
-   starGlint(p.dx+84,floor-19+p.dy,1-Math.abs(a.t-(at-.17))/.11,18)
+   starGlint(p.dx+84,floor-19+p.dy,1-Math.abs(a.t-(at-glintLead))/.115,18)
    const s=a.t-at
    if(s>-.4&&s<.3&&!reduced.matches)for(let k=0;k<7;k++){c.globalAlpha=.5*(1-Math.abs(s)/.4);const y=floor+p.dy-16-k*9;box(p.dx+128+k*3,y,26+k%3*14,1,'#d8c8d8')}
    c.globalAlpha=1
@@ -468,7 +468,7 @@ function drawWyvernFront(o){
   if(s.kind==='s'||s.state==='out'){
    if(!reduced.matches)for(let k=4;k>0;k--){if(s.t<k*.02)continue;const [tx,ty]=shotAt(o,{...s,t:s.t-k*.02});c.globalAlpha=.4-k*.08;disk(round(tx),round(ty),Math.max(1,4-k*.6),s.state==='out'?'#9fe8ff':'#8a93b0')}
    c.globalAlpha=1;cinder(x,y,s.spin+s.t*14,s.state==='out'&&s.t<.08)
-   if(s.state==='in')starGlint(x,y,1-Math.abs(s.t-(s.flight-.17))/.11,15)
+   if(s.state==='in')starGlint(x,y,1-Math.abs(s.t-(s.flight-glintLead))/.115,15)
   }else if(s.t<flameFlight)fireball(x,y,x-px||-1,y-py||1,6)
   else{
    const f=(s.t-flameFlight)/flameRun,fade=1-easeStep(s.t,s.flight,s.flight+.3)

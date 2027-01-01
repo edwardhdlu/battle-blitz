@@ -203,7 +203,7 @@ function mimicPose(o){
   }
   p.lid=crack
   a.bites.forEach((at,i)=>{
-   const d=s-at,first=!i,before=i?at-a.bites[i-1]:9;reach=-Math.min(.6,before-.1);if(d<reach||d>.5)return
+   const d=s-at,first=!i,before=i?at-a.bites[i-1]:9,reach=-Math.min(.6,before-.1);if(d<reach||d>.5)return
    // It rocks back with its mouth wide, then throws itself forward and snaps shut.
    const back=easeStep(d,reach,-.28)*(1-easeStep(d,-biteLunge,-.02)),go=easeStep(d,-biteLunge,0)*(1-easeStep(d,.06,.24)),shut=easeStep(d,-.09,.005)
    p.lid=d<.005?(p.lid+(64-p.lid)*easeStep(d,reach,-.28))*(1-shut):i<a.bites.length-1?16*easeStep(d,.12,.24):0
