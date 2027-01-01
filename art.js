@@ -271,15 +271,16 @@ function guardStep(phase){
 const cuts=[[-2.5,-.3,.4],[.5,-.35,-1.95],[-2.85,-.25,.45]]
 const swordCentre=[5,-10],swordHand=4
 function cutPose(u){
- const move=moves[u.combo],t=move.length-u.swing
- const [cocked,contact,end]=cuts[u.combo]
+ if(kit().thrusts)return thrustPose(u)
+ const move=moveOf(u),t=move.length-u.swing,home=kit().guard,[wait,slow]=kit().settle
+ const [cocked,contact,end]=kit().cuts[u.combo]
  const raise=move.start*.45
- const settle=Math.max(0,Math.min(1,(t-move.start-move.active-.02)/.09))
- const heavy=u.combo===2,push=heavy?4:3
+ const settle=Math.max(0,Math.min(1,(t-move.start-move.active-wait)/slow))
+ const heavy=lastCut(u),push=heavy?4:3
  let angle,lean,dip,reach=1
  if(t<raise){
   const f=1-(1-t/raise)**2
-  angle=guardAngle+(cocked-guardAngle)*f;lean=-2*f;dip=(heavy?-1:-.5)*f;reach=f
+  angle=home+(cocked-home)*f;lean=-2*f;dip=(heavy?-1:-.5)*f;reach=f
  }else if(t<move.start){
   // The blade is already moving fast when it lands.
   const f=((t-raise)/(move.start-raise))**1.4
@@ -290,7 +291,7 @@ function cutPose(u){
  }
  const progress=Math.min(1,(angle-cocked)/(end-cocked))
  const ease=settle*settle*(3-2*settle)
- angle+=(guardAngle-angle)*ease
+ angle+=(home-angle)*ease
  return {angle,progress,trail:t>raise,reach:reach*(1-ease),
   lean:lean*(1-ease),dip:dip*(1-ease),lunge:Math.max(0,lean/push)*(1-ease)}
 }
@@ -417,6 +418,8 @@ function flameArc(start,end,progress,fade,heavy,t,radiusAt){
 }
 // Sample each pixel once in blade coordinates so the bevel stays continuous.
 function drawSword(angle,charged,t){
+ if(weapon==='great')return drawGreatsword(angle,charged,t)
+ if(weapon==='epee')return drawEpee(angle,charged,t)
  const dx=Math.cos(angle),dy=Math.sin(angle)
  const tx=round(dx*bladeLength),ty=round(dy*bladeLength)
  if(charged){

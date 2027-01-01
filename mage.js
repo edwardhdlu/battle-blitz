@@ -178,7 +178,8 @@ function mageContact(u,o){
  if(mageStunned(o))return o.clock<cycleTime
  if(mageClimbing(o))return true
  if(!aerialReach(u,o))return false
- breakCrystal(o)
+ // A greatsword goes through more than one.
+ for(let i=kit().tiers?u.tier>2?3:2:1;i>0&&o.crystals>0;i--)breakCrystal(o)
  return true
 }
 function drawCrystals(o){

@@ -47,16 +47,18 @@ main{position:relative}
 #card .parry{padding:3cqw;margin:0 -1.6cqw;background:#143049;box-shadow:inset 0 0 0 max(2px,.5cqw) #4fa9c8}
 #ready{display:block;width:100%;margin:4.6cqw 0 1.6cqw;padding:2.6cqw 0;font-size:6.4cqw;--bg:#693545;--rim:#ff9974}
 #ready:focus-visible,#help:focus-visible{outline:max(2px,.6cqw) solid #fff4cf;outline-offset:1.4cqw}
+#arms{position:absolute;inset:auto 4cqw 2.4cqw;display:flex;gap:2cqw}#arms button{margin:0;padding:1.7cqw 0;font-size:4.5cqw;--bg:#1c1e36;--rim:#565a80;color:#b9b6cf}#arms button.on{--bg:#5c3a1c;--rim:#ffc45c;color:#fff4cf}
 </style>
 <main>
 <div id="arena">
 <section id="bossHud"><div class="row"><span><span id="bossName">OGRE BRUTE</span><span id="stage">LEVEL 1</span></span><span id="bossValue"></span></div><div class="track" id="boss"><i></i><b></b><em id="bellBar" hidden><u></u><u></u><u></u></em></div><div id="pack" hidden><div class="track"><i></i><b></b></div><div class="track"><i></i><b></b></div></div></section>
 <canvas aria-label="Level 1. Ogre Brute. J to attack, K to block, Space to jump. Jump over red attacks."></canvas>
+<div id="arms" role="group" aria-label="Weapon"><button data-arm="sword">SWORD</button><button data-arm="great">GREATSWORD</button><button data-arm="epee">EPEE</button></div>
 </div>
 <section id="stats"><div><div class="row">HEALTH<span id="healthValue"></span></div><div id="hp" class="track"></div></div><div><div class="row">STAMINA<span id="staminaValue"></span></div><div id="stamina" class="track"></div></div></section>
 <section id="hintRow"><p id="hint" aria-live="polite">Tap Attack to begin</p><button id="help" aria-label="How to play">?</button></section>
 <nav>
-<button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span>ATTACK <kbd>J</kbd></span></button>
+<button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span><span id="verb">ATTACK</span> <kbd>J</kbd></span></button>
 <button id="block" data-key="k"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><span>BLOCK <kbd>K</kbd></span></button>
 <button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
 </nav>
@@ -72,5 +74,5 @@ main{position:relative}
 <button id="ready">GOT IT</button>
 </div></div>
 </main>
-<script src="light.js?v=pirates1"></script><script src="art.js?v=pirates1"></script><script src="assassin.js?v=pirates1"></script><script src="mage.js?v=pirates1"></script><script src="golem.js?v=pirates1"></script><script src="duelist.js?v=pirates1"></script><script src="wolves.js?v=pirates1"></script><script src="djinn.js?v=pirates1"></script><script src="gorgon.js?v=pirates1"></script><script src="clay.js?v=pirates1"></script><script src="ogre.js?v=pirates1"></script><script src="knight.js?v=pirates1"></script><script src="wear.js?v=pirates1"></script><script src="hermit.js?v=pirates1"></script><script src="wyvern.js?v=pirates1"></script><script src="mimic.js?v=pirates1"></script><script src="crab.js?v=pirates1"></script><script src="bosun.js?v=pirates1"></script><script src="kraken.js?v=pirates1"></script><script src="captain.js?v=pirates1"></script><script src="endings.js?v=pirates1"></script><script src="howto.js?v=pirates1"></script><script src="game.js?v=pirates1"></script>
+<script src="light.js?v=arms2"></script><script src="art.js?v=arms2"></script><script src="assassin.js?v=arms2"></script><script src="mage.js?v=arms2"></script><script src="golem.js?v=arms2"></script><script src="duelist.js?v=arms2"></script><script src="wolves.js?v=arms2"></script><script src="djinn.js?v=arms2"></script><script src="gorgon.js?v=arms2"></script><script src="clay.js?v=arms2"></script><script src="ogre.js?v=arms2"></script><script src="knight.js?v=arms2"></script><script src="wear.js?v=arms2"></script><script src="hermit.js?v=arms2"></script><script src="wyvern.js?v=arms2"></script><script src="mimic.js?v=arms2"></script><script src="crab.js?v=arms2"></script><script src="bosun.js?v=arms2"></script><script src="kraken.js?v=arms2"></script><script src="captain.js?v=arms2"></script><script src="endings.js?v=arms2"></script><script src="howto.js?v=arms2"></script><script src="weapons.js?v=arms2"></script><script src="game.js?v=arms2"></script>
 </html>

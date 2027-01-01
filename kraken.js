@@ -77,7 +77,7 @@ function advanceKraken(o,dt){
    if(b.barrel){
     noise(1400,300,.1,.4);beep(200,90,.1,.2,'square')
     // Met squarely, it goes back where it came from.
-    if(u.clash>0){a.returned=a.t;a.clean=-9}else krakenStaves(u.x+18,floor-16)
+    if(u.clash>0){sentBack(u);a.returned=a.t;a.clean=-9}else krakenStaves(u.x+18,floor-16)
    }else krakenSlap(.4)
   }
  }

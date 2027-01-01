@@ -115,7 +115,7 @@ function flyCoins(o,dt){
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>spitFlight+.25)gone();continue}
   const [x,y]=coinAt(o,s);u.clash=0;incoming(15,false,false)
-  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(640+o.act.back*90,1280+o.act.back*180,.16,.1)}
+  if(u.clash>0){sentBack(u);s.state='out';s.t=0;s.from=[x,y];beep(640+o.act.back*90,1280+o.act.back*180,.16,.1)}
   else{gone();for(let k=0;k<7;k++)mimicBit(x,y,(k-3)*16,-30-Math.random()*40,k%2?'#f4c050':'#8c5424')}
   if(!u.hp)return
  }

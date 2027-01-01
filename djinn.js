@@ -144,6 +144,7 @@ function meetKnight(o,b){
  }
  b.from=orbAt(o,b);b.state='out';b.t=0;b.lob=b.high=false
  b.to=[djinnX+handMeet[0]*djinnSize,floor-djinnLift+handMeet[1]*djinnSize]
+ if(u.clash>0)sentBack(u)
  if(u.clash<=0){b.T=o.act.twin?2*twinBeat-twinIn:.5;gatherSpark(o,b);return}
  b.n++
  b.T=o.act.twin?2*twinBeat-twinIn:rallyBack(b.n-1)

@@ -217,7 +217,7 @@ function flyShots(o,dt){
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>s.flight+.25)gone();continue}
   const [x,y]=shotAt(o,s);u.clash=0;incoming(10,false,false)
-  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(520+(a.hits||0)*70,1040+(a.hits||0)*140,.16,.1)}
+  if(u.clash>0){sentBack(u);s.state='out';s.t=0;s.from=[x,y];beep(520+(a.hits||0)*70,1040+(a.hits||0)*140,.16,.1)}
   else{gone();for(let k=0;k<10;k++)wyBit(x,y,(k-3)*17,-30-Math.random()*40,k%3?'#5a5464':'#ff8a3c')}
   if(!u.hp)return
  }

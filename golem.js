@@ -106,9 +106,9 @@ function golemContact(u,o,power){
  if(!u.boost){
   noise(2600,900,.09,.3);beep(320,150,.1,.14)
   note('TOO HARD',.4)
-  return u.combo===2?2:1
+  return lastCut(u)?2:1
  }
- widenCrack(o)
+ for(let i=kit().tiers?u.tier-2:1;i>0&&golemArmoured(o);i--)widenCrack(o)
  if(!golemArmoured(o))staggerGolem(o)
  else if(!u.charges&&openingAt(o.clock))cutOpening(o,.16)
  return power

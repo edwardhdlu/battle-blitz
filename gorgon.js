@@ -80,10 +80,10 @@ function advanceGorgon(o,dt){
    if(crossed(look.at-glintLead-.03))beep(1180,1760,.1,.1)
    if(!crossed(look.at))continue
    beep(520,392,look.end-look.at,.09,'sawtooth');noise(3000,1500,look.end-look.at,.12)
-   if(!guardingNow(u)||!u.sharp||u.guard<guardWindow-perfectWindow)continue
+   if(!guardingNow(u)||!u.sharp||u.guard<guardWindow-kit().window)continue
    // Parried like anything else: her own look comes back at her.
    look.cut=true;u.guard=0;u.guardAge=Infinity;blockInputs.clear()
-   u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.3;u.stunFlash=false
+   parried(u);u.stunFlash=false
    note('PERFECT',.45);sparks(u.x+2,u.y-9);ringSteel();freeze=.058;shakeAge=0;shakeStrength=2.6;hud()
    if(look===a.looks[a.looks.length-1])return reflectGaze(o)
   }

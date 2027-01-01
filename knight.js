@@ -60,21 +60,21 @@ function drawHeroBody(u,p){
 const heroShoulder=[-1.5,-13.2],heroReach=10.2
 const heroArcs=[[[-2.05,7.4],[-.08,heroReach],[.62,9.8]],[[1.02,8.6],[.02,heroReach],[-1.5,9.2]],[[-2.3,7.8],[-.04,heroReach],[.68,10]]]
 function heroHand(combo,angle){
- const [a0,a1,a2]=cuts[combo],[h0,h1,h2]=heroArcs[combo],early=(angle-a0)/(a1-a0),[p,q,f]=early<1?[h0,h1,Math.max(0,early)]:[h1,h2,Math.min(1,(angle-a1)/(a2-a1))]
+ const [a0,a1,a2]=kit().cuts[combo],[h0,h1,h2]=kit().arcs[combo],early=(angle-a0)/(a1-a0),[p,q,f]=early<1?[h0,h1,Math.max(0,early)]:[h1,h2,Math.min(1,(angle-a1)/(a2-a1))]
  const h=p[0]+(q[0]-p[0])*f,r=p[1]+(q[1]-p[1])*f;return [heroShoulder[0]+Math.cos(h)*r,heroShoulder[1]+Math.sin(h)*r]
 }
 // The streak follows the real path of the point, so it bends where the arm does.
 function drawHeroTrail(u,swing,fade,heavy,t){
- const fiery=u.boost||u.charges>0,[start,,end]=cuts[u.combo],{progress}=swing,steps=150,at=q=>{const a=start+(end-start)*q,[x,y]=heroHand(u.combo,a);return [x,y,a,bladeLength+(heavy?3.5:1)*Math.sin(q*Math.PI)]}
+ const fiery=weapon==='great'?u.tier>2:u.boost||u.charges>0,blue=weapon==='great'&&u.tier>3?['#f4d0ff','#b070ff','#6a3ad0']:[sky,'#16caff','#3678ff'],[start,,end]=kit().cuts[u.combo],{progress}=swing,steps=weapon==='great'?240:150,at=q=>{const a=start+(end-start)*q,[x,y]=heroHand(u.combo,a);return [x,y,a,kit().length+(heavy?3.5:1)*Math.sin(q*Math.PI)]}
  if(fiery)for(let i=0;i<72*progress;i++){
   const q=i/72;if(q<fade*.86*progress)continue
   const [x,y,a,r]=at(q),flicker=.5+.5*Math.sin(i*.83+(reduced.matches?0:t*44)+Math.sin(i*2.7)),tall=round((2+(heavy?8:6)*flicker*flicker)*(1-fade)),back=Math.sign(end-start)
-  for(let j=0;j<tall;j++)box(x+Math.cos(a-back*j*.05)*(r+j),y+Math.sin(a-back*j*.05)*(r+j)-j*.32,1,1,j>=tall-2?'#3678ff':j>1?'#16caff':sky)
+  for(let j=0;j<tall;j++)box(x+Math.cos(a-back*j*.05)*(r+j),y+Math.sin(a-back*j*.05)*(r+j)-j*.32,1,1,j>=tall-2?blue[2]:j>1?blue[1]:blue[0])
  }
  for(let i=0;i<steps*progress;i++){
   const q=i/steps;if(q<fade*.86*progress)continue
   const [x,y,a,r]=at(q),wide=1+round((heavy?7:4)*(q/progress)**1.5*(1-fade)),tint=heavy?gold:sky
-  for(let j=0;j<wide;j++)box(x+Math.cos(a)*(r-j),y+Math.sin(a)*(r-j),1,1,fiery?(fade>.7?'#3678ff':j<2?'#efffff':sky):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint)
+  for(let j=0;j<wide;j++)box(x+Math.cos(a)*(r-j),y+Math.sin(a)*(r-j),1,1,fiery?(fade>.7?blue[2]:j<2?'#efffff':blue[0]):fade>.7?(heavy?'#bc653f':'#427899'):fade>.33?tint:j<2?'#fff':tint)
  }
 }
 // Beaten, his knees give. He kneels there a moment with his head going down, and then he
@@ -100,8 +100,8 @@ function heroDeath(body){
 // A blow taken square on the shield knocks it back against him. It stays up through the hit.
 function shieldJolt(u){const age=time-(u.metAt??-9);return u.hp&&age>=0&&age<.2?1-easeStep(age,.03,.2):0}
 function knight(u,t){
- const cut=u.swing>0,heavy=u.combo===2,swing=cut?cutPose(u):null,calm=reduced.matches?0:1,k=heroSize
- const fade=cut?Math.min(1,Math.max(0,(moves[u.combo].length-u.swing-moves[u.combo].start-moves[u.combo].active)/.088)):0
+ const cut=u.swing>0,heavy=lastCut(u),swing=cut?cutPose(u):null,move=cut?moveOf(u):null,held=!cut&&u.hp&&u.wind&&u.wind.t>0?u.wind:null,calm=reduced.matches?0:1,k=heroSize
+ const fade=cut?Math.min(1,Math.max(0,(move.length-u.swing-move.start-move.active)/.088)):0
  const recoil=u.hit&&impact>0?round((heavy?3:2)*Math.sin((.24-impact)*32)*Math.pow(impact/.24,2)):0
  const gait=u.floor?(u.gait||0):0,rush=u.rush||0,phase=u.phase||0
  const air=u.floor||!u.hp?0:Math.max(-1,Math.min(1,u.vy/jumpSpeed))*Math.min(1,(floor-u.y)/8)
@@ -118,11 +118,13 @@ function knight(u,t){
  const breath=u.floor&&!cut&&calm?round(.5-.5*Math.cos(t*3.1))*(gait>.3?0:1):0
  const compression=u.floor&&u.landAge<.16?3*u.landForce*Math.sin(Math.PI*Math.sqrt(u.landAge/.16)):0,bob=calm*.8*gait*Math.cos(4*Math.PI*(phase-.055))
  const dip=(cut?swing.dip:breath*.8+gait*.6+bob+air*.8+brace*(1+struck))+compression
- const angle=cut?swing.angle:guardAngle-.72*brace+.7*rush-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*phase)
+ let angle=cut?swing.angle:kit().guard-(weapon==='great'?-.5:.72)*brace+.7*rush-air*.42-flinch*.12+gait*.08*Math.cos(4*Math.PI*phase)
  // Walking, the sword arm swings against the leg beneath it. Hit, it is thrown wide.
- const pump=Math.sin(2*Math.PI*phase)*gait,rest=[6.4+1.6*brace+1.3*pump-1.6*Math.abs(flinch),-8.6-air*1.6-1.4*brace-1.2*Math.abs(flinch)+.5*Math.abs(pump)]
- const hold=cut?swing.reach:0,aim=cut?heroHand(u.combo,!swing.trail?cuts[u.combo][0]:hold<1?cuts[u.combo][2]:angle):rest
+ const pump=Math.sin(2*Math.PI*phase)*gait,rest=[6.4+1.6*brace+1.3*pump-1.6*Math.abs(flinch),-8.6-air*1.6-1.4*brace-1.2*Math.abs(flinch)+.5*Math.abs(pump)];rest[0]+=kit().rest[0];rest[1]+=kit().rest[1]
+ const hold=cut?swing.reach:0,aim=cut?swing.aim||heroHand(u.combo,!swing.trail?kit().cuts[u.combo][0]:hold<1?kit().cuts[u.combo][2]:angle):rest
  let gripX=lean+rest[0]+(aim[0]-rest[0])*hold,gripY=dip+rest[1]+(aim[1]-rest[1])*hold
+ // Charging, it goes up and back over his shoulder, and shakes when it can hold no more.
+ if(held){const f=easeStep(held.t,0,.22),full=held.t>=kit().times[tierCap(u)-1]?calm:0;angle+=(-2.75-angle)*f+.05*full*Math.sin(t*46);gripX+=(lean-3.4-gripX)*f;gripY+=(dip-18.6-gripY)*f+.4*full*Math.sin(t*61)}
  // Feet. On the ground one stays planted while the other swings past it.
  const progress=u.jumping?Math.min(1,Math.max(0,(u.vy+jumpSpeed)/(jumpSpeed+64))):0,tuck=u.jumping?Math.sin(Math.PI*progress)**2:0,lunge=cut?swing.lunge:0
  const feet=[],toe=[]
@@ -150,7 +152,7 @@ function knight(u,t){
  // The scene holds nothing but him at this point.
  if(spriteFlash){c.globalCompositeOperation='source-atop';box(-60,-80,120,120,spriteFlash);c.globalCompositeOperation='source-over'}
  if(block&&u.clash>0&&!u.stunFlash){const radius=round(7+(.24-u.clash)*35);for(let i=0;i<16;i++){const a=i*Math.PI/8;box(4+radius*Math.cos(a),-11+radius*Math.sin(a),2,1,sky)}}
- c.save();c.translate(lean,dip);if(cut&&swing.trail&&fade<1)drawHeroTrail(u,swing,fade,heavy,t);c.restore()
+ c.save();c.translate(lean,dip);if(cut&&swing.trail&&fade<1)swing.thrust?drawThrust(u,swing,fade):drawHeroTrail(u,swing,fade,heavy,t);c.restore()
  if(!dropped&&up<.3&&u.lost!=='sword'){
   c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0||(cut&&u.boost),t)
   box(-2,-2,4,4,heroTrim[0]);box(-1,-1,3,3,heroTrim[1]);box(-1,-1,2,1,heroTrim[3])

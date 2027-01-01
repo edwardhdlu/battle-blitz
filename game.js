@@ -46,7 +46,7 @@ function openingAt(t){
  return t>=start&&t<openingStart+openingLength
 }
 const jumpSpeed=168,riseGravity=478,fallGravity=530
-const guardWindow=.34,perfectWindow=.14,guardCooldown=.18,parryReset=.3
+const guardWindow=.34,guardCooldown=.18,parryReset=.3
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const ui=id=>document.getElementById(id)
 let enemy,player,audio,muted=false,time=0,impact,power,hitDir,freeze,particles,numbers
@@ -110,6 +110,8 @@ function ringSteel(release=false){
 function updateEffects(dt){
  watchWear(enemy)
  impactAge+=dt;player.hurtAge+=dt
+ for(const g of glances)g.age+=dt
+ glances=glances.filter(g=>g.age<.16)
  player.rush=Math.max(0,player.rush-dt/.1)
  if(level===15)updateCaptain(enemy,dt)
  if(level===14)updateKraken(enemy,dt)
@@ -173,8 +175,8 @@ function hud(){
 // Everything he does draws on the same stamina. A perfect parry gives ten back, and so
 // does breaking one of the mage's crystals.
 // A blow with a parry behind it swings itself.
-const swingPrice=u=>u.charges>0?0:swingCost
-let swingCost=5,jumpCost=10,regenTime=.15
+const swingPrice=u=>kit().tiers?(u.wind&&tierOf(u)>2?0:kit().cost):u.charges>0?0:kit().cost
+let jumpCost=10,regenTime=.15
 function spendStamina(u,cost){
  if(u.stamina<cost){
   if(messageTime<=0||message!=='ENRAGED')note('NO STAMINA',.6)
@@ -226,11 +228,11 @@ function reset(walkIn=false,nextLevel=level){
  ui('stage').textContent='LEVEL '+placeOf(level)
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+placeOf(level)+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- leaving=false;stopTune()
+ leaving=false;glances=[];stopTune()
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];crabBits=[];bosunBits=[];krakenBits=[];captainBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,ripostes:[]}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
@@ -247,7 +249,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===6)Object.assign(enemy,{x:116,wake:0,turns:0,phrase:'',attacks:[],howling:null,felled:null,wolves:[0,1].map(coat=>({coat,hp:wolfHP,side:1-coat,base:1-coat,deck:[],struck:9}))})
  scheduleAttack(false)
  slamAge=1;shakeAge=1;shakeStrength=0;power=10;impact=freeze=messageTime=0;impactAge=1;hitDir=1;particles=[];numbers=[];drifting=[]
- state='ready';hud();ui('hint').textContent='Tap Attack to begin'
+ state='ready';showArms();hud();ui('hint').textContent='Tap Attack to begin'
 }
 // Words hold still while they are news, then float up and fade. One that is cut
 // short by the next drifts off out of its way.
@@ -261,7 +263,7 @@ function releaseNote(){
  messageTime=0
 }
 function noteColor(text){
- return ['PERFECT','COUNTER +10','SPLIT OPEN'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
+ return ['PERFECT','COUNTER +10','COUNTER +4','SPLIT OPEN','TIER 3','TIER 4'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
 }
 function drawNotes(){
  const low=level===5||level>=7,y=viewHeight*.78-(low?42:60),x=low?34:72
@@ -283,11 +285,12 @@ function startSwing(u){
   u.attackQueued=false
   // Answering the hermit's bell is free.
   if(!(level===9&&bellListening(enemy))&&!spendStamina(u,swingPrice(u)))return
-  u.combo=u.chain>0?(u.combo+1)%3:0
-  const move=moves[u.combo]
-  u.chain=u.combo===2?0:.95
+  u.tier=kit().tiers?tierOf(u):1
+  u.combo=kit().tiers?+(u.tier>2):u.chain>0?(u.combo+1)%kit().moves.length:0
+  const move=moveOf(u)
+  u.chain=lastCut(u)?0:kit().chain
   u.swing=move.length;u.cool=move.cool;u.hit=false;u.boost=false
-  noise(2950,410,.13,.25)
+  kit().tiers?noise(1500-180*u.tier,160,.24,.3+.05*u.tier):kit().thrusts?noise(5200,1900,.08,.2):noise(2950,410,.13,.25)
   if(level===9)echoSwing(enemy)
 }
 function beginFight(){
@@ -331,6 +334,8 @@ function press(key,source){
   u.guardAge=0
   u.guard=guardWindow;u.guardCool=guardCooldown;u.swing=0;u.boost=false
   noise(1900,430,.08,.12)
+ }else if(key==='j'&&kit().tiers&&!(level===9&&bellListening(enemy))){
+  if(u.stamina<swingPrice(u)&&!u.charges)spendStamina(u,kit().cost);else windUp(u,source)
  }else if(key==='j'&&!guardingNow(u)){
   if(u.cool<=0)startSwing(u)
   else if(u.cool<=.11)u.attackQueued=true
@@ -343,11 +348,12 @@ function press(key,source){
 }
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.key,e.pointerId)}
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>blockInputs.delete(e.pointerId)
- b.onclick=e=>{if(e.detail===0)press(b.dataset.key)}
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{blockInputs.delete(e.pointerId);if(b.dataset.key==='j')letFly(e.pointerId)}
+ b.onclick=e=>{if(e.detail===0){press(b.dataset.key);letFly()}}
 }
 onkeydown=e=>{
  const key=e.key.toLowerCase()
+ if(state==='ready'&&['1','2','3'].includes(key)&&!e.repeat)return takeUp(Object.keys(weapons)[key-1])
  if(!['j','k',' '].includes(key))return
  e.preventDefault()
  if(!e.repeat){press(key,"keyboard");document.querySelector('[data-key="'+key+'"]').classList.add('down')}
@@ -355,11 +361,12 @@ onkeydown=e=>{
 onkeyup=e=>{
  const key=e.key.toLowerCase()
  if(key==='k')blockInputs.delete('keyboard')
+ if(key==='j')letFly('keyboard')
  for(const b of document.querySelectorAll('button'))if(b.dataset.key===key)b.classList.remove('down')
 }
 onblur=()=>{
  player.rushing=false
- player.attackQueued=false
+ player.attackQueued=false;player.wind=null
  if(state==='play'&&!finished())state='paused'
  blockInputs.clear()
  document.querySelectorAll('button').forEach(b=>b.classList.remove('down'))
@@ -411,11 +418,18 @@ function strike(u){
   noise(1800,480,.07,.21);beep(190,85,.09,.09)
   return
  }
- hitDir=u.dir;moveHit=u.combo;u.boost=u.charges>0
- if(u.boost)u.charges--
- const move=moves[moveHit]
- power=move.power+(u.boost?10:0)
- if(level===4)power=golemContact(u,enemy,power)
+ u.boost=kit().tiers?u.tier>2:u.charges>0
+ if(u.boost)u.charges=kit().tiers?0:u.charges-1
+ const move=moveOf(u)
+ if(kit().tiers&&u.tier>2){shakeAge=0;shakeStrength=u.tier}
+ landBlow(u,kit().tiers?kit().tiers[u.tier-1]:move.power+(u.boost?kit().bonus:0))
+}
+// Takes it off him, and sees to everything that follows from that. A reflected blow is not a
+// swing, so nothing that depends on the blade being there happens.
+function landBlow(u,raw,reflected=false){
+ const move=reflected?{stop:.03}:moveOf(u);hitDir=u.dir;moveHit=reflected?0:kit().moves[u.combo].feel??u.combo;power=raw
+ if(reflected){u.boost=false;if(level>=7)enemy.hitAt=[u.x+30,30];if(level===6&&!rightWolf(enemy))return}
+ if(level===4&&!reflected)power=golemContact(u,enemy,power)
  if(level===6)power=woundWolf(enemy,power)
  power=Math.min(enemy.hp,power)
  const wasRed=enraged(enemy),wasHigh=enemy.hp>bossMaxHP/2
@@ -446,10 +460,10 @@ function strike(u){
   rageAge=0
   noise(3200,600,.48,.15)
  }
- impactAge=0;impact=.24;freeze=move.stop
+ impactAge=0;impact=.24;freeze=Math.max(reflected?freeze:0,move.stop)
  if(u.boost){
   ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
-  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':'COUNTER +10',level===4?.6:.34)
+  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':kit().tiers?'TIER '+u.tier:'COUNTER +'+kit().bonus,level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
@@ -461,7 +475,7 @@ function strike(u){
 function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
-  const perfect=u.sharp&&u.guard>=guardWindow-perfectWindow
+  const perfect=u.sharp&&u.guard>=guardWindow-kit().window
   if(!perfect)u.metAt=time
   // A shield that met a blow is ready to parry the next one.
   u.guardAge=Infinity
@@ -476,7 +490,7 @@ function incoming(amount,red,comboHit=true){
     openingLength+=bonus
     cycleTime+=bonus
    }
-   u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(3,u.charges+1);u.clash=.30
+   parried(u)
    felled?note('STAGGERED',1.2):note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
    ringSteel();freeze=.058
    if(level===3&&!u.floor&&enemy.crystals>0)breakCrystal(enemy)
@@ -587,6 +601,7 @@ function step(dt){
  for(const k of ['guard','guardCool','clash','swing','cool','chain','hurt'])u[k]-=dt
  u.guardAge+=dt
  if(u.attackQueued&&u.cool<=0&&!guardingNow(u))startSwing(u)
+ advanceWind(u,dt)
  if(u.stamina<maxStamina&&(u.regen+=dt)>=regenTime){
   u.stamina++;u.regen-=regenTime;hud()
  }
@@ -613,8 +628,9 @@ function step(dt){
  else if(level===3)advanceMage(enemy,dt)
  else if(level===2)advanceAssassin(dt)
  else{advanceBoss(dt);u.dir=enemy.x<u.x?-1:1}
- const move=moves[u.combo],age=move.length-u.swing
+ const move=moveOf(u),age=move.length-u.swing
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
+ if(u.hp)advanceRipostes(u)
 }
 function redAttack(){
  if(level===15)return captainDanger(enemy)
@@ -739,7 +755,7 @@ function draw(){
   c.translate(-u.hitFrom*round((heavy?6:4)*recoil),-round((heavy?2:1)*recoil))
  }
  if(u.hp&&u.swing>0){
-  const move=moves[u.combo],age=move.length-u.swing
+  const move=moveOf(u),age=move.length-u.swing
   const stepIn=easeStep(age,0,move.start)*(1-easeStep(age,move.start+move.active,move.length))
   c.translate(u.dir*round(6*stepIn),0)
  }
@@ -844,7 +860,7 @@ function draw(){
  else if(u.clash>0)parryFlash(u.x+u.dir*14,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
- damageText()
+ drawGlances();drawTiers(u);damageText()
  c.restore()
  let hint=''
  if(state==='ready'&&player.rushing)hint=''
@@ -875,6 +891,7 @@ function draw(){
  if(finished()&&endAge()>=0)drawEnding()
  if(curtain>0){c.globalAlpha=curtain;box(0,0,worldWidth,viewHeight,'#070913');c.globalAlpha=1}
  ui('help').hidden=state!=='ready'&&state!=='paused'
+ arms.hidden=state!=='ready'||player.rushing
  if(ui('hint').textContent!==hint)ui('hint').textContent=hint
  present()
 }
