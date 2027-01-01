@@ -85,8 +85,8 @@ The sword only reaches a wolf that has come in to bite. Parry every bite in a ph
 
 Beat the Twin Wolves or open http://localhost:8010/?level=7. She has 700 HP and stays out of reach until she leaves something lying in front of the knight.
 
-- Bites: the four snakes of her hair strike in turn on an even beat for 10 damage each. Each rears back to the same place and flashes 0.2 seconds before it bites. The last one lies on the flags for 0.85 seconds and can be cut. Parry every bite in the set and she is staggered for about a second and a half instead. Each snake turned to stone makes the set shorter.
-- Gaze: she wears a blind mask, and the one eye on its brow opens and lights up, a thin line finds the knight and the hall darkens. The eye flashes 0.2 seconds before it lands. A perfect parry throws it straight back for 30 damage: she is staggered for about two seconds, and one snake turns to stone and stops biting. The last snake is never petrified. Without a parry, keep the shield up until it ends. Holding it off drains stamina the whole time, 20 for a full look, and the shield drops when less than 10 is left. Any time spent in the open costs 5 damage about six times a second.
+- Bites: the four snakes of her hair strike in turn on an even beat for 10 damage each. Each rears back to the same place and flashes 0.3 seconds before it bites. The last one lies on the flags for 0.85 seconds and can be cut. Parry every bite in the set and she is staggered for about a second and a half instead. Each snake turned to stone makes the set shorter.
+- Gaze: she wears a blind mask, and the one eye on its brow opens and lights up, a thin line finds the knight and the hall darkens. The eye flashes 0.3 seconds before it lands. A perfect parry throws it straight back for 30 damage: she is staggered for about two seconds, and one snake turns to stone and stops biting. The last snake is never petrified. Without a parry, keep the shield up until it ends. Holding it off drains stamina the whole time, 20 for a full look, and the shield drops when less than 10 is left. Any time spent in the open costs 5 damage about six times a second.
 - Tail: jump the red outline to avoid 20 damage, then cut the tail while it lies there.
 
 She always repeats bites, gaze, bites, tail. At half health she screams, ENRAGED flashes up and she turns a fierce, bright green. Whatever is stone stays stone, but new snakes sprout until five are alive. She then repeats bites, two tail sweeps, gaze. The bites come faster and she looks twice, a short glance and then the full stare. Parry the second to stagger her. Beaten, she turns to stone and crumbles. If the knight falls, whatever the cause, her look turns him to stone from the feet up and he is left standing as a statue.
@@ -119,11 +119,11 @@ The third rhythm shatters the bell for another 100 damage. He grabs a shard for 
 
 Beat the Hermit Troll or open http://localhost:8010/?level=10. He has 650 HP and can only be reached when his head is on the ground.
 
-- Bites: three in a row for 10 damage each, in one of two rhythms. His muzzle flashes 0.2 seconds before each. Afterwards he is winded for about a second. Parry every bite in the set and he is staggered for longer.
+- Bites: three in a row for 10 damage each, in one of two rhythms. His muzzle flashes 0.3 seconds before each. Afterwards he is winded for about a second. Parry every bite in the set and he is staggered for longer.
 - Volley: he takes off and rains down stones and fireballs. A perfect parry knocks a stone back at him for 10 damage, and five in one volley (of seven) bring him down for 2.5 seconds. Anything already in the air when he falls still lands, so deal with it first. Fireballs run on along the ground, so jump them. His outline turns red before he spits one.
 - Fire breath: he breathes in, then breathes fire for just over a second. Hold the shield up the whole time. It drains about 20 stamina, and every moment unguarded burns. He is out of breath afterwards.
 - Tail: jump the red outline to avoid 20 damage. He is straight back on his feet afterwards, so there is no opening.
-- Talons: he flies off, then swoops back across the screen for 20 damage. His talons flash 0.2 seconds before. A perfect parry knocks him out of the air for 1.5 seconds.
+- Talons: he flies off, then swoops back across the screen for 20 damage. His talons flash 0.3 seconds before. A perfect parry knocks him out of the air for 1.5 seconds.
 
 He always repeats bites, volley, breath, tail, talons. Below half health he roars once he is back on his feet, and ENRAGED flashes up. He then repeats volley, bites, tail, breath, talons, with four bites, a longer volley of nine stones and three fireballs that takes seven parries to end, two tail sweeps and two passes with his talons.
 
