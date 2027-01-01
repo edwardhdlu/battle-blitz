@@ -1,83 +1,96 @@
 // The Dread Captain. He has been waiting on the shoal beside his ship, with a cutlass, a
-// pistol, and a hole in his chest the size of one coin. He fights in three parts. At low
-// water it is a duel. Then he calls the tide, and it brings waves with it. Then the sun
-// starts to come up, and he has to finish it before it does.
-const captainX=121,captainKnight=53,captainHP=720
-// h comes down over the top, l rises, t is a thrust and s is the pistol.
-const captainSets=[
- {combo:[[['h',1.2],['l',.55]],[['h',1.2],['l',.52],['t',.82]],[['l',1.2],['h',.78]]],shot:[[['s',1.4]]],mixed:[[['h',1.15],['s',.95]]]},
- {combo:[[['h',1.05],['l',.48],['h',.62]],[['l',1.05],['t',.78],['h',.5]]],mixed:[[['h',1.05],['l',.48],['s',.9]],[['s',1.2],['h',.74],['l',.48]]]},
- {combo:[[['h',.95],['l',.48],['h',.48],['t',.74]],[['l',.95],['h',.48],['s',.82],['l',.7]]],mixed:[[['s',1.1],['h',.68],['l',.48],['s',.82]],[['h',.95],['t',.66],['s',.8],['h',.68]]],last:[[['h',.95],['l',.48],['h',.48]]]}
+// pistol, and a hole in his chest the size of one coin. He was the one who taught the
+// duelists: he fights in set rhythms, never stops for breath, and can be cut at any point
+// in them. At low water it is steel and one pistol. Then he calls the tide, and there are
+// waves in the music. Then the sun starts to come up, and he has to finish it before it does.
+const captainX=108,captainKnight=53,captainHP=1100
+// h comes down over the top, l rises, t is a thrust, s is the pistol. These are parried.
+// low is a cut at the ankles and wave is the sea, and those are jumped. Each has its gap
+// after the one before. Every rhythm ends on a blow that can be parried.
+const captainRhythms=[
+ {
+  march:[['h',.9],['l',.5],['h',.5],['l',.5]],
+  // Pairs, and a long thrust to finish.
+  reel:[['h',.9],['l',.4],['h',.66],['l',.4],['t',.7]],
+  parley:[['h',.9],['l',.5],['s',.84],['h',.64],['l',.5]],
+  scuttle:[['h',.9],['l',.5],['low',.9],['t',.8]]
+ },{
+  // One two three, one two three, with the sea under it.
+  waltz:[['h',.9],['l',.4],['h',.4],['t',.7],['l',.4],['h',.4]],
+  undertow:[['h',.9],['l',.5],['wave',1.05],['h',.66],['l',.4]],
+  broadside:[['s',.95],['h',.62],['l',.4],['s',.84],['h',.62],['l',.4]],
+  scuttle:[['h',.9],['l',.4],['h',.4],['low',.9],['t',.76]]
+ },{
+  reel:[['h',.85],['l',.38],['h',.6],['l',.38],['h',.6],['l',.38],['s',.8]],
+  // Two seas, one behind the other.
+  squall:[['wave',1.1],['wave',.95],['h',.64],['l',.38],['h',.38],['t',.7]],
+  volley:[['s',.9],['h',.6],['l',.38],['h',.38],['s',.8],['h',.6],['l',.38]],
+  tempest:[['h',.85],['l',.4],['wave',1.05],['h',.64],['l',.38],['low',.88],['t',.76]],
+  // Every gap shorter than the last, then a held breath before the end.
+  cascade:[['h',.85],['l',.5],['h',.46],['l',.42],['h',.4],['l',.38],['t',.78]]
+ }
 ]
-const captainBags=[['combo','sweep','combo','shot','mixed'],['combo','wave','mixed','sweep'],['combo','last','mixed','wave']]
-const captainOpenFor=[1.1,1,.95],captainRedFor=.62,waveRun=.8,tideCall=1.3,dawnCall=1.2,coinThrown=1.0,coinHome=1.62,foamFrom=2.35,foamFor=1.7
+const captainGlint=.25,captainRest=.74,captainRedFor=.62,waveRun=.8,wavePlunge=.62,tideCall=1.3,dawnCall=1.2,coinThrown=1.0,coinHome=1.62,foamFrom=2.35,foamFor=1.7
 const captainPart=o=>!o.hp?2:o.hp<=bossMaxHP/3?2:o.hp<=bossMaxHP*2/3?1:0
 function startCaptain(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
- o.clock=0;o.act={kind:'idle',t:0,len:.45}
+ o.clock=0;o.act={kind:'idle',t:0,len:.4}
 }
 function captainDo(o,act){o.was=captainStance(o);o.act={t:0,clean:0,...act}}
 function nextCaptainAct(o){
- if(captainPart(o)>o.part)return captainDo(o,{kind:o.part?'dawn':'tide'})
+ const set=captainRhythms[o.part]
  if(!o.bag.length){
-  const bag=[...captainBags[o.part]]
-  while(bag.length)o.bag.push(...bag.splice(Math.floor(Math.random()*bag.length),1))
-  if(o.bag[0]===o.last)o.bag.push(o.bag.shift())
+  o.bag=Object.keys(set)
+  // Each part opens with its plainest rhythm. After that they come in any order.
+  if(o.taught===o.part)for(let i=o.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o.bag[i],o.bag[j]]=[o.bag[j],o.bag[i]]}
+  o.taught=o.part;if(o.bag[0]===o.last)o.bag.push(o.bag.shift())
  }
- const kind=o.last=o.bag.shift(),r=o.part,a={kind,beats:[],reds:[]},sets=captainSets[r][kind]
- if(sets){let t=0;a.beats=sets[o.sets++%sets.length].map(([way,gap])=>({way,at:t+=gap}));a.end=t}
- if(kind==='sweep')a.reds=[{way:'sweep',at:r?1.2:1.3}]
- if(kind==='last')a.reds=[{way:'sweep',at:a.end+1}]
- // The sword goes into the sand first, and the sea answers it.
- if(kind==='wave')a.reds=(r?r>1?[1.7,2.6]:[1.8]:[1.8]).map(at=>({way:'wave',at}))
- if(a.reds.length)a.end=a.reds[a.reds.length-1].at
- a.way=(a.reds.length?a.reds:a.beats).slice(-1)[0].way
- captainDo(o,a)
+ let t=0;const name=o.last=o.bag.shift(),notes=set[name].map(([way,gap],i)=>({way:way==='low'?'sweep':way,gap,i,at:t+=gap})),red=n=>n.way==='sweep'||n.way==='wave'
+ captainDo(o,{kind:'rhythm',name,notes,beats:notes.filter(n=>!red(n)),reds:notes.filter(red),end:t})
 }
-function dazeCaptain(o){captainDo(o,{kind:'dazed',length:1.5});note('STAGGERED',1.2);noise(900,160,.24,.35);beep(170,70,.3,.16,'square')}
-function captainRest(o){captainDo(o,{kind:'idle',len:[.38,.28,.22][o.part]})}
+// A whole rhythm turned aside. He goes down for longer the more blows it took.
+function dazeCaptain(o,n){captainDo(o,{kind:'dazed',length:Math.min(2.5,1.3+.17*n)});note('STAGGERED',1.2);noise(140,40,.5,.5);beep(96,30,.5,.4,'triangle');beep(1500,240,.4,.12);shakeAge=0;shakeStrength=3.6}
 const captainSteel=(v=.4)=>{noise(4200,1600,.06,v);beep(1240,700,.1,v*.3,'triangle')}
 function captainSpray(x,n=10,h=40){for(let i=0;i<n;i++)captainBit(x+(Math.random()-.5)*14,floor-3,(Math.random()-.5)*80,-16-Math.random()*h,i%3?'#7cc8bc':'#e4fff4','drop')}
 function advanceCaptain(o,dt){
- const open=captainOpen(o);if(o.hp&&captainPart(o)>o.part&&(o.act.kind==='idle'||open))captainDo(o,{kind:o.part?'dawn':'tide'})
+ if(o.hp&&captainPart(o)>o.part&&o.act.kind!=='tide'&&o.act.kind!=='dawn')captainDo(o,{kind:o.part?'dawn':'tide'})
  const a=o.act,prev=a.t,u=player;o.clock+=dt;a.t+=dt
  const crossed=t=>prev<t&&a.t>=t
  if(a.kind==='idle'){if(a.t>a.len)nextCaptainAct(o);return}
- if(a.kind==='dazed'){if(a.t>a.length+.2)captainRest(o);return}
+ if(a.kind==='dazed'){if(a.t>a.length+.16)nextCaptainAct(o);return}
  if(a.kind==='tide'||a.kind==='dawn'){
   const call=a.kind==='tide'?tideCall:dawnCall
   if(crossed(.5)){captainSteel(.5);beep(a.kind==='tide'?98:220,a.kind==='tide'?60:440,.9,.2)}
   if(crossed(call)){o.part++;o.bag=[];o.surge=0;note(a.kind==='tide'?'THE TIDE TURNS':'SUNRISE',1.2);shakeAge=0;shakeStrength=4.5;noise(600,90,1.2,.55);if(a.kind==='tide')captainSpray(110,24,70)}
-  if(a.t>call+1)captainRest(o);return
+  if(a.t>call+.7)nextCaptainAct(o);return
  }
  for(const b of a.beats){
-  if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
+  // The flashes climb a scale, so a rhythm can be heard as well as seen.
+  if(crossed(b.at-captainGlint-.02))beep(b.way==='s'?660:820*1.122**b.i,b.way==='s'?990:1030*1.122**b.i,.09,.08)
   if(b.way==='s'){if(crossed(b.at-.5)){noise(2600,1800,.03,.2);beep(520,420,.04,.08,'square')}}
   else if(crossed(b.at-.13))noise(1800,4200,.13,.22)
   if(crossed(b.at)){
    if(b.way==='s'){noise(2400,60,.26,.7);beep(160,40,.18,.34,'square');shakeAge=0;shakeStrength=2;const [x,y]=captainMuzzle(o);for(let i=0;i<9;i++)captainBit(x-3,y,-30-Math.random()*70,-20+Math.random()*26,i%2?'#a8a8b8':'#ffcf70','smoke')}
-   if(u.y<=floor-24)a.clean=-9
-   else{u.clash=0;incoming(b.way==='s'||b.way==='t'?15:10,false,false);if(u.clash>0){a.clean++;if(b.way==='s'){const [x,y]=captainMuzzle(o);captainBit(u.x+18,floor-16,(x-u.x)*5,(y-floor+16)*5-20,'#fff4c8','ball')}}else a.clean=-9}
+   if(u.y<=floor-24&&!guardingNow(u))a.clean=-99
+   else{u.clash=0;incoming(b.way==='s'||b.way==='t'?15:10,false,false);if(u.clash>0){a.clean++;if(b.way==='s'){const [x,y]=captainMuzzle(o);captainBit(u.x+18,floor-16,(x-u.x)*5,(y-floor+16)*5-20,'#fff4c8','ball')}}else a.clean=-99}
    if(!u.hp)return
    if(b.way!=='s')captainSteel(.34)
   }
  }
  for(const s of a.reds){
   if(crossed(s.at-captainRedFor))beep(110,330,.5,.12)
-  if(s.way==='wave'){if(crossed(s.at-waveRun))noise(300,900,.8,.5)}else if(crossed(s.at-.14))noise(900,3200,.2,.4)
-  if(crossed(s.at)){if(s.way==='wave'){captainSpray(u.x+6,16,50);noise(700,140,.4,.5)}else{captainSteel(.3);captainSpray(u.x+14,8,20)}if(u.y>floor-12){incoming(20,true,false);if(!u.hp)return}}
+  if(s.way==='wave'){
+   if(crossed(s.at-waveRun))noise(300,900,.8,.5)
+   if(crossed(s.at-wavePlunge)){noise(700,120,.16,.5);beep(130,60,.2,.2);shakeAge=0;shakeStrength=2.2;captainSpray(captainX-26,10,36)}
+  }else if(crossed(s.at-.14))noise(900,3200,.2,.4)
+  // Caught by one, the knight has lost the rhythm.
+  if(crossed(s.at)){if(s.way==='wave'){captainSpray(u.x+6,16,50);noise(700,140,.4,.5)}else{captainSteel(.3);captainSpray(u.x+14,8,20)}if(u.y>floor-12){a.clean=-99;incoming(20,true,false);if(!u.hp)return}}
  }
- if(a.kind==='wave'&&crossed(.72)){noise(700,120,.16,.5);beep(130,60,.2,.2);shakeAge=0;shakeStrength=2.6;captainSpray(captainX-20,12,40)}
- if(!a.reds.length&&a.beats.length>1&&a.t>a.end+.12&&a.clean===a.beats.length)return dazeCaptain(o)
- if(a.kind==='shot'&&a.t>a.end+.12&&a.clean===1)return dazeCaptain(o)
- if(a.t>a.end+captainOpenFor[o.part]+.18)captainRest(o)
+ if(a.t>a.end+.1&&a.clean===a.beats.length)return dazeCaptain(o,a.notes.length)
+ if(a.t>a.end+captainRest)nextCaptainAct(o)
 }
-function captainOpen(o){
- const a=o.act,s=a?.t;if(!a)return false
- if(a.kind==='dazed')return s>.1&&s<a.length+.04
- return a.end!==undefined&&s>a.end+.16&&s<a.end+captainOpenFor[o.part]+.03
-}
-function captainContact(u,o){if(!captainOpen(o))return false;o.hitAt=[u.x+28,30];return true}
+// He never has his guard up. Only calling on the sea or the sun puts him out of reach.
+function captainContact(u,o){if(o.act?.kind==='tide'||o.act?.kind==='dawn')return false;o.hitAt=[u.x+28,30];return true}
 function captainStruck(){noise(1200,260,.08,.3);for(let i=0;i<6;i++)captainBit(player.x+28,floor-28,20+Math.random()*50,-20-Math.random()*50,i%2?'#5ce8c4':'#1c4a48','drop')}
 function captainDanger(o){const a=o.act;return !!a?.reds?.some(s=>a.t>s.at-captainRedFor&&a.t<s.at)}
 function endCaptain(o){o.was=captainStance({...o,hp:1})}
@@ -104,23 +117,23 @@ function updateCaptain(o,dt){
 const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:22,ny:-31,sa:.85,fx:-9,fy:-27,pa:-1.5,nf:12,nl:0,ff:-11,fl:0}
 const captainPoses={
  h0:{lean:-.14,dx:2,nx:-13,ny:-66,sa:1.45,fx:14,fy:-36,pa:-.6,nf:13,ff:-14},
- h1:{lean:.3,dx:12,nx:28,ny:-32,sa:-.42,fx:-14,fy:-36,pa:-2,nf:20,ff:-18,jaw:.5},
+ h1:{lean:.3,dx:0,nx:28,ny:-32,sa:-.42,fx:-14,fy:-36,pa:-2,nf:20,ff:-18,jaw:.5},
  l0:{lean:-.08,dx:3,nx:-1,ny:-35,sa:-1.85,fx:16,fy:-38,pa:-.5,nf:14,ff:-15},
- l1:{lean:.16,dx:12,nx:29,ny:-38,sa:-.38,fx:-14,fy:-34,pa:-2,nf:20,ff:-17,jaw:.5},
- l2:{lean:-.06,dx:10,nx:24,ny:-60,sa:1,fx:-12,fy:-34,pa:-2,nf:19,ff:-17},
+ l1:{lean:.16,dx:0,nx:29,ny:-38,sa:-.38,fx:-14,fy:-34,pa:-2,nf:20,ff:-17,jaw:.5},
+ l2:{lean:-.06,dx:-2,nx:24,ny:-60,sa:1,fx:-12,fy:-34,pa:-2,nf:19,ff:-17},
  t0:{lean:-.14,dx:-8,nx:-4,ny:-42,sa:-.06,fx:20,fy:-48,pa:.4,nf:16,ff:-16},
- t1:{lean:.36,dx:14,nx:31,ny:-30,sa:-.32,fx:-20,fy:-40,pa:-2.4,nf:23,ff:-20,jaw:.5},
- s0:{lean:-.1,dx:-6,nx:-3,ny:-28,sa:-.9,fx:28,fy:-46,pa:.1,nf:13,ff:-13},
- s1:{lean:-.22,dx:-9,nx:-5,ny:-30,sa:-.9,fx:25,fy:-54,pa:.75,nf:13,ff:-14,jaw:.4},
+ t1:{lean:.36,dx:1,nx:31,ny:-30,sa:-.32,fx:-20,fy:-40,pa:-2.4,nf:23,ff:-20,jaw:.5},
+ s0:{lean:-.1,dx:-9,nx:-3,ny:-28,sa:-.9,fx:28,fy:-46,pa:.1,nf:13,ff:-13},
+ s1:{lean:-.22,dx:-12,nx:-5,ny:-30,sa:-.9,fx:25,fy:-54,pa:.75,nf:13,ff:-14,jaw:.4},
  w0:{lean:-.02,dx:-4,dy:7,nx:-14,ny:-17,sa:-3.03,fx:18,fy:-34,pa:-.3,nf:18,ff:-18},
- w1:{lean:.38,dx:10,dy:9,nx:31,ny:-15,sa:-.16,fx:-18,fy:-30,pa:-2.4,nf:23,ff:-20,jaw:.5},
- w2:{lean:.3,dx:12,dy:8,nx:22,ny:-24,sa:.9,fx:-16,fy:-30,pa:-2.2,nf:23,ff:-20},
+ w1:{lean:.38,dx:-2,dy:9,nx:31,ny:-15,sa:-.16,fx:-18,fy:-30,pa:-2.4,nf:23,ff:-20,jaw:.5},
+ w2:{lean:.3,dx:0,dy:8,nx:22,ny:-24,sa:.9,fx:-16,fy:-30,pa:-2.2,nf:23,ff:-20},
  up:{lean:-.1,dx:2,nx:-13,ny:-74,sa:1.5,fx:-18,fy:-44,pa:-2.6,nf:14,ff:-14,jaw:.7,ht:-.2},
- stab:{lean:.3,dx:8,dy:6,nx:24,ny:-25,sa:-1.45,fx:12,fy:-28,pa:-1.2,nf:19,ff:-17,jaw:.5},
- spent:{lean:.4,dx:22,dy:6,nx:20,ny:-20,sa:-.72,fx:-4,fy:-20,pa:-1.7,nf:17,ff:-17,jaw:.5,hx:1,hy:3,ht:.16},
- daze:{lean:.3,dx:24,dy:5,nx:16,ny:-20,sa:-.8,fx:-8,fy:-20,pa:-1.8,nf:16,ff:-16,jaw:.7,hx:1,hy:4,ht:.2},
- kneel:{lean:.1,dx:10,dy:15,nx:-5,ny:-16,sa:-.42,fx:4,fy:-14,pa:-1.6,nf:13,ff:-16,jaw:.1,hx:1,hy:3,ht:.2},
- peace:{lean:-.08,dx:10,dy:15,nx:-7,ny:-15,sa:-.42,fx:-6,fy:-15,pa:-1.6,nf:13,ff:-16,jaw:0,ht:-.24}
+ stab:{lean:.3,dx:2,dy:6,nx:24,ny:-25,sa:-1.45,fx:12,fy:-28,pa:-1.2,nf:19,ff:-17,jaw:.5},
+ spent:{lean:.4,dx:6,dy:6,nx:20,ny:-20,sa:-.72,fx:-4,fy:-20,pa:-1.7,nf:17,ff:-17,jaw:.5,hx:1,hy:3,ht:.16},
+ daze:{lean:.3,dx:9,dy:5,nx:16,ny:-20,sa:-.8,fx:-8,fy:-20,pa:-1.8,nf:16,ff:-16,jaw:.7,hx:1,hy:4,ht:.2},
+ kneel:{lean:.1,dx:4,dy:15,nx:-5,ny:-16,sa:-.42,fx:4,fy:-14,pa:-1.6,nf:13,ff:-16,jaw:.1,hx:1,hy:3,ht:.2},
+ peace:{lean:-.08,dx:4,dy:15,nx:-7,ny:-15,sa:-.42,fx:-6,fy:-15,pa:-1.6,nf:13,ff:-16,jaw:0,ht:-.24}
 }
 const capPose=n=>({...captainRestful,...captainPoses[n]})
 function captainStance(o){
@@ -129,19 +142,22 @@ function captainStance(o){
  if(!o.hp){const t=deathAge,w=o.was||p;p=poseMix(w,capPose('kneel'),easeStep(t,.06,.52)**1.3);p.lean+=calm*.02*Math.sin(t*3);p=poseMix(p,capPose('peace'),easeStep(t,coinHome+.1,coinHome+.7));return p}
  if(!player.hp){const t=deathAge;p=poseMix(o.was||p,p,easeStep(t,0,.3));const f=easeStep(t,.4,.7)*(1-easeStep(t,1.9,2.3)),ha=calm*Math.abs(Math.sin((t-.5)*8));p=poseMix(p,{...p,lean:-.16,ht:-.3,jaw:.3+.7*ha,hy:-2*ha,nx:24,ny:-26,sa:-1.1},f);return p}
  if(!a)return p
- const late=a.end+captainOpenFor[o.part],settle=()=>{const f=E(a.end+.1,a.end+.28)*(1-E(late,late+.18));if(a.kind==='wave')to('stab',f);to('spent',a.kind==='wave'?f*.0:f);if(a.kind==='wave')p.dx+=14*f;if(f>0){p.dy+=calm*f*Math.sin(s*10);p.hy+=calm*f*Math.sin(s*10-.6)}}
- ;(a.beats||[]).forEach((b,i)=>{
-  const d=s-b.at,gap=i?b.at-a.beats[i-1].at:1.2,w=b.way,back=Math.min(.35,gap*.72),next=a.beats[i+1],hold=next?Math.min(.16,(next.at-b.at)*.3):.14
-  to(w+'0',easeStep(d,-Math.min(.85,gap*.95),-back+.02)*(w==='s'?d<0?1:0:1-easeStep(d,-.16,-.005)))
-  if(w==='s'){if(d>=0)p=poseMix(p,poseMix(capPose('s0'),capPose('s1'),easeStep(d,.01,.08)),1-easeStep(d,.16,.38))}
-  else{to(w+'1',easeStep(d,-.16,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
- })
- ;(a.reds||[]).forEach(q=>{
-  const d=s-q.at
-  if(q.way==='sweep'){to('w0',easeStep(d,-.9,-.45)*(1-easeStep(d,-.14,-.03)));if(d>-.5&&d<-.14)p.dx+=calm*.6*Math.sin(s*60);to('w1',easeStep(d,-.14,0)*(1-easeStep(d,.03,.14)));to('w2',easeStep(d,.05,.16)*(1-easeStep(d,.2,.36)))}
- })
- if(a.kind==='wave'){to('up',E(.1,.45)*(1-E(.6,.72)));to('stab',E(.6,.72)*(1-E(late,late+.18)))}
- if(a.end!==undefined)settle()
+ for(const b of a.notes||[]){
+  const d=s-b.at,gap=b.gap,w=b.way,back=Math.min(.37,gap*.74),next=a.notes[b.i+1],hold=next?Math.min(.16,next.gap*.3):.14
+  if(w==='sweep'){
+   to('w0',easeStep(d,-Math.min(.86,gap*.95),-.45)*(1-easeStep(d,-.14,-.03)));if(d>-.45&&d<-.14)p.dx+=calm*.6*Math.sin(s*60)
+   to('w1',easeStep(d,-.14,0)*(1-easeStep(d,.03,.14)));to('w2',easeStep(d,.05,.16)*(1-easeStep(d,.2,.36)))
+  }else if(w==='wave'){
+   // The sword goes into the sand, and the sea answers it.
+   to('up',easeStep(d,-gap*.95,-wavePlunge-.14)*(1-easeStep(d,-wavePlunge-.12,-wavePlunge)));to('stab',easeStep(d,-wavePlunge-.12,-wavePlunge)*(1-easeStep(d,-.06,.12)))
+  }else{
+   to(w+'0',easeStep(d,-Math.min(.85,gap*.95),-back+.02)*(w==='s'?d<0?1:0:1-easeStep(d,-.16,-.005)))
+   if(w==='s'){if(d>=0)p=poseMix(p,poseMix(capPose('s0'),capPose('s1'),easeStep(d,.01,.08)),1-easeStep(d,.16,.38))}
+   else{to(w+'1',easeStep(d,-.16,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
+  }
+ }
+ // A breath between one rhythm and the next, no more.
+ if(a.end!==undefined)to('spent',.55*E(a.end+.16,a.end+.32)*(1-E(a.end+captainRest-.16,a.end+captainRest)))
  if(a.kind==='dazed'){const f=E(0,.18)*(1-E(a.length,a.length+.18));to('daze',f);p.lean+=calm*f*.06*Math.sin(s*5);p.hx+=calm*f*2*Math.sin(s*5+.7)}
  if(a.kind==='tide'||a.kind==='dawn'){const call=a.kind==='tide'?tideCall:dawnCall;to('up',E(.1,.5)*(1-E(call+.5,call+.85)));if(s>.5&&s<call+.4)p.dx+=calm*.5*Math.sin(s*50)}
  if(o.was&&s<.14)p=poseMix(o.was,p,easeStep(s,0,.14))
@@ -244,10 +260,10 @@ function drawCaptainFront(o){
  const a=o.act,t=reduced.matches?0:time;c.save()
  if(o.hp&&a&&!finished()){
   const p=captainStance(o)
-  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-glintLead))/.115;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
+  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-captainGlint))/.1;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
   if(!reduced.matches)for(const b of [...(a.beats||[]).filter(q=>'hl'.includes(q.way)),...(a.reds||[]).filter(q=>q.way==='sweep')]){
    // The cut itself, left in the air a moment.
-   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-18,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-20,floor-40,44]:[-2.2,0,o.x-22,floor-8,50]
+   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-5,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-7,floor-40,44]:[-2.2,0,o.x-9,floor-8,50]
    for(let i=0;i<40;i++){const q=i/39;if(q>f)break;const w=A+(Z-A)*q,flat=b.way==='sweep'?.16:1;c.globalAlpha=k*q*q;for(const e of [0,2,4])box(round(cx-Math.cos(w)*(r-e*q*1.5)),round(cy-Math.sin(w)*(r-e*q*1.5)*flat),2,2,e?'#9cf0dc':'#f4fffa')}
   }
   c.globalAlpha=1

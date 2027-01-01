@@ -8831,85 +8831,98 @@ function drawDeck(t,o){
 }
 const deckart=new Image();deckart.src='data:image/png;base64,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'
 </script><script>// The Dread Captain. He has been waiting on the shoal beside his ship, with a cutlass, a
-// pistol, and a hole in his chest the size of one coin. He fights in three parts. At low
-// water it is a duel. Then he calls the tide, and it brings waves with it. Then the sun
-// starts to come up, and he has to finish it before it does.
-const captainX=121,captainKnight=53,captainHP=720
-// h comes down over the top, l rises, t is a thrust and s is the pistol.
-const captainSets=[
- {combo:[[['h',1.2],['l',.55]],[['h',1.2],['l',.52],['t',.82]],[['l',1.2],['h',.78]]],shot:[[['s',1.4]]],mixed:[[['h',1.15],['s',.95]]]},
- {combo:[[['h',1.05],['l',.48],['h',.62]],[['l',1.05],['t',.78],['h',.5]]],mixed:[[['h',1.05],['l',.48],['s',.9]],[['s',1.2],['h',.74],['l',.48]]]},
- {combo:[[['h',.95],['l',.48],['h',.48],['t',.74]],[['l',.95],['h',.48],['s',.82],['l',.7]]],mixed:[[['s',1.1],['h',.68],['l',.48],['s',.82]],[['h',.95],['t',.66],['s',.8],['h',.68]]],last:[[['h',.95],['l',.48],['h',.48]]]}
+// pistol, and a hole in his chest the size of one coin. He was the one who taught the
+// duelists: he fights in set rhythms, never stops for breath, and can be cut at any point
+// in them. At low water it is steel and one pistol. Then he calls the tide, and there are
+// waves in the music. Then the sun starts to come up, and he has to finish it before it does.
+const captainX=108,captainKnight=53,captainHP=1100
+// h comes down over the top, l rises, t is a thrust, s is the pistol. These are parried.
+// low is a cut at the ankles and wave is the sea, and those are jumped. Each has its gap
+// after the one before. Every rhythm ends on a blow that can be parried.
+const captainRhythms=[
+ {
+  march:[['h',.9],['l',.5],['h',.5],['l',.5]],
+  // Pairs, and a long thrust to finish.
+  reel:[['h',.9],['l',.4],['h',.66],['l',.4],['t',.7]],
+  parley:[['h',.9],['l',.5],['s',.84],['h',.64],['l',.5]],
+  scuttle:[['h',.9],['l',.5],['low',.9],['t',.8]]
+ },{
+  // One two three, one two three, with the sea under it.
+  waltz:[['h',.9],['l',.4],['h',.4],['t',.7],['l',.4],['h',.4]],
+  undertow:[['h',.9],['l',.5],['wave',1.05],['h',.66],['l',.4]],
+  broadside:[['s',.95],['h',.62],['l',.4],['s',.84],['h',.62],['l',.4]],
+  scuttle:[['h',.9],['l',.4],['h',.4],['low',.9],['t',.76]]
+ },{
+  reel:[['h',.85],['l',.38],['h',.6],['l',.38],['h',.6],['l',.38],['s',.8]],
+  // Two seas, one behind the other.
+  squall:[['wave',1.1],['wave',.95],['h',.64],['l',.38],['h',.38],['t',.7]],
+  volley:[['s',.9],['h',.6],['l',.38],['h',.38],['s',.8],['h',.6],['l',.38]],
+  tempest:[['h',.85],['l',.4],['wave',1.05],['h',.64],['l',.38],['low',.88],['t',.76]],
+  // Every gap shorter than the last, then a held breath before the end.
+  cascade:[['h',.85],['l',.5],['h',.46],['l',.42],['h',.4],['l',.38],['t',.78]]
+ }
 ]
-const captainBags=[['combo','sweep','combo','shot','mixed'],['combo','wave','mixed','sweep'],['combo','last','mixed','wave']]
-const captainOpenFor=[1.1,1,.95],captainRedFor=.62,waveRun=.8,tideCall=1.3,dawnCall=1.2,coinThrown=1.0,coinHome=1.62,foamFrom=2.35,foamFor=1.7
+const captainGlint=.25,captainRest=.74,captainRedFor=.62,waveRun=.8,wavePlunge=.62,tideCall=1.3,dawnCall=1.2,coinThrown=1.0,coinHome=1.62,foamFrom=2.35,foamFor=1.7
 const captainPart=o=>!o.hp?2:o.hp<=bossMaxHP/3?2:o.hp<=bossMaxHP*2/3?1:0
 function startCaptain(o){
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
- o.clock=0;o.act={kind:'idle',t:0,len:.45}
+ o.clock=0;o.act={kind:'idle',t:0,len:.4}
 }
 function captainDo(o,act){o.was=captainStance(o);o.act={t:0,clean:0,...act}}
 function nextCaptainAct(o){
- if(captainPart(o)>o.part)return captainDo(o,{kind:o.part?'dawn':'tide'})
+ const set=captainRhythms[o.part]
  if(!o.bag.length){
-  const bag=[...captainBags[o.part]]
-  while(bag.length)o.bag.push(...bag.splice(Math.floor(Math.random()*bag.length),1))
-  if(o.bag[0]===o.last)o.bag.push(o.bag.shift())
+  o.bag=Object.keys(set)
+  // Each part opens with its plainest rhythm. After that they come in any order.
+  if(o.taught===o.part)for(let i=o.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o.bag[i],o.bag[j]]=[o.bag[j],o.bag[i]]}
+  o.taught=o.part;if(o.bag[0]===o.last)o.bag.push(o.bag.shift())
  }
- const kind=o.last=o.bag.shift(),r=o.part,a={kind,beats:[],reds:[]},sets=captainSets[r][kind]
- if(sets){let t=0;a.beats=sets[o.sets++%sets.length].map(([way,gap])=>({way,at:t+=gap}));a.end=t}
- if(kind==='sweep')a.reds=[{way:'sweep',at:r?1.2:1.3}]
- if(kind==='last')a.reds=[{way:'sweep',at:a.end+1}]
- // The sword goes into the sand first, and the sea answers it.
- if(kind==='wave')a.reds=(r?r>1?[1.7,2.6]:[1.8]:[1.8]).map(at=>({way:'wave',at}))
- if(a.reds.length)a.end=a.reds[a.reds.length-1].at
- a.way=(a.reds.length?a.reds:a.beats).slice(-1)[0].way
- captainDo(o,a)
+ let t=0;const name=o.last=o.bag.shift(),notes=set[name].map(([way,gap],i)=>({way:way==='low'?'sweep':way,gap,i,at:t+=gap})),red=n=>n.way==='sweep'||n.way==='wave'
+ captainDo(o,{kind:'rhythm',name,notes,beats:notes.filter(n=>!red(n)),reds:notes.filter(red),end:t})
 }
-function dazeCaptain(o){captainDo(o,{kind:'dazed',length:1.5});note('STAGGERED',1.2);noise(900,160,.24,.35);beep(170,70,.3,.16,'square')}
-function captainRest(o){captainDo(o,{kind:'idle',len:[.38,.28,.22][o.part]})}
+// A whole rhythm turned aside. He goes down for longer the more blows it took.
+function dazeCaptain(o,n){captainDo(o,{kind:'dazed',length:Math.min(2.5,1.3+.17*n)});note('STAGGERED',1.2);noise(140,40,.5,.5);beep(96,30,.5,.4,'triangle');beep(1500,240,.4,.12);shakeAge=0;shakeStrength=3.6}
 const captainSteel=(v=.4)=>{noise(4200,1600,.06,v);beep(1240,700,.1,v*.3,'triangle')}
 function captainSpray(x,n=10,h=40){for(let i=0;i<n;i++)captainBit(x+(Math.random()-.5)*14,floor-3,(Math.random()-.5)*80,-16-Math.random()*h,i%3?'#7cc8bc':'#e4fff4','drop')}
 function advanceCaptain(o,dt){
- const open=captainOpen(o);if(o.hp&&captainPart(o)>o.part&&(o.act.kind==='idle'||open))captainDo(o,{kind:o.part?'dawn':'tide'})
+ if(o.hp&&captainPart(o)>o.part&&o.act.kind!=='tide'&&o.act.kind!=='dawn')captainDo(o,{kind:o.part?'dawn':'tide'})
  const a=o.act,prev=a.t,u=player;o.clock+=dt;a.t+=dt
  const crossed=t=>prev<t&&a.t>=t
  if(a.kind==='idle'){if(a.t>a.len)nextCaptainAct(o);return}
- if(a.kind==='dazed'){if(a.t>a.length+.2)captainRest(o);return}
+ if(a.kind==='dazed'){if(a.t>a.length+.16)nextCaptainAct(o);return}
  if(a.kind==='tide'||a.kind==='dawn'){
   const call=a.kind==='tide'?tideCall:dawnCall
   if(crossed(.5)){captainSteel(.5);beep(a.kind==='tide'?98:220,a.kind==='tide'?60:440,.9,.2)}
   if(crossed(call)){o.part++;o.bag=[];o.surge=0;note(a.kind==='tide'?'THE TIDE TURNS':'SUNRISE',1.2);shakeAge=0;shakeStrength=4.5;noise(600,90,1.2,.55);if(a.kind==='tide')captainSpray(110,24,70)}
-  if(a.t>call+1)captainRest(o);return
+  if(a.t>call+.7)nextCaptainAct(o);return
  }
  for(const b of a.beats){
-  if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
+  // The flashes climb a scale, so a rhythm can be heard as well as seen.
+  if(crossed(b.at-captainGlint-.02))beep(b.way==='s'?660:820*1.122**b.i,b.way==='s'?990:1030*1.122**b.i,.09,.08)
   if(b.way==='s'){if(crossed(b.at-.5)){noise(2600,1800,.03,.2);beep(520,420,.04,.08,'square')}}
   else if(crossed(b.at-.13))noise(1800,4200,.13,.22)
   if(crossed(b.at)){
    if(b.way==='s'){noise(2400,60,.26,.7);beep(160,40,.18,.34,'square');shakeAge=0;shakeStrength=2;const [x,y]=captainMuzzle(o);for(let i=0;i<9;i++)captainBit(x-3,y,-30-Math.random()*70,-20+Math.random()*26,i%2?'#a8a8b8':'#ffcf70','smoke')}
-   if(u.y<=floor-24)a.clean=-9
-   else{u.clash=0;incoming(b.way==='s'||b.way==='t'?15:10,false,false);if(u.clash>0){a.clean++;if(b.way==='s'){const [x,y]=captainMuzzle(o);captainBit(u.x+18,floor-16,(x-u.x)*5,(y-floor+16)*5-20,'#fff4c8','ball')}}else a.clean=-9}
+   if(u.y<=floor-24&&!guardingNow(u))a.clean=-99
+   else{u.clash=0;incoming(b.way==='s'||b.way==='t'?15:10,false,false);if(u.clash>0){a.clean++;if(b.way==='s'){const [x,y]=captainMuzzle(o);captainBit(u.x+18,floor-16,(x-u.x)*5,(y-floor+16)*5-20,'#fff4c8','ball')}}else a.clean=-99}
    if(!u.hp)return
    if(b.way!=='s')captainSteel(.34)
   }
  }
  for(const s of a.reds){
   if(crossed(s.at-captainRedFor))beep(110,330,.5,.12)
-  if(s.way==='wave'){if(crossed(s.at-waveRun))noise(300,900,.8,.5)}else if(crossed(s.at-.14))noise(900,3200,.2,.4)
-  if(crossed(s.at)){if(s.way==='wave'){captainSpray(u.x+6,16,50);noise(700,140,.4,.5)}else{captainSteel(.3);captainSpray(u.x+14,8,20)}if(u.y>floor-12){incoming(20,true,false);if(!u.hp)return}}
+  if(s.way==='wave'){
+   if(crossed(s.at-waveRun))noise(300,900,.8,.5)
+   if(crossed(s.at-wavePlunge)){noise(700,120,.16,.5);beep(130,60,.2,.2);shakeAge=0;shakeStrength=2.2;captainSpray(captainX-26,10,36)}
+  }else if(crossed(s.at-.14))noise(900,3200,.2,.4)
+  // Caught by one, the knight has lost the rhythm.
+  if(crossed(s.at)){if(s.way==='wave'){captainSpray(u.x+6,16,50);noise(700,140,.4,.5)}else{captainSteel(.3);captainSpray(u.x+14,8,20)}if(u.y>floor-12){a.clean=-99;incoming(20,true,false);if(!u.hp)return}}
  }
- if(a.kind==='wave'&&crossed(.72)){noise(700,120,.16,.5);beep(130,60,.2,.2);shakeAge=0;shakeStrength=2.6;captainSpray(captainX-20,12,40)}
- if(!a.reds.length&&a.beats.length>1&&a.t>a.end+.12&&a.clean===a.beats.length)return dazeCaptain(o)
- if(a.kind==='shot'&&a.t>a.end+.12&&a.clean===1)return dazeCaptain(o)
- if(a.t>a.end+captainOpenFor[o.part]+.18)captainRest(o)
+ if(a.t>a.end+.1&&a.clean===a.beats.length)return dazeCaptain(o,a.notes.length)
+ if(a.t>a.end+captainRest)nextCaptainAct(o)
 }
-function captainOpen(o){
- const a=o.act,s=a?.t;if(!a)return false
- if(a.kind==='dazed')return s>.1&&s<a.length+.04
- return a.end!==undefined&&s>a.end+.16&&s<a.end+captainOpenFor[o.part]+.03
-}
-function captainContact(u,o){if(!captainOpen(o))return false;o.hitAt=[u.x+28,30];return true}
+// He never has his guard up. Only calling on the sea or the sun puts him out of reach.
+function captainContact(u,o){if(o.act?.kind==='tide'||o.act?.kind==='dawn')return false;o.hitAt=[u.x+28,30];return true}
 function captainStruck(){noise(1200,260,.08,.3);for(let i=0;i<6;i++)captainBit(player.x+28,floor-28,20+Math.random()*50,-20-Math.random()*50,i%2?'#5ce8c4':'#1c4a48','drop')}
 function captainDanger(o){const a=o.act;return !!a?.reds?.some(s=>a.t>s.at-captainRedFor&&a.t<s.at)}
 function endCaptain(o){o.was=captainStance({...o,hp:1})}
@@ -8936,23 +8949,23 @@ function updateCaptain(o,dt){
 const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:22,ny:-31,sa:.85,fx:-9,fy:-27,pa:-1.5,nf:12,nl:0,ff:-11,fl:0}
 const captainPoses={
  h0:{lean:-.14,dx:2,nx:-13,ny:-66,sa:1.45,fx:14,fy:-36,pa:-.6,nf:13,ff:-14},
- h1:{lean:.3,dx:12,nx:28,ny:-32,sa:-.42,fx:-14,fy:-36,pa:-2,nf:20,ff:-18,jaw:.5},
+ h1:{lean:.3,dx:0,nx:28,ny:-32,sa:-.42,fx:-14,fy:-36,pa:-2,nf:20,ff:-18,jaw:.5},
  l0:{lean:-.08,dx:3,nx:-1,ny:-35,sa:-1.85,fx:16,fy:-38,pa:-.5,nf:14,ff:-15},
- l1:{lean:.16,dx:12,nx:29,ny:-38,sa:-.38,fx:-14,fy:-34,pa:-2,nf:20,ff:-17,jaw:.5},
- l2:{lean:-.06,dx:10,nx:24,ny:-60,sa:1,fx:-12,fy:-34,pa:-2,nf:19,ff:-17},
+ l1:{lean:.16,dx:0,nx:29,ny:-38,sa:-.38,fx:-14,fy:-34,pa:-2,nf:20,ff:-17,jaw:.5},
+ l2:{lean:-.06,dx:-2,nx:24,ny:-60,sa:1,fx:-12,fy:-34,pa:-2,nf:19,ff:-17},
  t0:{lean:-.14,dx:-8,nx:-4,ny:-42,sa:-.06,fx:20,fy:-48,pa:.4,nf:16,ff:-16},
- t1:{lean:.36,dx:14,nx:31,ny:-30,sa:-.32,fx:-20,fy:-40,pa:-2.4,nf:23,ff:-20,jaw:.5},
- s0:{lean:-.1,dx:-6,nx:-3,ny:-28,sa:-.9,fx:28,fy:-46,pa:.1,nf:13,ff:-13},
- s1:{lean:-.22,dx:-9,nx:-5,ny:-30,sa:-.9,fx:25,fy:-54,pa:.75,nf:13,ff:-14,jaw:.4},
+ t1:{lean:.36,dx:1,nx:31,ny:-30,sa:-.32,fx:-20,fy:-40,pa:-2.4,nf:23,ff:-20,jaw:.5},
+ s0:{lean:-.1,dx:-9,nx:-3,ny:-28,sa:-.9,fx:28,fy:-46,pa:.1,nf:13,ff:-13},
+ s1:{lean:-.22,dx:-12,nx:-5,ny:-30,sa:-.9,fx:25,fy:-54,pa:.75,nf:13,ff:-14,jaw:.4},
  w0:{lean:-.02,dx:-4,dy:7,nx:-14,ny:-17,sa:-3.03,fx:18,fy:-34,pa:-.3,nf:18,ff:-18},
- w1:{lean:.38,dx:10,dy:9,nx:31,ny:-15,sa:-.16,fx:-18,fy:-30,pa:-2.4,nf:23,ff:-20,jaw:.5},
- w2:{lean:.3,dx:12,dy:8,nx:22,ny:-24,sa:.9,fx:-16,fy:-30,pa:-2.2,nf:23,ff:-20},
+ w1:{lean:.38,dx:-2,dy:9,nx:31,ny:-15,sa:-.16,fx:-18,fy:-30,pa:-2.4,nf:23,ff:-20,jaw:.5},
+ w2:{lean:.3,dx:0,dy:8,nx:22,ny:-24,sa:.9,fx:-16,fy:-30,pa:-2.2,nf:23,ff:-20},
  up:{lean:-.1,dx:2,nx:-13,ny:-74,sa:1.5,fx:-18,fy:-44,pa:-2.6,nf:14,ff:-14,jaw:.7,ht:-.2},
- stab:{lean:.3,dx:8,dy:6,nx:24,ny:-25,sa:-1.45,fx:12,fy:-28,pa:-1.2,nf:19,ff:-17,jaw:.5},
- spent:{lean:.4,dx:22,dy:6,nx:20,ny:-20,sa:-.72,fx:-4,fy:-20,pa:-1.7,nf:17,ff:-17,jaw:.5,hx:1,hy:3,ht:.16},
- daze:{lean:.3,dx:24,dy:5,nx:16,ny:-20,sa:-.8,fx:-8,fy:-20,pa:-1.8,nf:16,ff:-16,jaw:.7,hx:1,hy:4,ht:.2},
- kneel:{lean:.1,dx:10,dy:15,nx:-5,ny:-16,sa:-.42,fx:4,fy:-14,pa:-1.6,nf:13,ff:-16,jaw:.1,hx:1,hy:3,ht:.2},
- peace:{lean:-.08,dx:10,dy:15,nx:-7,ny:-15,sa:-.42,fx:-6,fy:-15,pa:-1.6,nf:13,ff:-16,jaw:0,ht:-.24}
+ stab:{lean:.3,dx:2,dy:6,nx:24,ny:-25,sa:-1.45,fx:12,fy:-28,pa:-1.2,nf:19,ff:-17,jaw:.5},
+ spent:{lean:.4,dx:6,dy:6,nx:20,ny:-20,sa:-.72,fx:-4,fy:-20,pa:-1.7,nf:17,ff:-17,jaw:.5,hx:1,hy:3,ht:.16},
+ daze:{lean:.3,dx:9,dy:5,nx:16,ny:-20,sa:-.8,fx:-8,fy:-20,pa:-1.8,nf:16,ff:-16,jaw:.7,hx:1,hy:4,ht:.2},
+ kneel:{lean:.1,dx:4,dy:15,nx:-5,ny:-16,sa:-.42,fx:4,fy:-14,pa:-1.6,nf:13,ff:-16,jaw:.1,hx:1,hy:3,ht:.2},
+ peace:{lean:-.08,dx:4,dy:15,nx:-7,ny:-15,sa:-.42,fx:-6,fy:-15,pa:-1.6,nf:13,ff:-16,jaw:0,ht:-.24}
 }
 const capPose=n=>({...captainRestful,...captainPoses[n]})
 function captainStance(o){
@@ -8961,19 +8974,22 @@ function captainStance(o){
  if(!o.hp){const t=deathAge,w=o.was||p;p=poseMix(w,capPose('kneel'),easeStep(t,.06,.52)**1.3);p.lean+=calm*.02*Math.sin(t*3);p=poseMix(p,capPose('peace'),easeStep(t,coinHome+.1,coinHome+.7));return p}
  if(!player.hp){const t=deathAge;p=poseMix(o.was||p,p,easeStep(t,0,.3));const f=easeStep(t,.4,.7)*(1-easeStep(t,1.9,2.3)),ha=calm*Math.abs(Math.sin((t-.5)*8));p=poseMix(p,{...p,lean:-.16,ht:-.3,jaw:.3+.7*ha,hy:-2*ha,nx:24,ny:-26,sa:-1.1},f);return p}
  if(!a)return p
- const late=a.end+captainOpenFor[o.part],settle=()=>{const f=E(a.end+.1,a.end+.28)*(1-E(late,late+.18));if(a.kind==='wave')to('stab',f);to('spent',a.kind==='wave'?f*.0:f);if(a.kind==='wave')p.dx+=14*f;if(f>0){p.dy+=calm*f*Math.sin(s*10);p.hy+=calm*f*Math.sin(s*10-.6)}}
- ;(a.beats||[]).forEach((b,i)=>{
-  const d=s-b.at,gap=i?b.at-a.beats[i-1].at:1.2,w=b.way,back=Math.min(.35,gap*.72),next=a.beats[i+1],hold=next?Math.min(.16,(next.at-b.at)*.3):.14
-  to(w+'0',easeStep(d,-Math.min(.85,gap*.95),-back+.02)*(w==='s'?d<0?1:0:1-easeStep(d,-.16,-.005)))
-  if(w==='s'){if(d>=0)p=poseMix(p,poseMix(capPose('s0'),capPose('s1'),easeStep(d,.01,.08)),1-easeStep(d,.16,.38))}
-  else{to(w+'1',easeStep(d,-.16,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
- })
- ;(a.reds||[]).forEach(q=>{
-  const d=s-q.at
-  if(q.way==='sweep'){to('w0',easeStep(d,-.9,-.45)*(1-easeStep(d,-.14,-.03)));if(d>-.5&&d<-.14)p.dx+=calm*.6*Math.sin(s*60);to('w1',easeStep(d,-.14,0)*(1-easeStep(d,.03,.14)));to('w2',easeStep(d,.05,.16)*(1-easeStep(d,.2,.36)))}
- })
- if(a.kind==='wave'){to('up',E(.1,.45)*(1-E(.6,.72)));to('stab',E(.6,.72)*(1-E(late,late+.18)))}
- if(a.end!==undefined)settle()
+ for(const b of a.notes||[]){
+  const d=s-b.at,gap=b.gap,w=b.way,back=Math.min(.37,gap*.74),next=a.notes[b.i+1],hold=next?Math.min(.16,next.gap*.3):.14
+  if(w==='sweep'){
+   to('w0',easeStep(d,-Math.min(.86,gap*.95),-.45)*(1-easeStep(d,-.14,-.03)));if(d>-.45&&d<-.14)p.dx+=calm*.6*Math.sin(s*60)
+   to('w1',easeStep(d,-.14,0)*(1-easeStep(d,.03,.14)));to('w2',easeStep(d,.05,.16)*(1-easeStep(d,.2,.36)))
+  }else if(w==='wave'){
+   // The sword goes into the sand, and the sea answers it.
+   to('up',easeStep(d,-gap*.95,-wavePlunge-.14)*(1-easeStep(d,-wavePlunge-.12,-wavePlunge)));to('stab',easeStep(d,-wavePlunge-.12,-wavePlunge)*(1-easeStep(d,-.06,.12)))
+  }else{
+   to(w+'0',easeStep(d,-Math.min(.85,gap*.95),-back+.02)*(w==='s'?d<0?1:0:1-easeStep(d,-.16,-.005)))
+   if(w==='s'){if(d>=0)p=poseMix(p,poseMix(capPose('s0'),capPose('s1'),easeStep(d,.01,.08)),1-easeStep(d,.16,.38))}
+   else{to(w+'1',easeStep(d,-.16,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
+  }
+ }
+ // A breath between one rhythm and the next, no more.
+ if(a.end!==undefined)to('spent',.55*E(a.end+.16,a.end+.32)*(1-E(a.end+captainRest-.16,a.end+captainRest)))
  if(a.kind==='dazed'){const f=E(0,.18)*(1-E(a.length,a.length+.18));to('daze',f);p.lean+=calm*f*.06*Math.sin(s*5);p.hx+=calm*f*2*Math.sin(s*5+.7)}
  if(a.kind==='tide'||a.kind==='dawn'){const call=a.kind==='tide'?tideCall:dawnCall;to('up',E(.1,.5)*(1-E(call+.5,call+.85)));if(s>.5&&s<call+.4)p.dx+=calm*.5*Math.sin(s*50)}
  if(o.was&&s<.14)p=poseMix(o.was,p,easeStep(s,0,.14))
@@ -9076,10 +9092,10 @@ function drawCaptainFront(o){
  const a=o.act,t=reduced.matches?0:time;c.save()
  if(o.hp&&a&&!finished()){
   const p=captainStance(o)
-  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-glintLead))/.115;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
+  for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-captainGlint))/.1;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
   if(!reduced.matches)for(const b of [...(a.beats||[]).filter(q=>'hl'.includes(q.way)),...(a.reds||[]).filter(q=>q.way==='sweep')]){
    // The cut itself, left in the air a moment.
-   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-18,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-20,floor-40,44]:[-2.2,0,o.x-22,floor-8,50]
+   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-5,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-7,floor-40,44]:[-2.2,0,o.x-9,floor-8,50]
    for(let i=0;i<40;i++){const q=i/39;if(q>f)break;const w=A+(Z-A)*q,flat=b.way==='sweep'?.16:1;c.globalAlpha=k*q*q;for(const e of [0,2,4])box(round(cx-Math.cos(w)*(r-e*q*1.5)),round(cy-Math.sin(w)*(r-e*q*1.5)*flat),2,2,e?'#9cf0dc':'#f4fffa')}
   }
   c.globalAlpha=1
@@ -9553,7 +9569,7 @@ function reset(walkIn=false,nextLevel=level){
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
  if(level===5)Object.assign(enemy,{x:104,wake:0,lost:{},trail:null,felled:null,stage:0,taught:-1,blades:0,bladeAge:[],flare:9,summoning:null,broken:null,attack:null,attacks:[]})
- if(level===15)Object.assign(enemy,{x:captainX,act:null,part:0,tide:0,dawn:0,bag:[],last:'',sets:0,was:null,jolt:9,surge:9,hitAt:[0,0]})
+ if(level===15)Object.assign(enemy,{x:captainX,act:null,part:0,taught:-1,tide:0,dawn:0,bag:[],last:'',was:null,jolt:9,surge:9,hitAt:[0,0]})
  if(level===14)Object.assign(enemy,{x:krakenX,act:null,raged:false,bag:[],last:'',sets:0,turns:0,was:null,jolt:9,surge:9,sting:9,hitAt:[0,0]})
  if(level===13)Object.assign(enemy,{x:bosunX,act:null,raged:false,bag:[],last:'',throws:0,swings:0,was:null,wasAnchor:null,jolt:9,surge:9,hitAt:[0,0]})
  if(level===12)Object.assign(enemy,{x:crabX,act:null,raged:false,loot:null,posed:null,from:null,shown:null,duels:0,gloats:0,prised:0,bag:[],last:'grab',sets:0,jolt:9,knock:9,surge:9,hitAt:[0,0]})

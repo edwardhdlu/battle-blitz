@@ -174,10 +174,12 @@ At half health it hauls its head up against the deck, lashes faster, slams with 
 
 ## Level 15 · Dread Captain
 
-Beat the Drowned Kraken or open http://localhost:8010/?level=15. He has 720 HP and fights in three parts.
+Beat the Drowned Kraken or open http://localhost:8010/?level=15. He has 1100 HP and fights the way the Spectral Duelist does: in set rhythms, and every swing lands on him, so parry a beat, slash, and parry the next. The flash comes 0.25 seconds before each blow and its note climbs through the rhythm.
 
-- **Low water:** cutlass combos (10 a cut, 15 a thrust), a pistol shot (15, parry it) and a low **sweep** (red outline, 20, jump it).
-- **The tide, from two thirds health:** longer combos that mix in the pistol, and **waves** (red outline, 20, jump them) that roll in when he drives his sword into the sand.
-- **Sunrise, from one third:** faster again, waves in pairs, and flurries that end in a sweep.
+Cuts and pairs of cuts deal 10 damage, thrusts and pistol shots 15. A low **sweep** and a **wave** are outlined in red, deal 20 and have to be jumped. Parry every blow of a rhythm, and jump what is red, to stagger him for 1.8 to 2.5 seconds, longer for longer rhythms. Every rhythm ends on a blow to parry.
 
-Beaten, he gets his coin back.
+- **Low water:** a march, a reel in pairs, one with a shot in the middle and one with a sweep.
+- **The tide, from two thirds health:** a waltz, a broadside of shots and pairs, and waves that roll in when he drives his sword into the sand.
+- **Sunrise, from one third:** rhythms of up to seven beats, two waves in a row, and a cascade that speeds up before a held finish.
+
+He cannot be hurt while he calls the tide or the sun. Beaten, he gets his coin back.
