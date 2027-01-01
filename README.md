@@ -164,13 +164,13 @@ Parry everything in a throw or a swing, and jump the drag, to stagger him. At ha
 
 ## Level 14 · Drowned Kraken
 
-Beat the Drowned Bosun or open http://localhost:8010/?level=14. It has 660 HP. The fight is on the deck of the captured boat, and an arm that has struck lies on the boards for about a second, where it can be cut.
+Beat the Drowned Bosun or open http://localhost:8010/?level=14. It has 660 HP. The fight is on the deck of the captured boat. At first there are only two great tentacles and a light under the water. One that has struck lies on the boards for about a second, where it can be cut.
 
-- **Lash:** two or three blows from alternating arms (10 each). Parry them all to bring its head down on the deck.
+- **Lash:** two or three blows from alternating arms (10 each). Parry them all to stagger it.
 - **Slam:** red outline, 20 damage. Jump it.
-- **Barrel:** 15 damage. A perfect parry knocks it back into its eye and staggers it.
+- **Barrel:** 15 damage. It is in the air for 0.6 seconds. A perfect parry knocks it back into the arm that threw it, or into its eye, and staggers it.
 
-At half health it hauls its head up against the deck, lashes faster, slams with both arms, follows lashes with a slam, and **bites** (15).
+At 60% health the tentacles slide away, the sea goes quiet, and the rest of it comes up: a deep-sea squid with one lamp of an eye. From then on it lashes faster, always slams twice, follows lashes with a slam, and **bites** (15).
 
 ## Level 15 · Dread Captain
 

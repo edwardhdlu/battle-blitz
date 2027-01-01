@@ -33,6 +33,7 @@ const captainRhythms=[
 const captainGlint=.25,captainRest=.74,captainRedFor=.62,waveRun=.8,wavePlunge=.62,tideCall=1.3,dawnCall=1.2,coinThrown=1.0,coinHome=1.62,foamFrom=2.35,foamFor=1.7
 const captainPart=o=>!o.hp?2:o.hp<=bossMaxHP/3?2:o.hp<=bossMaxHP*2/3?1:0
 function startCaptain(o){
+ o.shown=null
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
  o.clock=0;o.act={kind:'idle',t:0,len:.4}
 }
@@ -97,6 +98,7 @@ function endCaptain(o){o.was=captainStance({...o,hp:1})}
 let captainBits=[]
 function captainBit(x,y,vx,vy,color,kind){if(captainBits.length<260)captainBits.push({x,y,vx,vy,color,kind,spin:Math.random()*6,life:kind==='foam'?1+Math.random()*1.2:kind==='smoke'?.3+Math.random()*.5:kind==='ball'?.2:.35+Math.random()*.4})}
 function updateCaptain(o,dt){
+ if(player.hp&&o.hp)o.shown=captainStance(o)
  for(const k of ['jolt','surge'])o[k]+=dt
  o.tide+=((o.part>0?1:0)-o.tide)*Math.min(1,dt*1.5);o.dawn+=((!o.hp&&deathAge>.6?1:o.part>1?.55:0)-o.dawn)*Math.min(1,dt*(o.hp?.8:1.3))
  for(const s of captainBits){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;if(s.kind==='foam'){s.vy-=12*dt;s.vx+=8*Math.sin(s.spin+s.life*5)*dt}else if(s.kind==='smoke'){s.vx*=.94;s.vy-=20*dt}else if(s.kind!=='ball')s.vy+=280*dt}
@@ -152,7 +154,7 @@ function captainHold(o){
  const calm=reduced.matches?0:1,a=o.act,s=a?.t||0,E=(x,y)=>easeStep(s,x,y),br=calm*Math.sin(time*2)
  let p={...captainRestful,dy:br*.5,ny:-42+br*.4,sa:.95+br*.03,hy:br*.4};const to=(n,f)=>{p=poseMix(p,capPose(n),f)}
  if(!o.hp){const t=deathAge,w=o.was||p;p=poseMix(w,capPose('kneel'),easeStep(t,.06,.52)**1.3);p.lean+=calm*.02*Math.sin(t*3);p=poseMix(p,capPose('peace'),easeStep(t,coinHome+.1,coinHome+.7));return p}
- if(!player.hp){const t=deathAge;p=poseMix(o.was||p,p,easeStep(t,0,.3));const f=easeStep(t,.4,.7)*(1-easeStep(t,1.9,2.3)),ha=calm*Math.abs(Math.sin((t-.5)*8));p=poseMix(p,{...p,lean:-.16,ht:-.3,jaw:.3+.7*ha,hy:-2*ha,nx:24,ny:-36,sa:-1.1},f);return p}
+ if(!player.hp){const t=deathAge;p=poseMix(o.shown||o.was||p,p,easeStep(t,0,.3));const f=easeStep(t,.4,.7)*(1-easeStep(t,1.9,2.3)),ha=calm*Math.abs(Math.sin((t-.5)*8));p=poseMix(p,{...p,lean:-.16,ht:-.3,jaw:.3+.7*ha,hy:-2*ha,nx:24,ny:-36,sa:-1.1},f);return p}
  if(!a)return p
  let over=0
  for(const b of a.notes||[]){
