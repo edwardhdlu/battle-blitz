@@ -133,7 +133,7 @@ const krakenArms={
 }
 // The head: where it is, how far it has been pulled up, how it leans, its mouth and its eye.
 // Far too big to be seen all at once. Measured from a point at the edge of the picture.
-const krakenHeads={up:{x:0,y:-3,turn:0,jaw:.15,lid:.15},bite:{x:-21,y:1,turn:.1,jaw:0,lid:.3},gape:{x:9,y:-10,turn:-.1,jaw:1,lid:0},slump:{x:-17,y:9,turn:.2,jaw:.5,lid:.5},roar:{x:2,y:-12,turn:-.1,jaw:1,lid:0},sunk:{x:8,y:215,turn:0,jaw:.5,lid:.4}}
+const krakenHeads={up:{x:0,y:-3,turn:0,jaw:.15,lid:.15},bite:{x:-21,y:1,turn:.1,jaw:0,lid:.3},gape:{x:9,y:-10,turn:-.1,jaw:1,lid:0},slump:{x:-17,y:9,turn:.2,jaw:.5,lid:.5},roar:{x:2,y:-12,turn:-.1,jaw:1,lid:0},sunk:{x:8,y:276,turn:0,jaw:.5,lid:.4}}
 const krakenAt=151,krakenTall=1.75
 const armSink=(P,d)=>d>0?P.map(([x,y])=>[x,y+d]):P
 const armMix=(p,q,f)=>f<=0?p:p.map(([x,y],i)=>[x+(q[i][0]-x)*f,y+(q[i][1]-y)*f])
@@ -176,7 +176,7 @@ function krakenLook(o){
  }
  if(a.kind==='haul'){
   // Up off the boards and straight down into the sea, and then back with the rest of it.
-  const out=E(surfaceAt,surfaceAt+.46);arm('a','rise',up?1-E(surfaceAt+.2,surfaceAt+.45):E(0,.36));arm('b','rise',up?1-E(surfaceAt+.25,surfaceAt+.5):E(.06,.42))
+  const out=E(surfaceAt-.06,surfaceAt+.56);arm('a','rise',up?1-E(surfaceAt+.2,surfaceAt+.45):E(0,.36));arm('b','rise',up?1-E(surfaceAt+.25,surfaceAt+.5):E(.06,.42))
   const d=up?150*(1-out):150*E(.3,1)**1.3;A=armSink(A,d);B=armSink(B,d)
   // One and then the other comes back to bring it down on the deck, and goes with the wreck.
   if(!up)boatBreaks.forEach((at,i)=>{
@@ -207,20 +207,21 @@ function krakenBarrel(o){
 }
 // Black going to teal, and lights of its own.
 const krakenSkin=['#03070c','#07151c','#0e2830','#1a464a','#2f7872','#76ccb4'],krakenPale=['#0a3a3c','#14706c','#3cc4ac','#c8fff0'],krakenFar=['#03070c','#061016','#0b1e26','#133238','#1f5250'],krakenTeeth=['#4a3a34','#94806c','#d4c4a0','#fff4d8'],krakenHurt=['#02080a','#c8fff0']
-const krakenSheet=[170,240,100,205],krakenIron=['#14161c','#343842','#5c6270','#98a0ac']
+const krakenSheet=[180,312,106,278],krakenIron=['#14161c','#343842','#5c6270','#98a0ac']
 // A line that stays whole at this size.
 function krakenLine(P,color,wide=0){clayCurve(P,44).forEach(([x,y])=>{markAt(x,y,color);if(wide)markAt(x+wide,y,color)})}
 function krakenHead(stage,g,lid,dead){
- const S=krakenSkin,ring=(x,y,r,f=1)=>[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>[x+r*Math.cos(i*Math.PI/6),y+r*f*Math.sin(i*Math.PI/6)]),J=P=>P.map(([x,y])=>{const [a,b]=spun([x-4,y+7],.42*g);return [a+4,b-7+1.6*g]}),lit=(x,y,r,on)=>puff(ring(x,y,r),on?['#0c5048','#2cb4a0','#a0ffe8','#eafff8']:[S[1],S[3]],{R:2,edge:false})
+ const S=krakenSkin,F=krakenFar,ring=(x,y,r,f=1)=>[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>[x+r*Math.cos(i*Math.PI/6),y+r*f*Math.sin(i*Math.PI/6)]),J=P=>P.map(([x,y])=>{const [a,b]=spun([x-4,y+7],.42*g);return [a+4,b-7+1.6*g]}),lit=(x,y,r,on)=>puff(ring(x,y,r),on?['#0c5048','#2cb4a0','#a0ffe8','#eafff8']:[S[1],S[3]],{R:2,edge:false})
  const scar=P=>{krakenLine(P,krakenHurt[0],.6);krakenLine(P.map(([x,y])=>[x+1.2,y]),'#3cc4ac')}
  // The body goes up and back, out of sight.
- puff([[-34,24],[-44,-20],[-40,-70],[-26,-112],[-8,-112],[3,-70],[14,-49],[21,-28],[21,-4],[14,22],[-6,28]],S,{R:18,gain:.92,spec:.45,tex:[3,.09],soft:S[0]})
- for(const P of [[[-2,-58],[-10,-76],[-13,-100]],[[-10,-52],[-19,-72],[-21,-100]],[[-22,-20],[-24,-44],[-30,-66]]])krakenLine(P,S[1])
- ;[[-5,-70],[-8,-82],[-10,-95],[-14,-62],[-18,-78],[-10,-48],[-16,-36],[-17,-22],[-12,-10],[-24,-52]].forEach(([x,y],i)=>lit(x,y,i%3?1.2:1.7,!dead&&i%4>=stage))
+ slab([[-12,-154],[8,-142],[27,-116],[14,-117],[2,-124]],S.slice(0,5),{R:5,spec:.3,soft:S[0]});slab([[-12,-154],[-34,-136],[-52,-108],[-38,-112],[-26,-122]],F,{R:5,soft:S[0]})
+ puff([[-46,24],[-54,-30],[-50,-84],[-30,-126],[-12,-154],[1,-130],[11,-110],[18,-88],[21,-64],[22,-44],[21,-26],[21,-4],[14,22],[-6,28]],S,{R:26,gain:.74,spec:.5,tex:[3,.09],soft:S[0]})
+ for(const P of [[[12,-56],[6,-76],[7,-104]],[[2,-54],[-6,-76],[-5,-106]],[[-10,-50],[-17,-72],[-17,-104]],[[-22,-20],[-24,-44],[-30,-66]]])krakenLine(P,S[1])
+ ;[[14,-70],[12,-84],[9,-98],[4,-68],[1,-82],[-1,-97],[-5,-70],[-10,-86],[-14,-62],[-18,-78],[-10,-48],[-16,-36],[-17,-22],[-12,-10],[-24,-52]].forEach(([x,y],i)=>lit(x,y,i%3?1.2:1.7,!dead&&i%4>=stage))
  for(const [x,y,r] of [[-8,-20,2.2],[-12,-27,1.6],[-6,-14,1.5],[-15,-15,1.8],[-3,-60,1.8],[1,-64,1.3]]){puff(ring(x,y,r),barnacle,{R:2,soft:S[0]});puff(ring(x,y-.3,r*.4),['#16181c'],{edge:false})}
  // Others have tried.
- rod([[-6,-44,1.6],[2,-61,1.5],[9,-76,1.5]],['#2c1c14','#5c4028','#94704c'],{R:1.4,soft:S[0]});rod([[-12,-80,1.5],[0,-90,1.5],[7,-94,1.4]],['#2c1c14','#5c4028','#94704c'],{R:1.4,soft:S[0]})
- krakenLine([[2,-61],[10,-56],[14,-62],[19,-60]],'#8c7c5c')
+ rod([[3,-60,1.6],[15,-74,1.5],[27,-86,1.5]],['#2c1c14','#5c4028','#94704c'],{R:1.4,soft:S[0]});rod([[6,-92,1.5],[18,-99,1.5],[25,-101,1.4]],['#2c1c14','#5c4028','#94704c'],{R:1.4,soft:S[0]})
+ krakenLine([[15,-74],[21,-66],[25,-70],[30,-62]],'#8c7c5c')
  if(stage>0)scar([[-8,-66],[-3,-58],[-9,-50],[-4,-44]])
  if(stage>1)scar([[-14,-34],[-7,-29],[-11,-21],[-5,-16]])
  if(stage>2){scar([[-6,-92],[-1,-82],[-6,-76],[0,-69]]);scar([[18,-22],[13,-19],[16,-15]])}
@@ -274,11 +275,12 @@ function drawKraken(o){
  const P=q=>q.map(([x,y])=>[x-X,y]),g=Math.round(Math.max(0,h.jaw)*4)/4,lid=Math.round(h.lid*4)/4,turn=Math.round(h.turn*20)/20
  c.save();c.beginPath();const edge=round(deckEdge(o));c.rect(-40,-240,40+edge,240+floor+1);for(let x=edge;x<156;x+=2)c.rect(x,-240,2,240+round(krakenSea(x,t))+1);c.clip();c.imageSmoothingEnabled=false
  clayBegin(1);krakenLimb(P(b),true,cut,k);clayShow(X,floor);if(keg?.held)krakenKeg(keg)
- if(up){
-  if(h.y<200){const f=krakenFace(stage,g,lid,turn,!o.hp&&h.lid>=1);c.drawImage(clayPicture(f),round(krakenAt+h.x)-f.ox,round(floor+h.y)-f.oy)}
+ // His jaws come forward over the near arm, never the other way about.
+ if(up){clayBegin(1);krakenLimb(P(a),false,cut,k);clayShow(X,floor)
+  if(h.y<270){const f=krakenFace(stage,g,lid,turn,!o.hp&&h.lid>=1);c.drawImage(clayPicture(f),round(krakenAt+h.x)-f.ox,round(floor+h.y)-f.oy)}
   if(o.hp||h.lid<1){const [x,y]=krakenEye(o);c.save();c.globalCompositeOperation='source-atop';drawGlow(round(x),round(y),30,'#5cecd0',.3*(1-h.lid*.6)*(1+.15*Math.sin(t*3)));c.restore()}
  }
- clayBegin(1);krakenLimb(P(a),false,cut,k);clayShow(X,floor);if(keg&&!keg.held)krakenKeg(keg)
+ if(!up){clayBegin(1);krakenLimb(P(a),false,cut,k);clayShow(X,floor)}if(keg&&!keg.held)krakenKeg(keg)
  c.restore()
 }
 // Something down there, looking up. It gets nearer as the arms take a beating.
