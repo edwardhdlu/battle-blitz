@@ -8922,8 +8922,8 @@ function advanceCaptain(o,dt){
  if(a.t>a.end+captainRest)nextCaptainAct(o)
 }
 // He never has his guard up. Only calling on the sea or the sun puts him out of reach.
-function captainContact(u,o){if(o.act?.kind==='tide'||o.act?.kind==='dawn')return false;o.hitAt=[u.x+28,30];return true}
-function captainStruck(){noise(1200,260,.08,.3);for(let i=0;i<6;i++)captainBit(player.x+28,floor-28,20+Math.random()*50,-20-Math.random()*50,i%2?'#5ce8c4':'#1c4a48','drop')}
+function captainContact(u,o){if(o.act?.kind==='tide'||o.act?.kind==='dawn')return false;o.hitAt=[u.x+28,36];return true}
+function captainStruck(){noise(1200,260,.08,.3);for(let i=0;i<6;i++)captainBit(player.x+28,floor-34,20+Math.random()*50,-20-Math.random()*50,i%2?'#5ce8c4':'#1c4a48','drop')}
 function captainDanger(o){const a=o.act;return !!a?.reds?.some(s=>a.t>s.at-captainRedFor&&a.t<s.at)}
 function endCaptain(o){o.was=captainStance({...o,hp:1})}
 let captainBits=[]
@@ -8946,33 +8946,33 @@ function updateCaptain(o,dt){
 
 // How he holds himself, forward toward the knight and up from between his feet. sa is the
 // way the blade points, pa the pistol: nought is at the knight, and it turns up from there.
-const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:22,ny:-31,sa:.85,fx:-9,fy:-27,pa:-1.5,nf:12,nl:0,ff:-11,fl:0}
+const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:23,ny:-42,sa:.95,fx:-10,fy:-38,pa:-1.5,nf:11,nl:0,ff:-13,fl:0}
 const captainPoses={
- h0:{lean:-.14,dx:2,nx:-13,ny:-66,sa:1.45,fx:14,fy:-36,pa:-.6,nf:13,ff:-14},
- h1:{lean:.3,dx:0,nx:28,ny:-32,sa:-.42,fx:-14,fy:-36,pa:-2,nf:20,ff:-18,jaw:.5},
- l0:{lean:-.08,dx:3,nx:-1,ny:-35,sa:-1.85,fx:16,fy:-38,pa:-.5,nf:14,ff:-15},
- l1:{lean:.16,dx:0,nx:29,ny:-38,sa:-.38,fx:-14,fy:-34,pa:-2,nf:20,ff:-17,jaw:.5},
- l2:{lean:-.06,dx:-2,nx:24,ny:-60,sa:1,fx:-12,fy:-34,pa:-2,nf:19,ff:-17},
- t0:{lean:-.14,dx:-8,nx:-4,ny:-42,sa:-.06,fx:20,fy:-48,pa:.4,nf:16,ff:-16},
- t1:{lean:.36,dx:1,nx:31,ny:-30,sa:-.32,fx:-20,fy:-40,pa:-2.4,nf:23,ff:-20,jaw:.5},
- s0:{lean:-.1,dx:-9,nx:-3,ny:-28,sa:-.9,fx:28,fy:-46,pa:.1,nf:13,ff:-13},
- s1:{lean:-.22,dx:-12,nx:-5,ny:-30,sa:-.9,fx:25,fy:-54,pa:.75,nf:13,ff:-14,jaw:.4},
- w0:{lean:-.02,dx:-4,dy:7,nx:-14,ny:-17,sa:-3.03,fx:18,fy:-34,pa:-.3,nf:18,ff:-18},
- w1:{lean:.38,dx:-2,dy:9,nx:31,ny:-15,sa:-.16,fx:-18,fy:-30,pa:-2.4,nf:23,ff:-20,jaw:.5},
- w2:{lean:.3,dx:0,dy:8,nx:22,ny:-24,sa:.9,fx:-16,fy:-30,pa:-2.2,nf:23,ff:-20},
- up:{lean:-.1,dx:2,nx:-13,ny:-74,sa:1.5,fx:-18,fy:-44,pa:-2.6,nf:14,ff:-14,jaw:.7,ht:-.2},
- stab:{lean:.3,dx:2,dy:6,nx:24,ny:-25,sa:-1.45,fx:12,fy:-28,pa:-1.2,nf:19,ff:-17,jaw:.5},
- spent:{lean:.4,dx:6,dy:6,nx:20,ny:-20,sa:-.72,fx:-4,fy:-20,pa:-1.7,nf:17,ff:-17,jaw:.5,hx:1,hy:3,ht:.16},
- daze:{lean:.3,dx:9,dy:5,nx:16,ny:-20,sa:-.8,fx:-8,fy:-20,pa:-1.8,nf:16,ff:-16,jaw:.7,hx:1,hy:4,ht:.2},
- kneel:{lean:.1,dx:4,dy:15,nx:-5,ny:-16,sa:-.42,fx:4,fy:-14,pa:-1.6,nf:13,ff:-16,jaw:.1,hx:1,hy:3,ht:.2},
- peace:{lean:-.08,dx:4,dy:15,nx:-7,ny:-15,sa:-.42,fx:-6,fy:-15,pa:-1.6,nf:13,ff:-16,jaw:0,ht:-.24}
+ h0:{lean:-.12,dx:0,nx:-11,ny:-76,sa:1.8,fx:18,fy:-46,pa:-.6,nf:13,ff:-16},
+ h1:{lean:.26,dx:1,nx:17,ny:-54,sa:-1,fx:-20,fy:-48,pa:-2,nf:20,ff:-19,jaw:.4},
+ l0:{lean:-.04,dx:1,nx:-5,ny:-41,sa:-1.9,fx:18,fy:-50,pa:-.5,nf:14,ff:-16},
+ l1:{lean:.14,dx:-2,nx:12,ny:-49,sa:-.76,fx:-18,fy:-46,pa:-2,nf:20,ff:-18,jaw:.4},
+ l2:{lean:-.06,dx:-3,nx:24,ny:-76,sa:.95,fx:-16,fy:-46,pa:-2,nf:19,ff:-18},
+ t0:{lean:-.12,dx:-7,nx:-15,ny:-58,sa:-.36,fx:26,fy:-60,pa:.3,nf:16,ff:-17},
+ t1:{lean:.34,dx:-1,nx:15,ny:-50,sa:-.85,fx:-26,fy:-52,pa:-2.4,nf:24,ff:-21,jaw:.4},
+ s0:{lean:-.08,dx:-7,nx:-6,ny:-40,sa:-1.2,fx:30,fy:-62,pa:-.6,nf:14,ff:-14},
+ s1:{lean:-.2,dx:-10,nx:-8,ny:-42,sa:-1.2,fx:26,fy:-71,pa:.4,nf:14,ff:-15,jaw:.3},
+ w0:{lean:.04,dx:-3,dy:10,nx:-11,ny:-38,sa:-2.1,fx:22,fy:-48,pa:-.3,nf:20,ff:-20},
+ w1:{lean:.36,dx:-1,dy:12,nx:11,ny:-30,sa:-.26,fx:-24,fy:-42,pa:-2.4,nf:25,ff:-22,jaw:.4},
+ w2:{lean:.26,dx:0,dy:10,nx:22,ny:-46,sa:.6,fx:-20,fy:-42,pa:-2.2,nf:25,ff:-22},
+ up:{lean:-.1,dx:1,nx:-9,ny:-80,sa:1.5,fx:-24,fy:-56,pa:-2.6,nf:14,ff:-15,jaw:.6,ht:-.16},
+ stab:{lean:.26,dx:2,dy:6,nx:23,ny:-38,sa:-1.5,fx:10,fy:-40,pa:-1.2,nf:20,ff:-18,jaw:.4},
+ spent:{lean:.34,dx:5,dy:6,nx:17,ny:-36,sa:-1,fx:-6,fy:-32,pa:-1.7,nf:18,ff:-18,jaw:.4,hx:1,hy:3,ht:.14},
+ daze:{lean:.36,dx:9,dy:12,nx:16,ny:-35,sa:-.9,fx:-10,fy:-30,pa:-1.8,nf:18,ff:-18,jaw:.6,hx:1,hy:4,ht:.16},
+ kneel:{lean:.12,dx:3,dy:21,nx:1,ny:-29,sa:-.5,fx:6,fy:-24,pa:-1.6,nf:15,ff:-18,jaw:.1,hx:1,hy:3,ht:.18},
+ peace:{lean:-.06,dx:3,dy:21,nx:-3,ny:-28,sa:-.5,fx:-10,fy:-24,pa:-1.6,nf:15,ff:-18,jaw:0,ht:-.2}
 }
 const capPose=n=>({...captainRestful,...captainPoses[n]})
 function captainStance(o){
  const calm=reduced.matches?0:1,a=o.act,s=a?.t||0,E=(x,y)=>easeStep(s,x,y),br=calm*Math.sin(time*2)
- let p={...captainRestful,dy:br*.5,ny:-31+br*.4,sa:.85+br*.03,hy:br*.4};const to=(n,f)=>{p=poseMix(p,capPose(n),f)}
+ let p={...captainRestful,dy:br*.5,ny:-42+br*.4,sa:.95+br*.03,hy:br*.4};const to=(n,f)=>{p=poseMix(p,capPose(n),f)}
  if(!o.hp){const t=deathAge,w=o.was||p;p=poseMix(w,capPose('kneel'),easeStep(t,.06,.52)**1.3);p.lean+=calm*.02*Math.sin(t*3);p=poseMix(p,capPose('peace'),easeStep(t,coinHome+.1,coinHome+.7));return p}
- if(!player.hp){const t=deathAge;p=poseMix(o.was||p,p,easeStep(t,0,.3));const f=easeStep(t,.4,.7)*(1-easeStep(t,1.9,2.3)),ha=calm*Math.abs(Math.sin((t-.5)*8));p=poseMix(p,{...p,lean:-.16,ht:-.3,jaw:.3+.7*ha,hy:-2*ha,nx:24,ny:-26,sa:-1.1},f);return p}
+ if(!player.hp){const t=deathAge;p=poseMix(o.was||p,p,easeStep(t,0,.3));const f=easeStep(t,.4,.7)*(1-easeStep(t,1.9,2.3)),ha=calm*Math.abs(Math.sin((t-.5)*8));p=poseMix(p,{...p,lean:-.16,ht:-.3,jaw:.3+.7*ha,hy:-2*ha,nx:24,ny:-36,sa:-1.1},f);return p}
  if(!a)return p
  for(const b of a.notes||[]){
   const d=s-b.at,gap=b.gap,w=b.way,back=Math.min(.37,gap*.74),next=a.notes[b.i+1],hold=next?Math.min(.16,next.gap*.3):.14
@@ -8996,94 +8996,111 @@ function captainStance(o){
  if(o.jolt<.18){const f=(1-o.jolt/.18)**2;p.dx-=4*f;p.lean-=.1*f;p.ht-=.2*f}
  return p
 }
-const captainBlade=31
-function captainMuzzle(o){const p=captainStance(o);return [o.x-p.dx-p.fx-13*Math.cos(p.pa)-3,floor+p.fy+p.dy*.4-13*Math.sin(p.pa)-2]}
-function captainTip(o){const p=captainStance(o);return [o.x-p.dx-p.nx-captainBlade*Math.cos(p.sa),floor+p.ny+p.dy*.4-captainBlade*Math.sin(p.sa)]}
-// Drowned navy, tarnished gold, old bone, and the light the coin left behind.
-const capCoat=['#0a1018','#122230','#1c384a','#2c5466','#4c7c88'],capTrim=['#3a2a1c','#7c5a2c','#b88c3c','#e8c868'],capBone=['#2c2c34','#6a6a64','#a8a490','#dcd8bc','#fbf8e4'],capRed=['#1c0a14','#4a1620','#7c2830','#a84444'],capHat=['#080a12','#12161f','#20262f','#343c46','#545e66'],capKelp=['#0c2420','#184438','#2c6c50','#4c9868'],capSteel=['#1c2434','#4c6078','#8ca8b8','#d0e4e4','#ffffff'],capGhost=['#0c5c54','#2cb89c','#7cf4d4','#e8fff4']
-const capSheets={torso:[100,110,50,70],head:[80,80,40,50],sword:[90,90,45,45],gun:[50,50,25,25]}
-function captainTorso(stage,held){
- // The skirts of the coat, then his ribs with the coin's place in them, then the front of it.
- slab(stage>1?[[-12,-4],[-17,10],[-20,17],[-13,13],[-11,18],[-6,12],[-3,16],[2,2]]:[[-12,-6],[-17,10],[-20,20],[-12,17],[-8,21],[-3,17],[3,18],[3,0]],capCoat,{R:7,soft:capCoat[0]})
- puff([[-11,2],[-13,-16],[-9,-30],[3,-34],[12,-28],[13,-12],[11,1]],['#06080e','#0c141c','#14202a'],{R:9,soft:capCoat[0]})
- for(const y of [-26,-21,-16,-11])rod([[2,y-1.5,2.4],[8,y-.4,3],[12.4,y+1.4,2.6]],capBone,{R:1.5,soft:'#06080e'})
- rod([[4,-30,2.6],[3,-16,2.6],[3.6,-4,2.6]],capBone.slice(0,4),{R:1.5,soft:'#06080e'})
- const G=held?['#2c8c84','#5cdcc8','#c8fff0','#ffffff']:['#04060a','#04060a','#0a2a2a','#0a2a2a'];puff([[3.6,-18.5],[7.5,-22.4],[11.4,-18.5],[7.5,-14.6]],G,{R:3,soft:capGhost[0]})
- if(!held)for(let i=0;i<14;i++){const q=i*Math.PI/7;markAt(7.5+4*Math.cos(q),-18.5+4*Math.sin(q),capGhost[i%3?1:2])}else{markAt(6,-20,'#ffffff');markAt(7,-20,'#ffffff')}
- slab(stage>2?[[-13,-31],[-3,-35],[1,-30],[-2,-20],[1,-10],[0,2],[-13,3],[-16,-12]]:[[-13,-31],[-3,-36],[4,-33],[2,-22],[1,-8],[3,3],[-13,4],[-16,-12]],capCoat,{R:9,tex:[3,.1],soft:capCoat[0]})
- crease(stage>2?[[0,-29],[-2,-20],[0,-9]]:[[3,-32],[1,-21],[0,-8],[2,3]],capTrim[2]);for(const y of [-27,-20,-13,-6])markAt(-2,y,capTrim[3])
- slab([[-13,-3],[12,-4],[12,1],[-13,2]],bosunLeather,{R:3,soft:capCoat[0]});slab([[3,-5],[9,-5],[9,2],[3,2]],capTrim,{R:2,spec:.4,soft:capCoat[0]});rod([[-10,-28,5],[-2,-14,4.6],[9,-2,4.4]],bosunLeather,{R:2.4,soft:capCoat[0]})
- puff([[-16,-29],[-13,-36],[-5,-38],[1,-34],[-3,-30],[-11,-27]],capTrim,{R:4,spec:.3,soft:capCoat[0]});for(let x=-14;x<-1;x+=3)crease([[x,-29],[x-.6,-25]],capTrim[1+(x&1)])
- for(const [x,y,r] of [[-12,-14,2.2],[-9,-10,1.6],[-14,8,1.8]])bosunShell(x,y,r)
- if(stage>0){crease([[-9,-24],[-4,-17],[-8,-10]],capCoat[0]);crease([[-8,-24],[-3,-17],[-7,-10]],capGhost[1])}
- if(stage>1){crease([[-13,-20],[-7,-22]],capCoat[0]);crease([[-13,-19],[-7,-21]],capGhost[1]);crease([[-11,0],[-9,8]],capGhost[0])}
+const captainBlade=40
+function captainMuzzle(o){const p=captainStance(o),[x,y]=spun([22,-3],-p.pa);return [o.x-p.dx-p.fx-x,floor+p.fy+p.dy*.4+y]}
+// Where the blade catches the light: the tip, or as near to it as is clear of the health bar
+// on a short screen.
+function captainTip(o){
+ const p=captainStance(o),y=p.ny+p.dy*.4,up=Math.sin(p.sa),L=up>0?Math.min(captainBlade,Math.max(8,(97+y)/up)):captainBlade
+ return [o.x-p.dx-p.nx-L*Math.cos(p.sa),floor+y-L*up]
 }
+const capInk={navy:['#04070e','#0a1322','#14233a','#223a56','#3c5c78'],black:['#030408','#090c14','#121722','#1f2634','#343e4e'],red:['#12040a','#2e0a14','#561420','#862430','#b8443e'],gold:['#2c1e14','#6a4a24','#a87c34','#dcb458','#fff0b0'],bone:['#1e2028','#4e5052','#8c8a7c','#c8c2a8','#f4eed8'],steel:['#101824','#2c3c50','#64809a','#b4ccd8','#ffffff'],iron:['#0a0c12','#1c2028','#383e4a','#5c6474','#98a2ae'],moss:['#050e10','#0c2020','#16383a','#26585a','#4c8480'],ghost:['#063c3c','#16948a','#5cecd0','#e8fff8'],ember:['#4a0c08','#c83418','#ff8c3c','#fff0c0'],coral:['#3a1420','#7c2c3c','#b85050','#e88c70','#ffd0a8']}
+const capMk=(x,y,k)=>markAt(x,y,k)
+function capHatAt(x,y,T,trim=capInk.gold,k=1){
+ const H=P=>P.map(([a,b])=>[x+a*k,y+b*k])
+ puff(H([[-11,-4],[-10,-15],[0,-19],[10,-15],[12,-4]]),T.slice(0,4),{R:5,soft:'#05070c'})
+ slab(H([[-31,-20],[-22,-7],[-10,0],[4,2],[16,-1],[25,-9],[31,-23],[22,-17],[14,-16],[7,-22],[0,-25],[-7,-21],[-13,-14],[-21,-14]]),T,{R:5,gain:1.15,spec:.15,soft:'#05070c'})
+ crease(H([[-30,-19],[-21,-13],[-13,-13],[-7,-20],[0,-24],[7,-21],[14,-15],[22,-16],[30,-22]]),trim[2]);crease(H([[-29,-18],[-21,-12],[-13,-12],[-7,-19],[0,-23],[7,-20],[14,-14],[22,-15],[29,-21]]),trim[1],2)
+ // Two bones, crossed.
+ for(const q of [-1,1]){rod(H([[2-5*q,-14],[2+5*q,-6]]).map(p=>[...p,1.9]),capInk.bone.slice(1),{R:1});}puff(H([[-1,-11],[2,-14.6],[5,-11],[2,-7.4]]),capInk.bone.slice(1),{R:2});capMk(x+1*k,y-11*k,'#05070c');capMk(x+3*k,y-11*k,'#05070c')
+}
+
+const capSheets={torso:[130,130,65,85],head:[120,110,60,70],sword:[110,110,55,55],gun:[60,60,30,30]},capEdge='#05070c'
+const capCloth=(P,T,o={})=>slab(P,T,{R:8,tex:[3,.12],soft:capEdge,...o})
+const capHip=-41
+// Where the coin was. The light has been getting out through the cracks ever since, and the
+// more he is cut the further they run. With the coin home it is whole again.
+function capHole(x,y,r,stage,home){
+ const T=capInk.ghost
+ if(home){puff([[x-r,y],[x,y-r],[x+r,y],[x,y+r]],['#1c5a58','#2f9a8c','#66dcc0','#d6fff2'],{R:3,soft:T[0]});capMk(x-1,y-2,'#ffffff');capMk(x,y-2,'#ffffff');return}
+ for(const [a,l] of [[.5,8],[1.9,7],[3.1,9],[4.2,6],[5.4,8]]){const k=l*(.7+.32*stage),at=(d,q)=>[x+(r+d)*Math.cos(a+q),y+(r+d)*Math.sin(a+q)];crease([at(0,0),at(k*.5,.2),at(k,-.1)],T[1]);if(stage>1)crease([at(0,0),at(k*.5,.2)],T[2])}
+ puff([[x-r,y],[x,y-r],[x+r,y],[x,y+r]],['#020306','#040a0c'],{R:2,edge:false});for(let i=0;i<20;i++){const q=i*Math.PI/10;capMk(x+r*Math.cos(q),y+r*Math.sin(q),T[i%4?2:3])}
+}
+// Measured from his belt.
+function captainTorso(stage,home){
+ const C=capInk.navy,G=capInk.gold
+ capCloth([[-9,-33],[-15,-51],[-7,-49],[1,-39],[3,-33]],C.slice(1),{R:5})
+ puff([[-15,-29],[-13,-13],[-8,0],[10,0],[14,-15],[16,-29],[6,-36],[-6,-36]],C,{R:12,gain:1.05,soft:capEdge})
+ slab([[2,-35],[13,-31],[14,-17],[10,-1],[3,-1],[1,-19]],['#04060c','#0a1018','#121c26'],{R:6,edge:false});capHole(8,-19,4.6,stage,home)
+ crease([[2,-35],[0,-19],[2,-1]],G[2]);crease([[1,-35],[-1,-19],[1,-1]],G[1]);for(const y of [-29,-21,-13,-6])capMk(-3,y,G[3])
+ if(stage>0){for(const P of [[[-11,-22],[-6,-16],[-9,-9]],[[-7,-30],[-3,-24]]]){crease(P,capEdge);crease(P.map(([x,y])=>[x+1,y]),capInk.ghost[1])}}
+ if(stage>1)slab([[-12,-12],[-8,-15],[-5,-9],[-8,-4],[-11,-6]],['#04181a','#0a3a3a'],{R:2,edge:false})
+ slab([[-12,-5],[13,-5],[13,0],[-11,1]],capInk.black.slice(1),{R:3});slab([[4,-7],[11,-7],[11,2],[4,2]],G,{R:2,spec:.4});capMk(7,-3,capEdge);capMk(8,-3,capEdge)
+ if(stage<3){puff([[-16,-27],[-13,-36],[-3,-38],[3,-33],[-2,-28],[-10,-24]],G,{R:4,spec:.3,soft:capEdge});for(let x=-15;x<0;x+=2.6)if(stage<2||x<-9)crease([[x,-27],[x-.8,-22]],G[1+(Math.round(x)&1)])}
+}
+// Measured from his neck. There is nothing to see of him but his eyes, and his teeth when
+// he is pleased.
 function captainHead(stage,g,eye){
- const J=P=>P.map(([x,y])=>{const [a,b]=spun([x-1,y+5],.5*g);return [a+1,b-5]}),B=capBone
- // Kelp for hair, a skull, and a beard of weed and shells.
- for(const [x,y,l] of [[-7,-13,15],[-4,-12,18],[-9,-15,10]])rod([[x,y,4.4],[x-2,y+l*.5,3.6],[x-.6,y+l,1.4]],capKelp,{R:2,soft:capHat[0]})
- rod([[-1,2,6],[0,-5,6]],B.slice(0,4),{soft:capHat[0]})
- if(g>.05)slab([[3,-7],[12,-7],...J([[11,-3],[3,-2]])],['#05070c','#0c2c2c'],{edge:false})
- const jaw=J([[0,-7],[5,-3.4],[12,-4],[12.6,-.6],[8,2],[2,0]]);for(const [x,l,w] of [[3,5,4],[6,8,4.4],[9,7,4.2],[11.6,5,3.4]]){const [[a,b]]=J([[x,-1]]);rod([[a,b,w],[a+.8*Math.sin(x),b+l*.5,w*.8],[a-.6,b+l,1.2]],capKelp,{R:2,soft:capHat[0]})}
- puff(jaw,B,{R:3,soft:capHat[0]});for(const x of [6,8.4,10.8])markAt(...J([[x,-4]])[0],B[4])
- puff([[-9,-10],[-8,-19],[0,-23],[9,-22],[13,-16],[13,-9],[9,-6.4],[3,-7],[-2,-5],[-7,-6]],B,{R:7,spec:.3,soft:capHat[0]})
- for(const x of [5,7.4,9.8,12])rod([[x,-8,2],[x,-5.4,1.6]],B.slice(1),{R:1,soft:'#1a1a20'})
- puff([[4,-14],[7,-17.6],[11,-16.4],[11.4,-12.6],[8,-11],[5,-11.6]],['#05070c','#0a1218'],{R:3,edge:false});slab([[12,-11.4],[13.6,-9],[11.6,-9]],['#05070c'],{edge:false})
- if(eye){for(const [x,y,k] of [[7,-15,1],[8,-15,2],[9,-15,1],[7,-14,2],[8,-14,3],[9,-14,2],[8,-13,1],[7,-13,0],[9,-13,0]])markAt(x,y,capGhost[k])}
- // A hat with three corners and not much left of its feather.
- spike([[-4,-29],[-13,-37],[-23,-37],[-28,-31]],7,capRed);if(stage<2)spike([[-5,-30],[-12,-40],[-20,-43]],5,capRed)
- puff([[-9,-21],[-8,-31],[1,-36],[9,-32],[11,-22],[1,-20]],capHat,{R:6,soft:capHat[0]})
- puff([[-18,-26],[-12,-22],[-2,-20],[9,-20],[17,-24],[21,-29],[16,-28],[9,-29],[0,-26],[-9,-29],[-17,-31]],capHat,{R:4,gain:1.1,soft:capHat[0]})
- crease([[-17,-30],[-9,-28],[0,-25],[9,-28],[20,-28]],capTrim[2]);crease([[-16,-30],[-9,-27],[0,-24],[9,-27]],capTrim[1],2)
- puff([[-3,-28],[1,-31],[5,-28],[1,-25]],capTrim,{R:3,spec:.4,soft:capHat[0]});markAt(0,-28,capHat[0]);markAt(2,-28,capHat[0])
- if(stage>0)slab([[12,-26],[14,-22],[16,-26]],['#05070c'],{edge:false})
- if(stage>1){crease([[-3,-21],[0,-17],[-2,-13]],B[0]);crease([[0,-17],[3,-15]],B[0])}
+ const B=capInk.bone,G=capInk.ghost
+ puff([[-8,-1],[-9,-13],[-1,-18],[8,-15],[10,-7],[5,0]],['#020306','#05080e','#0a1018'],{R:6,soft:'#020306'})
+ slab([[1,-5],[10,-6],[9,-1],[3,0]],B.slice(0,4),{R:3});for(const x of [3,5,7,9])capMk(x,-4,capEdge);for(const x of [2,4,6,8])capMk(x,-4,B[4])
+ if(g>.05){const d=4*g;slab([[2,-3],[9,-3.6],[8.6,-3+d],[3,-2+d]],['#020306'],{edge:false});slab([[2,-2+d],[9,-2.6+d],[8,2+d],[3.4,2.6+d]],B.slice(0,4),{R:3});for(const x of [3.4,5.4,7.4])capMk(x,-2+d,B[4])}
+ if(eye)for(const [a,b] of [[0,-11],[7,-10.4]]){crease([[a-2.4,b-1.6],[a+2.6,b+.6]],G[1]);crease([[a-1.6,b-.4],[a+2.6,b+1.4]],G[2]);capMk(a+1,b+.4,G[3]);capMk(a+2,b+1,G[3])}
+ spike([[-12,-21],[-26,-27],[-40,-19]],7,capInk.black);if(stage<2)spike([[-12,-20],[-28,-21],[-40,-11]],5,capInk.black)
+ capHatAt(-1,-14,capInk.black.slice(1),capInk.gold,.9);if(stage>0)slab([[17,-31],[20,-26],[23,-32]],[capEdge],{edge:false});if(stage>2)slab([[-19,-23],[-15,-17],[-12,-24]],[capEdge],{edge:false})
 }
+function captainCollar(){capCloth([[4,-36],[15,-44],[14,-29],[8,-27]],capInk.navy.slice(1),{R:4})}
 function captainSword(){
  // From his fist at nought, along the blade.
- const L=captainBlade;slab([[3,-2.4],[L*.5,-3.6],[L*.86,-3.4],[L+1,2.4],[L*.8,2],[L*.45,1.4],[3,2.2]],capSteel,{R:2.6,spec:.3,soft:capHat[0]});crease([[5,1],[L*.5,.2],[L*.8,.6]],capSteel[1]);for(const x of [11,18])markAt(x,-3,capHat[0])
- rod([[-5,0,3.4],[3,0,3.4]],bosunLeather,{soft:capHat[0]});rod([[3.4,-5,2.6],[4,0,3.2],[2.6,5,2.6],[-2,6.4,2.2],[-5,3,2.2]],capTrim,{R:1.6,spec:.4,soft:capHat[0]})
+ const L=captainBlade,T=capInk.steel,G=capInk.gold;slab([[3,-3],[L*.5,-5],[L*.85,-4.6],[L+2,3.2],[L*.8,3],[L*.45,1.8],[3,2.8]],T,{R:3,spec:.35,soft:capEdge});crease([[5,1],[L*.5,0],[L*.84,1]],T[1]);for(const x of [14,22])capMk(x,-4,capEdge)
+ rod([[-7,0,4],[4,0,4]],capInk.red,{soft:capEdge});rod([[3.6,-7,3],[4.4,0,4],[3,7,3],[-3,8.6,3],[-7,4,3]],G,{R:1.8,spec:.4,soft:capEdge})
 }
 function captainGun(){
- rod([[-5,4,5],[-1,.6,5],[4,-1,4.4]],bosunLeather,{soft:capHat[0]});rod([[0,-2.4,3.4],[8,-2.4,3.4],[14,-2.4,4.6]],capTrim,{R:2,spec:.4,soft:capHat[0]});puff([[-7,3],[-4,2],[-3,6],[-6,7]],capTrim,{R:2,soft:capHat[0]});rod([[1,-4,2],[-1,-7,2.4]],capSteel,{R:1.4,soft:capHat[0]});markAt(15,-2.4,capHat[0])
+ const G=capInk.gold;rod([[-7,5,6.4],[-1,1,6.4],[5,-1,5.6]],bosunLeather,{soft:capEdge});rod([[0,-3,4.4],[11,-3,4.4],[19,-3,6.2]],G,{R:2.4,spec:.4,soft:capEdge});puff([[-10,4],[-5,2],[-4,8],[-8,9]],G,{R:2,soft:capEdge});rod([[1,-5,2.6],[-2,-9,3]],capInk.steel,{R:1.6,soft:capEdge});capMk(20,-3,capEdge);capMk(20,-4,capEdge)
 }
 function drawCaptain(o){
- const p=captainStance(o),stage=o.hp?wearStage(o.hp):3,home=!o.hp&&deathAge>=coinHome,snap=(v,n=30)=>Math.round(v*n/Math.PI)*Math.PI/n,lean=snap(p.lean),bx=o.x-p.dx,hip=-27
- const T=([x,y])=>{const [a,b]=spun([x,y],lean);return [a,Math.min(-2,b+hip+p.dy)]}
- function limb(from,to,l,down,w,tones,cuff){
+ const p=captainStance(o),stage=o.hp?wearStage(o.hp):3,home=!o.hp&&deathAge>=coinHome,snap=(v,n=30)=>Math.round(v*n/Math.PI)*Math.PI/n,lean=snap(p.lean),bx=o.x-p.dx,hipY=capHip+p.dy,t=reduced.matches?0:time
+ const T=([x,y])=>{const [a,b]=spun([x,y],lean);return [a,Math.min(-2,b+hipY)]},C=capInk.navy,K=capInk.black
+ function limb(from,to,l,w,tones){
   let vx=to[0]-from[0],vy=to[1]-from[1],d=Math.max(.1,Math.hypot(vx,vy));if(d>2*l-1){to=[from[0]+vx*(2*l-1)/d,from[1]+vy*(2*l-1)/d];vx=to[0]-from[0];vy=to[1]-from[1];d=2*l-1}
-  const b=Math.sqrt(Math.max(0,l*l-d*d/4)),side=vx>=0?down:-down,e=[(from[0]+to[0])/2-vy/d*b*side,Math.min(-3,(from[1]+to[1])/2+vx/d*b*side)]
-  rod([[...from,w],[(from[0]+e[0])/2,(from[1]+e[1])/2,w*1.02],[...e,w*.9]],tones,{spec:.1,soft:tones[0]});const m=[e[0]+(to[0]-e[0])*.72,e[1]+(to[1]-e[1])*.72];rod([[...e,w*.9],[...m,w*1.14]],tones,{spec:.1,soft:tones[0]});rod([[e[0]+(to[0]-e[0])*.6,e[1]+(to[1]-e[1])*.6,w*1.3],[...m,w*1.34]],capTrim,{R:2.4,soft:tones[0]});return to
+  const b=Math.sqrt(Math.max(0,l*l-d*d/4)),side=vx>=0?1:-1,e=[(from[0]+to[0])/2-vy/d*b*side,Math.min(-3,(from[1]+to[1])/2+vx/d*b*side)],on=f=>[e[0]+(to[0]-e[0])*f,e[1]+(to[1]-e[1])*f]
+  rod([[...from,w],[(from[0]+e[0])/2,(from[1]+e[1])/2,w*1.05],[...e,w*.92]],tones,{spec:.15,soft:capEdge});rod([[...e,w*.92],[...on(.5),w*1.05],[...on(.84),w*.95]],tones,{spec:.15,soft:capEdge});rod([[...on(.66),w*1.16],[...on(.8),w*1.2]],capInk.gold,{R:2.4,soft:capEdge});return to
  }
- const hand=([x,y])=>{puff([[x-3.6,y+.6],[x-3,y-3.4],[x+2,y-3.8],[x+4,y-.6],[x+3,y+3.2],[x-1.4,y+3.8]],capBone,{R:3,soft:capHat[0]});for(const i of [-1.4,.6])crease([[x+1,y+i],[x+4,y+i]],capBone[1])}
- function leg(h,foot,lift,peg){
-  const H=[h,hip-1+p.dy],f=[foot-1,-7-lift],dx=f[0]-H[0],dy=f[1]-H[1],d=Math.hypot(dx,dy),l=Math.max(12,d/2+.2),b=Math.sqrt(Math.max(0,l*l-d*d/4)),k=[(H[0]+f[0])/2+Math.abs(dy)/Math.max(d,.1)*b,Math.min(-4,(H[1]+f[1])/2-dx/Math.max(d,.1)*b*Math.sign(-dy||1)*-1)]
-  rod([[...H,9],[(H[0]+k[0])/2,(H[1]+k[1])/2,8.6],[...k,7]],peg?capRed.slice(0,3).concat(capRed[2]):capRed,{soft:capRed[0]})
-  if(peg){rod([[...k,6.4],[k[0]+(foot-k[0])*.3,k[1]+(0-k[1])*.3,6]],bosunLeather,{soft:capRed[0]});rod([[k[0]+(foot-k[0])*.25,k[1]*.75-lift*.25,4.4],[foot,-1-lift,3]],['#2a1c18','#5a4030','#8a6a48','#b89468'],{soft:capRed[0]})}
-  else{rod([[...k,7.6],[f[0],f[1],7]],capHat.slice(0,4),{soft:capRed[0]});rod([[k[0]-.4,k[1]+1.4,10],[k[0]+(f[0]-k[0])*.24,k[1]+(f[1]-k[1])*.24,9]],capHat,{R:3,soft:capRed[0]});const x=foot,y=-lift;puff([[x-5,y],[x-5,y-5],[x-1,y-7.6],[x+4,y-5.6],[x+9,y-3.4],[x+10,y]],capHat,{R:4,spec:.3,soft:capRed[0]});slab([[x,y-7],[x+4,y-6.4],[x+3.6,y-3],[x-.4,y-3.4]],capTrim,{R:2,spec:.3,soft:capHat[0]})}
+ const hand=([x,y],B)=>{puff([[x-4.6,y+1],[x-3.6,y-4],[x+2.4,y-4.8],[x+5,y-1],[x+3.8,y+4],[x-2,y+4.6]],B,{R:3,spec:.3,soft:capEdge});for(const i of [-1.6,.6,2.6])crease([[x+1,y+i],[x+5,y+i]],B[1])}
+ function leg(h,foot,lift,T_){
+  const H=[h,hipY+1],f=[foot,-6-lift],dx=f[0]-H[0],dy=f[1]-H[1],d=Math.max(.1,Math.hypot(dx,dy)),l=Math.max(18.5,d/2+.2),b=Math.sqrt(Math.max(0,l*l-d*d/4)),k=[(H[0]+f[0])/2+Math.abs(dy)/d*b,Math.min(-5,(H[1]+f[1])/2-dx/d*b)]
+  rod([[...H,11],[(H[0]+k[0])/2,(H[1]+k[1])/2,10.6],[...k,8.6]],T_,{soft:capEdge});rod([[...k,8.6],[(k[0]+f[0])/2,(k[1]+f[1])/2,8],[...f,7]],K,{soft:capEdge});rod([[k[0]-.6,k[1]+1,11.4],[k[0]+(f[0]-k[0])*.2,k[1]+(f[1]-k[1])*.2,10]],K,{R:3,soft:capEdge})
+  const x=foot,y=-lift;puff([[x-6,y],[x-6,y-6],[x,y-8],[x+6,y-5],[x+12,y-2.6],[x+12,y]],K,{R:5,spec:.3,soft:capEdge})
  }
- const near=[p.nx,p.ny+p.dy*.4],far=[p.fx,p.fy+p.dy*.4],at=(q,a)=>Math.round(a*24/Math.PI)*Math.PI/24
+ // Cloth hangs from a height and is torn off ragged near the ground, wherever that leaves it.
+ const hang=(top,P)=>P.map(([x,f])=>[x+(f>.3?(1.4*Math.sin(t*1.7+x*.2)-2.2*p.lean)*f:0),top*(1-f)])
+ const near=[p.nx,p.ny+p.dy*.4],far=[p.fx,p.fy+p.dy*.4],at=a=>Math.round(a*24/Math.PI)*Math.PI/24
  c.save();c.beginPath();c.rect(-40,-240,260,240+floor+1);c.clip();c.imageSmoothingEnabled=false
  clayBegin(1,-1)
- // The stamps are drawn pointing at the knight, and turning them raises the point.
- const gone=!o.hp&&deathAge>.2,F=limb(T([-5,-29]),far,13,1,8,capCoat.slice(0,4));if(!gone||true)clayPress(clayStamp('capgun',1,-1,captainGun,1,-at(0,p.pa),capSheets.gun),...F,capHat[0]);hand(F)
- leg(-4,p.ff,p.fl,true)
- clayPress(clayStamp('captorso'+stage+home,1,-1,()=>captainTorso(stage,home),1,lean,capSheets.torso),...T([0,0]),capCoat[0]);leg(5,p.nf,p.nl,false)
- const g=Math.round(p.jaw*4)/4,eye=!home||deathAge<coinHome+.9;clayPress(clayStamp('caphead'+stage+g+eye,1,-1,()=>captainHead(stage,g,eye),1,snap(p.lean*.5+p.ht),capSheets.head),...T([4,-33]).map((v,i)=>v+(i?p.hy:p.hx)),capHat[0])
- const from=T([-3,-29]);let N=near;{const vx=N[0]-from[0],vy=N[1]-from[1],d=Math.hypot(vx,vy);if(d>25)N=[from[0]+vx*25/d,from[1]+vy*25/d]}
- clayPress(clayStamp('capsword',1,-1,captainSword,1,-at(0,p.sa),capSheets.sword),...N,capHat[0]);hand(limb(from,N,13,1,9,capCoat))
+ const [sx,sy]=T([-2,-36]);capCloth([[sx,sy],...hang(sy,[[sx-12,.1],[sx-22,.44],[-33,.8],[-39,.99],[-31,.92],[-27,1],[-21,.88],[-15,.99],[-9,.84],[-2,.92]]),[...T([6,0])],[...T([8,-29])]],K)
+ const F=limb(T([-5,-28]),far,20,8.6,C.slice(0,4));clayPress(clayStamp('capgun',1,-1,captainGun,1,-at(p.pa),capSheets.gun),...F,capEdge);hand(F,capInk.bone.slice(0,4))
+ leg(-4,p.ff,p.fl,K);leg(5,p.nf,p.nl,K.slice(1))
+ capCloth(hang(hipY-3,[[-10,0],[-17,.55],[-20,.84],[-13,.7],[-9,.9],[-5,.68],[0,.06]]),C);capCloth(hang(hipY-3,[[5,0],[13,0],[19,.55],[21,.78],[15,.66],[12,.8],[8,.45],[5,.1]]),C)
+ clayPress(clayStamp('captorso'+stage+home,1,-1,()=>captainTorso(stage,home),1,lean,capSheets.torso),...T([0,0]),capEdge)
+ const g=Math.round(p.jaw*4)/4,eye=!home||deathAge<coinHome+.9;clayPress(clayStamp('caphead'+stage+g+eye,1,-1,()=>captainHead(stage,g,eye),1,snap(p.lean*.45+p.ht),capSheets.head),...T([4,-36]).map((v,i)=>v+(i?p.hy:p.hx)),capEdge)
+ clayPress(clayStamp('capcollar',1,-1,captainCollar,1,lean,capSheets.torso),...T([0,0]),capEdge)
+ const from=T([-7,-28]);let N=near;{const vx=N[0]-from[0],vy=N[1]-from[1],d=Math.hypot(vx,vy),most=39;if(d>most)N=[from[0]+vx*most/d,from[1]+vy*most/d]}
+ clayPress(clayStamp('capsword',1,-1,captainSword,1,-at(p.sa),capSheets.sword),...N,capEdge);hand(limb(from,N,20,9,C),capInk.bone)
  // Going, he goes as foam does: from the edges, upward, a fleck at a time.
  if(!o.hp&&deathAge>foamFrom){
   const f=(deathAge-foamFrom)/foamFor;for(let y=0;y<clay.h;y++)for(let x=0;x<clay.w;x++){const i=y*clay.w+x;if(!clay.rgb[i*4+3])continue
-   const v=.55*speckle(x/5,y/5,7)+.15*((x*7+y*13)%16)/16+.5*(clay.h-y-20)/90,q=f*1.3-v*.9;if(q>.1)clay.rgb[i*4+3]=clay.ink[i]=0;else if(q>0)claySet(i,clayTone(q>.05?'#fff4d8':'#8cf0dc'))}
+   const v=.55*speckle(x/5,y/5,7)+.15*((x*7+y*13)%16)/16+.5*(clay.h-y-20)/120,q=f*1.3-v*.9;if(q>.1)clay.rgb[i*4+3]=clay.ink[i]=0;else if(q>0)claySet(i,clayTone(q>.05?'#fff4d8':'#8cf0dc'))}
  }
- clayShow(bx,floor);c.restore()
+ clayShow(bx,floor)
+ if(!home){const [x,y]=captainChest(o);c.globalCompositeOperation='source-atop';drawGlow(round(x),round(y),21,'#5cecd0',(.42+.08*Math.sin(t*3))*(o.hp?1:1-easeStep(deathAge,foamFrom-.6,foamFrom)))}
+ c.restore()
 }
-function captainShadow(o){const p=captainStance(o),f=o.hp?1:1-easeStep(deathAge,foamFrom,foamFrom+foamFor);if(f>.02)groundShadow(o.x-p.dx,24*f)}
+function captainChest(o){const p=captainStance(o),[x,y]=spun([8,-19],p.lean);return [o.x-p.dx-x,floor+capHip+p.dy+y]}
+function captainShadow(o){const p=captainStance(o),f=o.hp?1:1-easeStep(deathAge,foamFrom,foamFrom+foamFor);if(f>.02)groundShadow(o.x-p.dx+4,38*f)}
 // The coin, out of his pocket and back where it was taken from.
 function drawCaptainCoin(o){
  if(o.hp||deathAge<coinThrown||deathAge>=coinHome)return
- const f=(deathAge-coinThrown)/(coinHome-coinThrown),p=captainStance(o),to=[o.x-p.dx-9,floor-27+p.dy-19],x=round(player.x+8+(to[0]-player.x-8)*f),y=round(floor-16+(to[1]-floor+16)*f-34*Math.sin(Math.PI*f)),wide=Math.max(1,round(4*Math.abs(Math.cos(f*14))))
+ const f=(deathAge-coinThrown)/(coinHome-coinThrown),p=captainStance(o),to=captainChest(o),x=round(player.x+8+(to[0]-player.x-8)*f),y=round(floor-16+(to[1]-floor+16)*f-34*Math.sin(Math.PI*f)),wide=Math.max(1,round(4*Math.abs(Math.cos(f*14))))
  drawGlow(x,y,20,seaCoin[2],.75);for(let j=-5;j<=5;j++){const k=round((wide+1)*Math.sqrt(Math.max(0,1-(j/5.4)**2)));box(x-k,y+j,2*k+1,1,seaCoin[0])}
  for(let j=-4;j<=4;j++){const k=round(wide*Math.sqrt(Math.max(0,1-(j/4.5)**2)));box(x-k,y+j,2*k+1,1,seaCoin[j<-1?3:j<3?2:1])}
 }
@@ -9095,7 +9112,7 @@ function drawCaptainFront(o){
   for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-captainGlint))/.1;if(f<=0)continue;const [x,y]=b.way==='s'?captainMuzzle(o):captainTip(o);starGlint(x,y,f,16)}
   if(!reduced.matches)for(const b of [...(a.beats||[]).filter(q=>'hl'.includes(q.way)),...(a.reds||[]).filter(q=>q.way==='sweep')]){
    // The cut itself, left in the air a moment.
-   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[2.1,-.5,o.x-5,floor-34,46]:b.way==='l'?[-1.9,-.1,o.x-7,floor-40,44]:[-2.2,0,o.x-9,floor-8,50]
+   const d=a.t-b.at;if(d<-.15||d>.12)continue;const f=d<0?(d+.15)/.15:1,k=d<0?.75:.75*(1-d/.12),[A,Z,cx,cy,r]=b.way==='h'?[1.9,-.84,o.x-7,floor-54,47]:b.way==='l'?[-2,-.66,o.x-2,floor-48,46]:[-2.2,0,o.x-1,floor-10,49]
    for(let i=0;i<40;i++){const q=i/39;if(q>f)break;const w=A+(Z-A)*q,flat=b.way==='sweep'?.16:1;c.globalAlpha=k*q*q;for(const e of [0,2,4])box(round(cx-Math.cos(w)*(r-e*q*1.5)),round(cy-Math.sin(w)*(r-e*q*1.5)*flat),2,2,e?'#9cf0dc':'#f4fffa')}
   }
   c.globalAlpha=1
@@ -9109,13 +9126,13 @@ function drawCaptainFront(o){
     if((x+round(y*3)+round(t*20))%5<2)box(x,y+6+(x*7)%9,1,2,day?'#ffd0a8':'#8ce0cc');if(e<-6)box(x,113+(x&1),1,3,'#e4fff4')}
    c.restore()
   }
-  if(a.kind==='dazed'&&a.t<a.length)for(let i=0;i<4;i++){const w=t*4.6+i*Math.PI/2,x=round(o.x-p.dx-18+14*Math.cos(w)),y=round(floor-84+4*Math.sin(w)),n=Math.sin(w)>0?2:1;box(x-n,y,2*n+1,1,'#ffdf7a');box(x,y-n,1,2*n+1,'#ffdf7a');box(x,y,1,1,'#ffffff')}
+  if(a.kind==='dazed'&&a.t<a.length)for(let i=0;i<4;i++){const w=t*4.6+i*Math.PI/2,x=round(o.x-p.dx-12+17*Math.cos(w)),y=round(floor-112+4*Math.sin(w)),n=Math.sin(w)>0?2:1;box(x-n,y,2*n+1,1,'#ffdf7a');box(x,y-n,1,2*n+1,'#ffdf7a');box(x,y,1,1,'#ffffff')}
  }
- if(!o.hp){const p=captainStance(o);if(deathAge>=coinHome){const d=deathAge-coinHome;drawGlow(o.x-p.dx-9,floor-46+p.dy,round(20+26*Math.min(1,d*2)),seaCoin[2],.8*Math.max(0,1-d/1.6))}
-  if(!reduced.matches&&deathAge>foamFrom&&deathAge<foamFrom+foamFor-.2&&Math.random()<.9)captainBit(o.x-p.dx+(Math.random()-.5)*34,floor-64*Math.random(),-16+Math.random()*12,-10-Math.random()*26,Math.random()<.5?'#fff4d8':'#a8f4e0','foam')}
+ if(!o.hp){const p=captainStance(o);if(deathAge>=coinHome){const d=deathAge-coinHome;drawGlow(...captainChest(o).map(round),round(20+26*Math.min(1,d*2)),seaCoin[2],.8*Math.max(0,1-d/1.6))}
+  if(!reduced.matches&&deathAge>foamFrom&&deathAge<foamFrom+foamFor-.2&&Math.random()<.9)captainBit(o.x-p.dx+(Math.random()-.5)*44,floor-88*Math.random(),-16+Math.random()*12,-10-Math.random()*26,Math.random()<.5?'#fff4d8':'#a8f4e0','foam')}
  for(const s of captainBits){c.globalAlpha=Math.min(1,s.life*(s.kind==='smoke'?1.4:3));const l=s.kind==='smoke'?3:s.life>.3?2:1;box(s.x,s.y,l,l,s.color)}
  c.globalAlpha=1
- if(o.surge<.5&&(o.part||!o.hp)){c.globalAlpha=.6*(1-o.surge/.5);const r=16+130*o.surge/.5,x=o.hp?o.x-10:o.x-20;for(let i=0;i<48;i++){const q=i*Math.PI/24;box(x+Math.cos(q)*r,floor-44+Math.sin(q)*r,3,2,o.part>1||!o.hp?'#ffe49c':'#7cf4d4')}c.globalAlpha=1}
+ if(o.surge<.5&&(o.part||!o.hp)){c.globalAlpha=.6*(1-o.surge/.5);const r=16+130*o.surge/.5,x=o.hp?o.x-10:o.x-20;for(let i=0;i<48;i++){const q=i*Math.PI/24;box(x+Math.cos(q)*r,floor-56+Math.sin(q)*r,3,2,o.part>1||!o.hp?'#ffe49c':'#7cf4d4')}c.globalAlpha=1}
  c.restore()
 }
 // High water comes up over everybody's feet.
