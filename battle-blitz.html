@@ -8946,7 +8946,8 @@ function updateCaptain(o,dt){
 
 // How he holds himself, forward toward the knight and up from between his feet. sa is the
 // way the blade points, pa the pistol: nought is at the knight, and it turns up from there.
-const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:23,ny:-42,sa:.95,fx:-10,fy:-38,pa:-1.5,nf:11,nl:0,ff:-13,fl:0}
+// ro is which way up the edge is, and low lets a blade pass the knight's feet or enter the sand.
+const captainRestful={dx:0,dy:0,lean:.02,hx:0,hy:0,ht:0,jaw:0,nx:23,ny:-42,sa:.95,ro:1,low:0,fx:-10,fy:-38,pa:-1.5,nf:11,nl:0,ff:-13,fl:0}
 const captainPoses={
  h0:{lean:-.12,dx:0,nx:-11,ny:-76,sa:1.8,fx:18,fy:-46,pa:-.6,nf:13,ff:-16},
  h1:{lean:.26,dx:1,nx:17,ny:-54,sa:-1,fx:-20,fy:-48,pa:-2,nf:20,ff:-19,jaw:.4},
@@ -8958,24 +8959,38 @@ const captainPoses={
  s0:{lean:-.08,dx:-7,nx:-6,ny:-40,sa:-1.2,fx:30,fy:-62,pa:-.6,nf:14,ff:-14},
  s1:{lean:-.2,dx:-10,nx:-8,ny:-42,sa:-1.2,fx:26,fy:-71,pa:.4,nf:14,ff:-15,jaw:.3},
  w0:{lean:.04,dx:-3,dy:10,nx:-11,ny:-38,sa:-2.1,fx:22,fy:-48,pa:-.3,nf:20,ff:-20},
- w1:{lean:.36,dx:-1,dy:12,nx:11,ny:-30,sa:-.26,fx:-24,fy:-42,pa:-2.4,nf:25,ff:-22,jaw:.4},
- w2:{lean:.26,dx:0,dy:10,nx:22,ny:-46,sa:.6,fx:-20,fy:-42,pa:-2.2,nf:25,ff:-22},
+ w1:{lean:.36,dx:-1,dy:12,nx:11,ny:-30,sa:-.26,low:1,fx:-24,fy:-42,pa:-2.4,nf:25,ff:-22,jaw:.4},
+ w2:{lean:.26,dx:0,dy:10,nx:22,ny:-46,sa:.6,low:1,fx:-20,fy:-42,pa:-2.2,nf:25,ff:-22},
  up:{lean:-.1,dx:1,nx:-9,ny:-80,sa:1.5,fx:-24,fy:-56,pa:-2.6,nf:14,ff:-15,jaw:.6,ht:-.16},
- stab:{lean:.26,dx:2,dy:6,nx:23,ny:-38,sa:-1.5,fx:10,fy:-40,pa:-1.2,nf:20,ff:-18,jaw:.4},
+ stab:{lean:.26,dx:2,dy:6,nx:23,ny:-38,sa:-1.5,low:2,fx:10,fy:-40,pa:-1.2,nf:20,ff:-18,jaw:.4},
  spent:{lean:.34,dx:5,dy:6,nx:17,ny:-36,sa:-1,fx:-6,fy:-32,pa:-1.7,nf:18,ff:-18,jaw:.4,hx:1,hy:3,ht:.14},
  daze:{lean:.36,dx:9,dy:12,nx:16,ny:-35,sa:-.9,fx:-10,fy:-30,pa:-1.8,nf:18,ff:-18,jaw:.6,hx:1,hy:4,ht:.16},
  kneel:{lean:.12,dx:3,dy:21,nx:1,ny:-29,sa:-.5,fx:6,fy:-24,pa:-1.6,nf:15,ff:-18,jaw:.1,hx:1,hy:3,ht:.18},
  peace:{lean:-.06,dx:3,dy:21,nx:-3,ny:-28,sa:-.5,fx:-10,fy:-24,pa:-1.6,nf:15,ff:-18,jaw:0,ht:-.2}
 }
 const capPose=n=>({...captainRestful,...captainPoses[n]})
-function captainStance(o){
+// Keeps the sword in the world: no further than his arm goes, above the sand, and short of
+// the knight until a blow is meant to land.
+function captainGrip(p,o){
+ const [sx,sy]=spun([-7,-28],p.lean),far=(x,y)=>{const X=x-sx,Y=y-(sy+capHip+p.dy),d=Math.hypot(X,Y);return d>38?[sx+X*38/d,sy+capHip+p.dy+Y*38/d]:[x,y]}
+ let [x,y]=far(p.nx,p.ny+p.dy*.4)
+ const C=captainBlade*Math.cos(p.sa),S=captainBlade*Math.sin(p.sa)
+ if(p.low<1.5){const under=y-S+3.5+1.5*(1-Math.abs(S)/captainBlade);if(under>0)y-=under*Math.min(1,2-p.low)}
+ const most=o.x-p.dx-C-(captainKnight+15)+11*Math.min(1,p.low),tip=S-y;if(tip<84&&x>most)x+=(most-x)*easeStep(84-tip,0,42)
+ p.nx=x;p.ny=y-p.dy*.4;return p
+}
+function captainStance(o){return captainGrip(captainHold(o),o)}
+function captainHold(o){
  const calm=reduced.matches?0:1,a=o.act,s=a?.t||0,E=(x,y)=>easeStep(s,x,y),br=calm*Math.sin(time*2)
  let p={...captainRestful,dy:br*.5,ny:-42+br*.4,sa:.95+br*.03,hy:br*.4};const to=(n,f)=>{p=poseMix(p,capPose(n),f)}
  if(!o.hp){const t=deathAge,w=o.was||p;p=poseMix(w,capPose('kneel'),easeStep(t,.06,.52)**1.3);p.lean+=calm*.02*Math.sin(t*3);p=poseMix(p,capPose('peace'),easeStep(t,coinHome+.1,coinHome+.7));return p}
  if(!player.hp){const t=deathAge;p=poseMix(o.was||p,p,easeStep(t,0,.3));const f=easeStep(t,.4,.7)*(1-easeStep(t,1.9,2.3)),ha=calm*Math.abs(Math.sin((t-.5)*8));p=poseMix(p,{...p,lean:-.16,ht:-.3,jaw:.3+.7*ha,hy:-2*ha,nx:24,ny:-36,sa:-1.1},f);return p}
  if(!a)return p
+ let over=0
  for(const b of a.notes||[]){
   const d=s-b.at,gap=b.gap,w=b.way,back=Math.min(.37,gap*.74),next=a.notes[b.i+1],hold=next?Math.min(.16,next.gap*.3):.14
+  // His wrist is over before a cut from below starts, and back after it is done.
+  if(w==='l'||w==='sweep')over=Math.max(over,easeStep(d,-Math.min(.5,gap-.04),-.25)*(1-(w==='l'?easeStep(d,.06,.15):easeStep(d,.2,.36))))
   if(w==='sweep'){
    to('w0',easeStep(d,-Math.min(.86,gap*.95),-.45)*(1-easeStep(d,-.14,-.03)));if(d>-.45&&d<-.14)p.dx+=calm*.6*Math.sin(s*60)
    to('w1',easeStep(d,-.14,0)*(1-easeStep(d,.03,.14)));to('w2',easeStep(d,.05,.16)*(1-easeStep(d,.2,.36)))
@@ -8988,6 +9003,7 @@ function captainStance(o){
    else{to(w+'1',easeStep(d,-.16,0)*(1-easeStep(d,hold*.4,hold+.1)));if(w==='l')to('l2',easeStep(d,.03,.13)*(1-easeStep(d,hold+.02,hold+.16)))}
   }
  }
+ p.ro=1-2*over
  // A breath between one rhythm and the next, no more.
  if(a.end!==undefined)to('spent',.55*E(a.end+.16,a.end+.32)*(1-E(a.end+captainRest-.16,a.end+captainRest)))
  if(a.kind==='dazed'){const f=E(0,.18)*(1-E(a.length,a.length+.18));to('daze',f);p.lean+=calm*f*.06*Math.sin(s*5);p.hx+=calm*f*2*Math.sin(s*5+.7)}
@@ -9050,10 +9066,16 @@ function captainHead(stage,g,eye){
  capHatAt(-1,-14,capInk.black.slice(1),capInk.gold,.9);if(stage>0)slab([[17,-31],[20,-26],[23,-32]],[capEdge],{edge:false});if(stage>2)slab([[-19,-23],[-15,-17],[-12,-24]],[capEdge],{edge:false})
 }
 function captainCollar(){capCloth([[4,-36],[15,-44],[14,-29],[8,-27]],capInk.navy.slice(1),{R:4})}
-function captainSword(){
- // From his fist at nought, along the blade.
- const L=captainBlade,T=capInk.steel,G=capInk.gold;slab([[3,-3],[L*.5,-5],[L*.85,-4.6],[L+2,3.2],[L*.8,3],[L*.45,1.8],[3,2.8]],T,{R:3,spec:.35,soft:capEdge});crease([[5,1],[L*.5,0],[L*.84,1]],T[1]);for(const x of [14,22])capMk(x,-4,capEdge)
- rod([[-7,0,4],[4,0,4]],capInk.red,{soft:capEdge});rod([[3.6,-7,3],[4.4,0,4],[3,7,3],[-3,8.6,3],[-7,4,3]],G,{R:1.8,spec:.4,soft:capEdge})
+// From his fist at nought, along the blade. The belly of it is the sharp side: with roll at
+// one that is the underside, at minus one he has turned his wrist over for a cut from below,
+// and between the two it is seen nearer edge on.
+function captainSword(roll){
+ const L=captainBlade,T=capInk.steel,G=capInk.gold,q=roll<0?-1:1,bow=y=>y*roll
+ const S=[[3,.1,2.9],[L*.25,.7,3.2],[L*.48,1.6,3.5],[L*.68,1.5,3.7],[L*.84,.5,3.7]].map(([x,m,h])=>{const w=Math.max(1.5,h*Math.abs(roll))*q;return [x,m*roll+w,m*roll-w]}),tip=[L+2,-4.4*roll]
+ slab([...S.map(a=>[a[0],a[2]]),tip,...S.map(a=>[a[0],a[1]]).reverse()],T,{R:3,spec:.2,soft:capEdge})
+ // A dark back, and light all along the edge.
+ crease(S.map(a=>[a[0]+1,a[2]+1.6*q]),T[1]);if(Math.abs(roll)>.5){crease([...S.map(a=>[a[0]+1,a[1]-.9*q]),[L,-2.6*roll]],T[4]);for(const k of [1,2])capMk(S[k][0]+3,S[k][1],capEdge)}
+ rod([[-7,0,4],[4,0,4]],capInk.red,{soft:capEdge});rod([[3.6,bow(-7),3],[4.4,0,4],[3,bow(7),3],[-3,bow(8.6),3],[-7,bow(4),3]],G,{R:1.8,spec:.4,soft:capEdge})
 }
 function captainGun(){
  const G=capInk.gold;rod([[-7,5,6.4],[-1,1,6.4],[5,-1,5.6]],bosunLeather,{soft:capEdge});rod([[0,-3,4.4],[11,-3,4.4],[19,-3,6.2]],G,{R:2.4,spec:.4,soft:capEdge});puff([[-10,4],[-5,2],[-4,8],[-8,9]],G,{R:2,soft:capEdge});rod([[1,-5,2.6],[-2,-9,3]],capInk.steel,{R:1.6,soft:capEdge});capMk(20,-3,capEdge);capMk(20,-4,capEdge)
@@ -9084,8 +9106,8 @@ function drawCaptain(o){
  clayPress(clayStamp('captorso'+stage+home,1,-1,()=>captainTorso(stage,home),1,lean,capSheets.torso),...T([0,0]),capEdge)
  const g=Math.round(p.jaw*4)/4,eye=!home||deathAge<coinHome+.9;clayPress(clayStamp('caphead'+stage+g+eye,1,-1,()=>captainHead(stage,g,eye),1,snap(p.lean*.45+p.ht),capSheets.head),...T([4,-36]).map((v,i)=>v+(i?p.hy:p.hx)),capEdge)
  clayPress(clayStamp('capcollar',1,-1,captainCollar,1,lean,capSheets.torso),...T([0,0]),capEdge)
- const from=T([-7,-28]);let N=near;{const vx=N[0]-from[0],vy=N[1]-from[1],d=Math.hypot(vx,vy),most=39;if(d>most)N=[from[0]+vx*most/d,from[1]+vy*most/d]}
- clayPress(clayStamp('capsword',1,-1,captainSword,1,-at(p.sa),capSheets.sword),...N,capEdge);hand(limb(from,N,20,9,C),capInk.bone)
+ // The sleeve, then the sword across it, then the fist closed round the grip.
+ const roll=Math.round(p.ro*4)/4,N=limb(T([-7,-28]),near,20,9,C);clayPress(clayStamp('capsword'+roll,1,-1,()=>captainSword(roll),1,-at(p.sa),capSheets.sword),...N,capEdge);hand(N,capInk.bone)
  // Going, he goes as foam does: from the edges, upward, a fleck at a time.
  if(!o.hp&&deathAge>foamFrom){
   const f=(deathAge-foamFrom)/foamFor;for(let y=0;y<clay.h;y++)for(let x=0;x<clay.w;x++){const i=y*clay.w+x;if(!clay.rgb[i*4+3])continue
