@@ -7,7 +7,7 @@ const djinnSize=.7,djinnX=116,djinnKnight=26,djinnLift=40
 // Hit by his own lightning he is thrown back, drops, and lands on his fists.
 const fallRecoil=.1,fallLand=.44,fallRise=.6
 const djinnHP=650,rageTime=1.7
-const quakeWind=.85,quakeGap=.95,fistStuck=1.05,skimWind=.55,skimTime=.5,skimGap=.85
+const quakeWind=.85,quakeGap=1.34,fistStuck=1.05,fistFirst=.68,skimWind=.55,skimTime=.5,skimGap=.85
 const handHold=[-44,-73],handBack=[-35,-100],handMeet=[-55,-52]
 // The same order every time. The second is for his rage.
 const djinnTurns=[['rally','quake','high rally','skims'],['twin','quake','high twin','skims']]
@@ -178,9 +178,13 @@ function rouseDjinn(o){
  if(o.raged||o.act.kind==='enrage'||o.hp>bossMaxHP/2)return false
  o.act={kind:'enrage',t:0,grounded:o.act.kind==='fallen'||djinnFist(o)};o.orbs=[];o.turn=0;return true
 }
+// The fist can be cut for as long as it is down: briefly after the first of two, and for
+// longer after the last, when it is well and truly stuck.
+const fistDown=(a,i)=>i<a.slams-1?fistFirst:fistStuck
 function djinnFist(o){
- const a=o.act,t=a.t-quakeWind-(a.slams-1)*quakeGap
- return a.kind==='quake'&&t>=0&&t<fistStuck
+ const a=o.act;if(a.kind!=='quake')return false
+ for(let i=0;i<a.slams;i++){const t=a.t-quakeWind-i*quakeGap;if(t>=0&&t<fistDown(a,i))return true}
+ return false
 }
 function djinnContact(u,o){
  const a=o.act
@@ -245,13 +249,15 @@ function djinnPose(o){
   else if(due.length)p.front='back'
   if(since<.2){p.front='throw';p.dx-=8*(1-since/.2)}
  }else if(a.kind==='quake'){
-  const i=Math.min(a.slams-1,Math.max(0,Math.floor((a.t-quakeWind)/quakeGap+.35))),s=a.t-quakeWind-i*quakeGap,last=quakeWind+(a.slams-1)*quakeGap+fistStuck
-  if(s<-.08){const f=easeStep(s,-.62,-.3);p.front=s<-.68?'low':'high';p.rear=s<-.6?'rest':'rise';p.dx+=5*f;p.dy-=5*f}
+  const i=a.slams>1&&a.t>quakeWind+fistFirst?1:0,s=a.t-quakeWind-i*quakeGap,stuck=fistDown(a,i),last=quakeWind+(a.slams-1)*quakeGap+fistStuck
+  if(s<-.08){
+   const f=easeStep(s,-.62,-.3),up=i?1-easeStep(s,fistFirst-quakeGap,-.42):0;p.front=s<(i?-.54:-.68)?'low':'high';p.rear=s<-.6?'rest':'rise';p.dx+=5*f-6*up;p.dy+=8*djinnSize*up-5*f
+  }
   else{
-   const f=easeStep(s,-.08,0)*(1-easeStep(s,fistStuck,fistStuck+.25))
-   p.front=s<fistStuck+.08?'slam':'low';p.dy=p.dy*(1-f)+8*djinnSize*f;p.dx=p.dx*(1-f)-6*f
+   const f=easeStep(s,-.08,0)*(1-easeStep(s,stuck,stuck+.25))
+   p.front=s<stuck+.08?'slam':'low';p.dy=p.dy*(1-f)+8*djinnSize*f;p.dx=p.dx*(1-f)-6*f
    // He strains to pull it free.
-   if(s>.3&&s<fistStuck)p.dx+=calm*Math.sin(s*46)*.7
+   if(s>.3&&s<stuck)p.dx+=calm*Math.sin(s*46)*.7
   }
   near=low=easeStep(a.t,.08,.5)*(1-easeStep(a.t,last,last+.4));close=djinnKnight+27+52*djinnSize-o.x
  }else if(a.kind==='skims'){
