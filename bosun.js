@@ -135,12 +135,14 @@ const bosunPoses={
  pay:{lean:.1,dx:2,nx:32,ny:-42,fx:16,fy:-36,nf:16,ff:-14,jaw:.3},
  brace:{lean:-.3,dx:-3,nx:25,ny:-34,fx:15,fy:-31,nf:20,ff:-17,jaw:.7,dy:2},
  heave:{lean:-.32,dx:0,nx:8,ny:-37,fx:-2,fy:-32,nf:18,ff:-18,jaw:1,dy:3},
+ cock:{lean:-.1,dx:-1,nx:31,ny:-47,fx:4,fy:-32,nf:18,ff:-17,jaw:.9,dy:1},
+ reel:{lean:-.14,dx:0,nx:26,ny:-41,fx:4,fy:-31,nf:18,ff:-17,jaw:.6,dy:2},
  bite:{lean:.7,dx:0,dy:9,nx:12,ny:-26,fx:-14,fy:-40,nf:16,ff:-22,jaw:0,hx:4,hy:3,ht:.1},
  gape:{lean:-.12,dx:-4,nx:22,ny:-38,fx:-6,fy:-34,nf:15,ff:-15,jaw:1,ht:-.22},
  whirl:{lean:-.04,dx:-1,nx:33,ny:-49,fx:6,fy:-29,nf:17,ff:-16,jaw:.3},
  loft:{lean:-.16,dx:-2,nx:-3,ny:-74,fx:-14,fy:-70,nf:16,ff:-17,jaw:.6,dy:-1},
  smash:{lean:.3,dx:0,nx:26,ny:-29,fx:18,fy:-25,nf:20,ff:-17,jaw:.9,dy:7,ht:-.1},
- spent:{lean:.36,dx:4,nx:25,ny:-30,fx:14,fy:-20,nf:18,ff:-16,jaw:.55,dy:7,hx:1,hy:4,ht:.1},
+ spent:{lean:.36,dx:4,nx:14,ny:-33,fx:14,fy:-20,nf:18,ff:-16,jaw:.55,dy:7,hx:1,hy:4,ht:.1},
  daze:{lean:.32,dx:5,nx:26,ny:-33,fx:4,fy:-19,nf:18,ff:-15,jaw:.7,dy:6,hx:1,hy:4,ht:.14},
  tear:{lean:-.34,dx:-2,nx:-4,ny:-40,fx:-12,fy:-40,nf:16,ff:-18,jaw:.8,dy:2},
  roar:{lean:-.18,dx:0,nx:30,ny:-50,fx:-22,fy:-52,nf:17,ff:-17,jaw:1,ht:-.3},
@@ -164,14 +166,14 @@ function bosunStance(o){
  if(a.kind==='throw'||a.kind==='snap'){
   a.beats.forEach((b,i)=>{
    const d=s-b.at;if(!i){to('heft',easeStep(d,-1.2,-.7)*(1-easeStep(d,-flingFor-.05,-.08)));if(d>-.7&&d<-.24)p.lean-=.12*easeStep(d,-.5,-.24)}
-   else to('heave',.7*easeStep(d,-.42,-.28)*(1-easeStep(d,-flingFor,-.06)))
+   else to('cock',easeStep(d,b.at-a.beats[i-1].at>.5?-.5:-.42,-.3)*(1-easeStep(d,-flingFor+.04,-.03)))
    to('hurl',easeStep(d,-flingFor-.05,-.05)*(1-easeStep(d,.08,.3)))
   })
   if(s>a.last+.08){
    to('pay',E(a.last+.12,a.last+.34))
    if(a.bite){const d=s-a.bite;to('gape',easeStep(d,-.52,-.32)*(1-easeStep(d,-.16,-.02)));to('bite',easeStep(d,-.17,0)*(1-easeStep(d,.1,.3)));if(d>-.17&&d<-.03)p.jaw=1}
    const g=s-a.drag;to('brace',easeStep(g,-bosunRedFor-.06,-bosunRedFor+.12)*(1-easeStep(g,-haulFor-.06,-haulFor+.08)));if(g>-bosunRedFor&&g<-haulFor)p.dx+=calm*.7*Math.sin(s*70)
-   to('heave',easeStep(g,-haulFor-.06,-haulFor+.1)*(1-E(a.end,a.end+.16)));settle()
+   to('heave',easeStep(g,-haulFor-.06,-haulFor+.1)*(1-easeStep(g,-.06,haulFor*.7)));to('reel',easeStep(g,-.06,haulFor*.7)*(1-E(a.end+.06,a.end+.3)));settle()
   }
  }else if(a.kind==='swing'){
   to('whirl',E(.1,.5)*(1-E(a.end+.1,a.end+.3)))
@@ -226,16 +228,18 @@ function bosunAnchorNow(o){
   if(s<=a.last){
    const i=Math.max(0,B.findIndex(b=>s<=b.at)),b=B[i],d=s-b.at,strike=crown(hit[0],hit[1],down,{taut:.6})
    if(!i){const f=1+d/flingFor,q=mix(back,strike,f**1.15);q.y-=12*Math.sin(Math.PI*f);q.held=false;return q}
-   // Knocked away, caught short on the chain, and sent straight back.
-   const f=(s-B[i-1].at)/(b.at-B[i-1].at),q={...strike},away=Math.sin(Math.PI*f)**.8;q.x+=6*away;q.y-=26*away;q.turn=down-2.3*away;q.taut=away>.8?1:.4;return q
+   // Knocked up and away from the knight, still by the ring, and sent straight back. It
+   // never comes round as far as his own face.
+   const since=s-B[i-1].at,left=b.at-s,own=easeStep(since,0,.1)*easeStep(left,0,.1),away=(1-(1-Math.min(1,since/.22))**2)*Math.min(1,left/.24)**.75,q=mix(strike,{x:bx-p.nx,y:floor+p.ny+p.dy*.4+1,turn:down,held:false,taut:0},own);q.turn=down-1.65*away;return q
   }
-  const since=s-a.last,land=crown(a.far,floor-3,.95),lie=crown(a.far,floor-4,.3)
-  if(since<flyFor){const f=since/flyFor,over=a.clean>=0||player.y>floor-24,q=mix(crown(hit[0],hit[1],down),{...land,turn:.95+Math.PI*2},f);q.y-=(over?52:8)*4*f*(1-f)*.8;if(!over)q.turn=down-.25*f;return q}
+  const since=s-a.last,land=crown(a.far,floor-3,.62),lie=crown(a.far,floor-4,.3)
+  if(since<flyFor){const f=since/flyFor,over=a.clean>=0||player.y>floor-24,q=mix(crown(hit[0],hit[1],down),land,f);q.y-=(over?36:8)*4*f*(1-f)*.8;if(over)q.turn-=2*Math.sin(Math.PI*f**.8);return q}
   const g=s-a.drag
   if(g<-bosunRedFor){const w=since-flyFor;return {...land,turn:land.turn+.1*Math.exp(-w*9)*Math.sin(w*40),loose:1}}
   if(g<-haulFor){const f=easeStep(g,-bosunRedFor,-haulFor),q=mix(land,lie,f);q.taut=easeStep(g,-bosunRedFor,-bosunRedFor+.1);q.x+=(reduced.matches?0:1)*q.taut*.7*Math.sin(s*80);return q}
   if(g<0){const f=(1+g/haulFor)**1.7;return crown(a.far+(player.x-a.far)*f,floor-4,.3-.12*f,{taut:1})}
-  const f=Math.min(1,g/haulFor),q=crown(player.x+(bx-p.nx-18-player.x)*f,floor-4-14*Math.sin(Math.PI*f),.18,{taut:1-f});return mix(q,held,easeStep(s,a.end-.04,a.end+.14))
+  // It ends with the ring in his hand, and hangs from there.
+  const f=easeStep(g,-haulFor*.35,haulFor),f0=easeStep(0,-haulFor*.35,haulFor),k=Math.min(1,(f-f0)/(1-f0)),q=mix(crown(player.x,floor-4,.18,{taut:1}),held,k);q.y-=5*Math.sin(Math.PI*k);q.taut=1-k;return q
  }
  if(a.kind==='swing'){
   const q=bosunWhirl(a,s);if(q===null)return held
