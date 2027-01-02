@@ -20,7 +20,7 @@ Every boss shows its wounds in stages, a quarter of its health apart. The ogre l
 Choose one before a fight, by button or with 1, 2 and 3. They live in `weapons.js`.
 
 - **Sword:** three cuts (10, 10, 20). A perfect parry puts 10 more on the next one and makes it free.
-- **Greatsword:** hold Attack to charge, let go to swing. The tiers deal 14, 30, 52 and 80, and take 0, 0.4, 0.85 and 1.3 seconds to reach. The last two are shut until a perfect parry opens them, one each, and both shut again after they are used. A charge waits while the shield is up and is lost when he is hit. A swing costs 10 stamina, or nothing at the last two tiers. His shield is a tower shield. It breaks two of the mage's crystals at once, or three at a high tier.
+- **Greatsword:** hold Attack to charge, let go to swing. The tiers deal 14, 30, 52 and 80, and take 0, 0.4, 0.85 and 1.3 seconds to reach. The last two are shut until a perfect parry opens them, one each, and both shut again after they are used. A charge waits while the shield is up and is lost when he is hit. A swing costs 10 stamina, or nothing at the last two tiers. His shield is a tower shield. A charged swing, tier 2 or higher, goes through the assassin's guard. It breaks two of the mage's crystals at once, or three at a high tier.
 - **Epee:** five thrusts (11 each, then 24) and a small round buckler. The parry window is 0.09 seconds rather than 0.14. Each perfect parry in a row adds 1 to every thrust, up to 8, until he is hit or blocks without parrying. A staggered boss stays down 0.8 seconds longer, and cutting it costs no stamina and uses up no parry.
 
 ## Level 1 · Ogre Brute

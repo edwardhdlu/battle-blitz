@@ -51,6 +51,9 @@ function parried(u){
 }
 const perfectText=u=>u.flow>1?'PERFECT x'+u.flow:'PERFECT'
 const flowing=u=>kit().flow?u.flow*kit().flow.step:0
+// Her daggers cannot hold off a greatsword with any charge behind it, so long as she is in
+// front of him to be hit.
+function heavyEnough(u,o){const d=(o.x-u.x)*u.dir;return level===2&&!!kit().tiers&&u.tier>1&&d>0&&d<=assassinGap+1&&!o.lift}
 // With some weapons whatever he brings to its knees stays there longer, and while it is down
 // cutting it costs him nothing.
 const reeling=seconds=>seconds+(kit().stagger||0)

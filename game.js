@@ -409,7 +409,7 @@ function strike(u){
   if(!wolfInReach(u,enemy)){u.hit=false;return}
  }else if(level===3){
   if(!mageContact(u,enemy))return
- }else if(level<4&&!openingAt(enemy.clock)){
+ }else if(level<4&&!openingAt(enemy.clock)&&!heavyEnough(u,enemy)){
   if(level===2&&Math.abs(enemy.x-u.x)>assassinGap+1)return
   note('GUARDED',.26)
   sparks(enemy.x+enemy.dir*(level===2?6:16),floor-17)
