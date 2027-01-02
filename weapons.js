@@ -31,15 +31,24 @@ function takeUp(name){
  weapon=name;try{localStorage.setItem('battle-blitz-weapon',name)}catch{}
  player.wind=null;player.combo=0;hud();showArms();noise(3800,1400,.09,.2)
 }
-// Holding on to a swing. It waits behind a raised shield rather than being lost, and a blow
-// that lands on him shakes it out of his hands.
+// Holding on to a swing. Raising the shield puts the charge at stake: a perfect parry keeps it,
+// and anything else, or a blow that lands on him, loses it. The tiers he has opened stay open.
+const atStake=u=>u.sharp&&u.guard>=guardWindow-kit().window
+function loseCharge(u){
+ const w=u.wind;if(w.t>0){w.was=Math.max(2,tierOf(u));w.lostAt=time;noise(900,240,.14,.16);beep(260,90,.16,.1)}
+ w.t=0;w.tier=1;w.kept=false;if(w.go)u.wind=null
+}
 function windUp(u,source){if(!u.wind)u.wind={t:0,source,go:false,tier:1};else if(!u.wind.go)u.wind.source=source}
 function letFly(source){const w=player.wind;if(w&&w.source===source)w.go=true}
 function advanceWind(u,dt){
  const w=u.wind;if(!w)return
  if(u.lost==='sword'||!u.hp||!enemy.hp){u.wind=null;return}
  if(u.hurt>0){w.t=0;w.tier=1}
- if(guardingNow(u)||u.hurt>0||u.cool>0)return
+ // Parried, and already let go: the shield comes down and the answer goes in at once.
+ if(w.go&&w.kept&&u.cool<=0&&u.hurt<=0){blockInputs.clear();u.guard=0}
+ if(guardingNow(u)){if(!w.kept&&w.t>0&&!atStake(u))loseCharge(u);else if(w.go&&!w.t&&blockInputs.size)u.wind=null;return}
+ w.kept=false
+ if(u.hurt>0||u.cool>0)return
  if(w.go){startSwing(u);u.wind=null;return}
  w.t+=dt
  const n=tierOf(u);if(n>w.tier){w.tier=n;w.at=time;beep(210*1.32**n,420*1.32**n,.12,.1+.02*n);if(n>2)noise(5200,2600,.08,.16)}
@@ -47,6 +56,7 @@ function advanceWind(u,dt){
 // A perfect parry, whatever it was that got parried.
 function parried(u){
  u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(kit().charges,u.charges+1);u.clash=.30
+ if(u.wind)u.wind.kept=true
  if(kit().flow)u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1)
 }
 const perfectText=u=>u.flow>1?'PERFECT x'+u.flow:'PERFECT'
@@ -140,11 +150,12 @@ const tierTint=['#ffb48a','#fff4cf','#67ddff','#d09cff']
 function drawTiers(u){
  const w=u.wind,T=kit().times
  if(!kit().tiers||state!=='play'||finished()||!w&&!u.charges)return
- const n=w?tierOf(u):0,cap=tierCap(u),x=round(u.x)-15,y=floor+5
+ const gone=w?.lostAt!==undefined?Math.max(0,1-(time-w.lostAt)/.22):0,risk=w&&w.t>0&&!w.kept&&guardingNow(u),n=w?tierOf(u):0,cap=tierCap(u),x=round(u.x)-15,y=floor+5
  for(let i=0;i<4;i++){
   const on=!w||i>=cap?0:i<n?1:i===n?Math.max(0,Math.min(1,(w.t-T[i-1])/(T[i]-T[i-1]))):0,pop=w&&i===n-1&&w.at!==undefined&&time-w.at<.1?1:0
   c.globalAlpha=i>=cap?.45:1;box(x+i*8-1,y-1-pop,8,5+2*pop,'#080b15');box(x+i*8,y-pop,6,3+2*pop,i>=cap?'#2a2c44':'#3a3350');if(i>=kit().free&&i<cap&&on<1){box(x+i*8,y,6,1,tierTint[i])}
-  if(on)box(x+i*8,y-pop,Math.max(1,round(6*on)),3+2*pop,tierTint[i])
+  if(on)box(x+i*8,y-pop,Math.max(1,round(6*on)),3+2*pop,risk&&i?'#8d93b0':tierTint[i])
+  if(gone&&i<w.was){c.globalAlpha=gone;box(x+i*8,y+round(4*(1-gone)),6,3,'#8d93b0')}
  }
  c.globalAlpha=1
 }

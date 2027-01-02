@@ -83,7 +83,7 @@ function heroHand(combo,angle){
 }
 // The streak follows the real path of the point, so it bends where the arm does.
 function drawHeroTrail(u,swing,fade,heavy,t){
- const fiery=weapon==='great'?u.tier>2:u.boost||u.charges>0,blue=weapon==='great'&&u.tier>3?['#f4d0ff','#b070ff','#6a3ad0']:[sky,'#16caff','#3678ff'],[start,,end]=kit().cuts[u.combo],{progress}=swing,steps=weapon==='great'?240:150,at=q=>{const a=start+(end-start)*q,[x,y]=heroHand(u.combo,a);return [x,y,a,kit().length+(heavy?3.5:1)*Math.sin(q*Math.PI)]}
+ const fiery=weapon==='great'?u.tier>2:u.boost||u.charges>0,blue=weapon==='great'&&u.tier>3?['#f4d0ff','#b070ff','#6a3ad0']:[sky,'#16caff','#3678ff'],{progress,start,end}=swing,steps=weapon==='great'?240:150,at=q=>{const a=start+(end-start)*q,[x,y]=heroHand(u.combo,a);return [x,y,a,kit().length+(heavy?3.5:1)*Math.sin(q*Math.PI)]}
  if(fiery)for(let i=0;i<72*progress;i++){
   const q=i/72;if(q<fade*.86*progress)continue
   const [x,y,a,r]=at(q),flicker=.5+.5*Math.sin(i*.83+(reduced.matches?0:t*44)+Math.sin(i*2.7)),tall=round((2+(heavy?8:6)*flicker*flicker)*(1-fade)),back=Math.sign(end-start)
@@ -142,7 +142,13 @@ function knight(u,t){
  const hold=cut?swing.reach:0,aim=cut?swing.aim||heroHand(u.combo,!swing.trail?kit().cuts[u.combo][0]:hold<1?kit().cuts[u.combo][2]:angle):rest
  let gripX=lean+rest[0]+(aim[0]-rest[0])*hold,gripY=dip+rest[1]+(aim[1]-rest[1])*hold
  // Charging, it goes up and back over his shoulder, and shakes when it can hold no more.
- if(held){const f=easeStep(held.t,0,.22),full=held.t>=kit().times[tierCap(u)-1]?calm:0;angle+=(-2.75-angle)*f+.05*full*Math.sin(t*46);gripX+=(lean-3.4-gripX)*f;gripY+=(dip-18.6-gripY)*f+.4*full*Math.sin(t*61)}
+ // Behind the shield it is brought in beside him. Off the ground it trails him on the way up
+ // and is hauled overhead at the top, ready to come down.
+ if(held){
+  const f=easeStep(held.t,0,.22)*(1-brace),full=(held.t>=kit().times[tierCap(u)-1]?calm:0)*(1-brace),off=u.floor?0:Math.min(1,(floor-u.y)/14),high=off*easeStep(u.vy,-95,20),low=off-high
+  const at=-2.75-.3*low+.72*high,hx=-3.4-1.4*low+2.6*high,hy=-18.6+2.4*low-3.2*high
+  angle+=(at-angle)*f+.05*full*Math.sin(t*46);gripX+=(lean+hx-gripX)*f;gripY+=(dip+hy-gripY)*f+.4*full*Math.sin(t*61)
+ }
  // Feet. On the ground one stays planted while the other swings past it.
  const progress=u.jumping?Math.min(1,Math.max(0,(u.vy+jumpSpeed)/(jumpSpeed+64))):0,tuck=u.jumping?Math.sin(Math.PI*progress)**2:0,lunge=cut?swing.lunge:0
  const feet=[],toe=[]
@@ -161,6 +167,7 @@ function knight(u,t){
  if(!u.hp)c.translate(0,(floor-u.y)*Math.min(1,deathAge/.36)**2)
  clayBegin(k)
  const shove=u.clash>0?round(2*u.clash/.24):0,body={lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,raise:brace,shove,sling:[7-1.2*pump-10.4*hold+(fencing?3.4:0),-8.8-1.6*air-.6*hold-(fencing?6.2-4*hold:0)],grip:[gripX/k,gripY/k]}
+ if(kit().tiers&&u.hp&&!u.floor){const off=Math.min(1,(floor-u.y)/14);body.hip=[0,0];body.pitch=off*(cut?.26*swing.reach*(swing.trail?1:-.6):held?-.16:0)}
  drawHeroBody(u,u.hp?body:heroDeath(body));clayShow(0,0)
  if(up>=.3){
   // The blade stands between his helmet and the shield, where both can be seen.

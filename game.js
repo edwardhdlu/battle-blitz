@@ -230,7 +230,7 @@ function reset(walkIn=false,nextLevel=level){
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];crabBits=[];bosunBits=[];krakenBits=[];captainBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,flow:0}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,flow:0,aloft:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
@@ -285,6 +285,8 @@ function startSwing(u){
   if(!(level===9&&bellListening(enemy))&&!spendStamina(u,swingPrice(u)))return
   u.tier=kit().tiers?tierOf(u):1
   u.combo=kit().tiers?+(u.tier>2):u.chain>0?(u.combo+1)%kit().moves.length:0
+  // Already overhead if he is at the top of a jump, so it comes down from there.
+  u.aloft=kit().tiers&&!u.floor?Math.min(1,(floor-u.y)/18)*easeStep(u.vy,-95,20):0
   const move=moveOf(u)
   u.chain=lastCut(u)?0:kit().chain
   u.swing=move.length;u.cool=move.cool;u.hit=false;u.boost=false
@@ -475,7 +477,7 @@ function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
   const perfect=u.sharp&&u.guard>=guardWindow-kit().window
-  if(!perfect){u.metAt=time;u.flow=0}
+  if(!perfect){u.metAt=time;u.flow=0;if(u.wind)u.wind.kept=false}
   // A shield that met a blow is ready to parry the next one.
   u.guardAge=Infinity
   u.guard=0

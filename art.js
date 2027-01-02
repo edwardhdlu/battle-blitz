@@ -273,7 +273,9 @@ const swordCentre=[5,-10],swordHand=4
 function cutPose(u){
  if(kit().thrusts)return thrustPose(u)
  const move=moveOf(u),t=move.length-u.swing,home=kit().guard,[wait,slow]=kit().settle
- const [cocked,contact,end]=kit().cuts[u.combo]
+ const [back,contact,stop]=kit().cuts[u.combo],cocked=back+.75*(u.aloft||0)
+ // With nothing under him a great blow is thrown further round.
+ const end=stop+(kit().tiers&&!u.floor?.55*Math.min(1,(floor-u.y)/18):0)
  const raise=move.start*.45
  const settle=Math.max(0,Math.min(1,(t-move.start-move.active-wait)/slow))
  const heavy=lastCut(u),push=heavy?4:3
@@ -292,7 +294,7 @@ function cutPose(u){
  const progress=Math.min(1,(angle-cocked)/(end-cocked))
  const ease=settle*settle*(3-2*settle)
  angle+=(home-angle)*ease
- return {angle,progress,trail:t>raise,reach:reach*(1-ease),
+ return {angle,progress,start:cocked,end,trail:t>raise,reach:reach*(1-ease),
   lean:lean*(1-ease),dip:dip*(1-ease),lunge:Math.max(0,lean/push)*(1-ease)}
 }
 function drawWarden(u,lean,dip,lift,gripX,gripY,lunge=0,air=0){

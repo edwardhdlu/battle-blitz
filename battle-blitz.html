@@ -523,7 +523,9 @@ const swordCentre=[5,-10],swordHand=4
 function cutPose(u){
  if(kit().thrusts)return thrustPose(u)
  const move=moveOf(u),t=move.length-u.swing,home=kit().guard,[wait,slow]=kit().settle
- const [cocked,contact,end]=kit().cuts[u.combo]
+ const [back,contact,stop]=kit().cuts[u.combo],cocked=back+.75*(u.aloft||0)
+ // With nothing under him a great blow is thrown further round.
+ const end=stop+(kit().tiers&&!u.floor?.55*Math.min(1,(floor-u.y)/18):0)
  const raise=move.start*.45
  const settle=Math.max(0,Math.min(1,(t-move.start-move.active-wait)/slow))
  const heavy=lastCut(u),push=heavy?4:3
@@ -542,7 +544,7 @@ function cutPose(u){
  const progress=Math.min(1,(angle-cocked)/(end-cocked))
  const ease=settle*settle*(3-2*settle)
  angle+=(home-angle)*ease
- return {angle,progress,trail:t>raise,reach:reach*(1-ease),
+ return {angle,progress,start:cocked,end,trail:t>raise,reach:reach*(1-ease),
   lean:lean*(1-ease),dip:dip*(1-ease),lunge:Math.max(0,lean/push)*(1-ease)}
 }
 function drawWarden(u,lean,dip,lift,gripX,gripY,lunge=0,air=0){
@@ -6006,7 +6008,7 @@ function heroHand(combo,angle){
 }
 // The streak follows the real path of the point, so it bends where the arm does.
 function drawHeroTrail(u,swing,fade,heavy,t){
- const fiery=weapon==='great'?u.tier>2:u.boost||u.charges>0,blue=weapon==='great'&&u.tier>3?['#f4d0ff','#b070ff','#6a3ad0']:[sky,'#16caff','#3678ff'],[start,,end]=kit().cuts[u.combo],{progress}=swing,steps=weapon==='great'?240:150,at=q=>{const a=start+(end-start)*q,[x,y]=heroHand(u.combo,a);return [x,y,a,kit().length+(heavy?3.5:1)*Math.sin(q*Math.PI)]}
+ const fiery=weapon==='great'?u.tier>2:u.boost||u.charges>0,blue=weapon==='great'&&u.tier>3?['#f4d0ff','#b070ff','#6a3ad0']:[sky,'#16caff','#3678ff'],{progress,start,end}=swing,steps=weapon==='great'?240:150,at=q=>{const a=start+(end-start)*q,[x,y]=heroHand(u.combo,a);return [x,y,a,kit().length+(heavy?3.5:1)*Math.sin(q*Math.PI)]}
  if(fiery)for(let i=0;i<72*progress;i++){
   const q=i/72;if(q<fade*.86*progress)continue
   const [x,y,a,r]=at(q),flicker=.5+.5*Math.sin(i*.83+(reduced.matches?0:t*44)+Math.sin(i*2.7)),tall=round((2+(heavy?8:6)*flicker*flicker)*(1-fade)),back=Math.sign(end-start)
@@ -6065,7 +6067,13 @@ function knight(u,t){
  const hold=cut?swing.reach:0,aim=cut?swing.aim||heroHand(u.combo,!swing.trail?kit().cuts[u.combo][0]:hold<1?kit().cuts[u.combo][2]:angle):rest
  let gripX=lean+rest[0]+(aim[0]-rest[0])*hold,gripY=dip+rest[1]+(aim[1]-rest[1])*hold
  // Charging, it goes up and back over his shoulder, and shakes when it can hold no more.
- if(held){const f=easeStep(held.t,0,.22),full=held.t>=kit().times[tierCap(u)-1]?calm:0;angle+=(-2.75-angle)*f+.05*full*Math.sin(t*46);gripX+=(lean-3.4-gripX)*f;gripY+=(dip-18.6-gripY)*f+.4*full*Math.sin(t*61)}
+ // Behind the shield it is brought in beside him. Off the ground it trails him on the way up
+ // and is hauled overhead at the top, ready to come down.
+ if(held){
+  const f=easeStep(held.t,0,.22)*(1-brace),full=(held.t>=kit().times[tierCap(u)-1]?calm:0)*(1-brace),off=u.floor?0:Math.min(1,(floor-u.y)/14),high=off*easeStep(u.vy,-95,20),low=off-high
+  const at=-2.75-.3*low+.72*high,hx=-3.4-1.4*low+2.6*high,hy=-18.6+2.4*low-3.2*high
+  angle+=(at-angle)*f+.05*full*Math.sin(t*46);gripX+=(lean+hx-gripX)*f;gripY+=(dip+hy-gripY)*f+.4*full*Math.sin(t*61)
+ }
  // Feet. On the ground one stays planted while the other swings past it.
  const progress=u.jumping?Math.min(1,Math.max(0,(u.vy+jumpSpeed)/(jumpSpeed+64))):0,tuck=u.jumping?Math.sin(Math.PI*progress)**2:0,lunge=cut?swing.lunge:0
  const feet=[],toe=[]
@@ -6084,6 +6092,7 @@ function knight(u,t){
  if(!u.hp)c.translate(0,(floor-u.y)*Math.min(1,deathAge/.36)**2)
  clayBegin(k)
  const shove=u.clash>0?round(2*u.clash/.24):0,body={lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,raise:brace,shove,sling:[7-1.2*pump-10.4*hold+(fencing?3.4:0),-8.8-1.6*air-.6*hold-(fencing?6.2-4*hold:0)],grip:[gripX/k,gripY/k]}
+ if(kit().tiers&&u.hp&&!u.floor){const off=Math.min(1,(floor-u.y)/14);body.hip=[0,0];body.pitch=off*(cut?.26*swing.reach*(swing.trail?1:-.6):held?-.16:0)}
  drawHeroBody(u,u.hp?body:heroDeath(body));clayShow(0,0)
  if(up>=.3){
   // The blade stands between his helmet and the shield, where both can be seen.
@@ -9577,15 +9586,24 @@ function takeUp(name){
  weapon=name;try{localStorage.setItem('battle-blitz-weapon',name)}catch{}
  player.wind=null;player.combo=0;hud();showArms();noise(3800,1400,.09,.2)
 }
-// Holding on to a swing. It waits behind a raised shield rather than being lost, and a blow
-// that lands on him shakes it out of his hands.
+// Holding on to a swing. Raising the shield puts the charge at stake: a perfect parry keeps it,
+// and anything else, or a blow that lands on him, loses it. The tiers he has opened stay open.
+const atStake=u=>u.sharp&&u.guard>=guardWindow-kit().window
+function loseCharge(u){
+ const w=u.wind;if(w.t>0){w.was=Math.max(2,tierOf(u));w.lostAt=time;noise(900,240,.14,.16);beep(260,90,.16,.1)}
+ w.t=0;w.tier=1;w.kept=false;if(w.go)u.wind=null
+}
 function windUp(u,source){if(!u.wind)u.wind={t:0,source,go:false,tier:1};else if(!u.wind.go)u.wind.source=source}
 function letFly(source){const w=player.wind;if(w&&w.source===source)w.go=true}
 function advanceWind(u,dt){
  const w=u.wind;if(!w)return
  if(u.lost==='sword'||!u.hp||!enemy.hp){u.wind=null;return}
  if(u.hurt>0){w.t=0;w.tier=1}
- if(guardingNow(u)||u.hurt>0||u.cool>0)return
+ // Parried, and already let go: the shield comes down and the answer goes in at once.
+ if(w.go&&w.kept&&u.cool<=0&&u.hurt<=0){blockInputs.clear();u.guard=0}
+ if(guardingNow(u)){if(!w.kept&&w.t>0&&!atStake(u))loseCharge(u);else if(w.go&&!w.t&&blockInputs.size)u.wind=null;return}
+ w.kept=false
+ if(u.hurt>0||u.cool>0)return
  if(w.go){startSwing(u);u.wind=null;return}
  w.t+=dt
  const n=tierOf(u);if(n>w.tier){w.tier=n;w.at=time;beep(210*1.32**n,420*1.32**n,.12,.1+.02*n);if(n>2)noise(5200,2600,.08,.16)}
@@ -9593,6 +9611,7 @@ function advanceWind(u,dt){
 // A perfect parry, whatever it was that got parried.
 function parried(u){
  u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(kit().charges,u.charges+1);u.clash=.30
+ if(u.wind)u.wind.kept=true
  if(kit().flow)u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1)
 }
 const perfectText=u=>u.flow>1?'PERFECT x'+u.flow:'PERFECT'
@@ -9686,11 +9705,12 @@ const tierTint=['#ffb48a','#fff4cf','#67ddff','#d09cff']
 function drawTiers(u){
  const w=u.wind,T=kit().times
  if(!kit().tiers||state!=='play'||finished()||!w&&!u.charges)return
- const n=w?tierOf(u):0,cap=tierCap(u),x=round(u.x)-15,y=floor+5
+ const gone=w?.lostAt!==undefined?Math.max(0,1-(time-w.lostAt)/.22):0,risk=w&&w.t>0&&!w.kept&&guardingNow(u),n=w?tierOf(u):0,cap=tierCap(u),x=round(u.x)-15,y=floor+5
  for(let i=0;i<4;i++){
   const on=!w||i>=cap?0:i<n?1:i===n?Math.max(0,Math.min(1,(w.t-T[i-1])/(T[i]-T[i-1]))):0,pop=w&&i===n-1&&w.at!==undefined&&time-w.at<.1?1:0
   c.globalAlpha=i>=cap?.45:1;box(x+i*8-1,y-1-pop,8,5+2*pop,'#080b15');box(x+i*8,y-pop,6,3+2*pop,i>=cap?'#2a2c44':'#3a3350');if(i>=kit().free&&i<cap&&on<1){box(x+i*8,y,6,1,tierTint[i])}
-  if(on)box(x+i*8,y-pop,Math.max(1,round(6*on)),3+2*pop,tierTint[i])
+  if(on)box(x+i*8,y-pop,Math.max(1,round(6*on)),3+2*pop,risk&&i?'#8d93b0':tierTint[i])
+  if(gone&&i<w.was){c.globalAlpha=gone;box(x+i*8,y+round(4*(1-gone)),6,3,'#8d93b0')}
  }
  c.globalAlpha=1
 }
@@ -9926,7 +9946,7 @@ function reset(walkIn=false,nextLevel=level){
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];crabBits=[];bosunBits=[];krakenBits=[];captainBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,flow:0}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,flow:0,aloft:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
@@ -9981,6 +10001,8 @@ function startSwing(u){
   if(!(level===9&&bellListening(enemy))&&!spendStamina(u,swingPrice(u)))return
   u.tier=kit().tiers?tierOf(u):1
   u.combo=kit().tiers?+(u.tier>2):u.chain>0?(u.combo+1)%kit().moves.length:0
+  // Already overhead if he is at the top of a jump, so it comes down from there.
+  u.aloft=kit().tiers&&!u.floor?Math.min(1,(floor-u.y)/18)*easeStep(u.vy,-95,20):0
   const move=moveOf(u)
   u.chain=lastCut(u)?0:kit().chain
   u.swing=move.length;u.cool=move.cool;u.hit=false;u.boost=false
@@ -10171,7 +10193,7 @@ function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
   const perfect=u.sharp&&u.guard>=guardWindow-kit().window
-  if(!perfect){u.metAt=time;u.flow=0}
+  if(!perfect){u.metAt=time;u.flow=0;if(u.wind)u.wind.kept=false}
   // A shield that met a blow is ready to parry the next one.
   u.guardAge=Infinity
   u.guard=0
