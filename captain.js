@@ -224,14 +224,13 @@ function captainTorso(stage,home){
  slab([[-12,-5],[13,-5],[13,0],[-11,1]],capInk.black.slice(1),{R:3});slab([[4,-7],[11,-7],[11,2],[4,2]],G,{R:2,spec:.4});capMk(7,-3,capEdge);capMk(8,-3,capEdge)
  if(stage<3){puff([[-16,-27],[-13,-36],[-3,-38],[3,-33],[-2,-28],[-10,-24]],G,{R:4,spec:.3,soft:capEdge});for(let x=-15;x<0;x+=2.6)if(stage<2||x<-9)crease([[x,-27],[x-.8,-22]],G[1+(Math.round(x)&1)])}
 }
-// Measured from his neck. There is nothing to see of him but his eyes, and his teeth when
-// he is pleased.
+// Measured from his neck. There is nothing to see of him but his eyes. The rest is shadow, and
+// only the chin of it moves.
 function captainHead(stage,g,eye){
- const B=capInk.bone,G=capInk.ghost
+ const G=capInk.ghost
  puff([[-8,-1],[-9,-13],[-1,-18],[8,-15],[10,-7],[5,0]],['#020306','#05080e','#0a1018'],{R:6,soft:'#020306'})
  puff([[-5,-6],[9,-7],[10.6,-3],[9.6,2+3.4*g],[4,4.4+3.4*g],[-2,2+2*g]],['#020306','#05080e','#0a1018'],{R:4,soft:'#020306'})
- slab([[1,-5],[10,-6],[9,-1],[3,0]],B.slice(0,4),{R:3});for(const x of [3,5,7,9])capMk(x,-4,capEdge);for(const x of [2,4,6,8])capMk(x,-4,B[4])
- if(g>.05){const d=3.4*g;slab([[2,-3],[9,-3.6],[8.6,-3+d],[3,-2+d]],['#020306'],{edge:false});slab([[2,-2+d],[9,-2.6+d],[8,2+d],[3.4,2.6+d]],B.slice(0,4),{R:3});for(const x of [3.4,5.4,7.4])capMk(x,-2+d,B[4])}
+ puff([[-6,-7],[10,-8],[9.6,0+2.4*g],[5,5+2.4*g],[-3,4+1.6*g]],['#020306','#05080e','#0a1018','#141c28'],{R:5,soft:'#020306'});crease([[9.4,-7],[8.6,0+2.4*g],[5,4+2.4*g]],'#1c2838')
  if(eye)for(const [a,b] of [[0,-11],[7,-10.4]]){crease([[a-2.4,b-1.6],[a+2.6,b+.6]],G[1]);crease([[a-1.6,b-.4],[a+2.6,b+1.4]],G[2]);capMk(a+1,b+.4,G[3]);capMk(a+2,b+1,G[3])}
  spike([[-12,-21],[-26,-27],[-40,-19]],7,capInk.black);if(stage<2)spike([[-12,-20],[-28,-21],[-40,-11]],5,capInk.black)
  capHatAt(-1,-14,capInk.black.slice(1),capInk.gold,.9);if(stage>0)slab([[17,-31],[20,-26],[23,-32]],[capEdge],{edge:false});if(stage>2)slab([[-19,-23],[-15,-17],[-12,-24]],[capEdge],{edge:false})
