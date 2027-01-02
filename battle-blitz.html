@@ -47,7 +47,7 @@ main{position:relative}
 #card .parry{padding:3cqw;margin:0 -1.6cqw;background:#143049;box-shadow:inset 0 0 0 max(2px,.5cqw) #4fa9c8}
 #ready{display:block;width:100%;margin:4.6cqw 0 1.6cqw;padding:2.6cqw 0;font-size:6.4cqw;--bg:#693545;--rim:#ff9974}
 #ready:focus-visible,#help:focus-visible{outline:max(2px,.6cqw) solid #fff4cf;outline-offset:1.4cqw}
-#arms{position:absolute;inset:auto 4cqw 2.4cqw;display:flex;gap:2cqw}#arms button{margin:0;padding:1.7cqw 0;font-size:4.5cqw;--bg:#1c1e36;--rim:#565a80;color:#b9b6cf}#arms button.on{--bg:#5c3a1c;--rim:#ffc45c;color:#fff4cf}
+#block .edge,#block.edged .wall{display:none}#block.edged .edge{display:block}#arms{position:absolute;inset:auto 4cqw 2.4cqw;display:flex;gap:2cqw}#arms button{margin:0;padding:1.7cqw 0;font-size:4.5cqw;--bg:#1c1e36;--rim:#565a80;color:#b9b6cf}#arms button.on{--bg:#5c3a1c;--rim:#ffc45c;color:#fff4cf}
 </style>
 <main>
 <div id="arena">
@@ -59,7 +59,7 @@ main{position:relative}
 <section id="hintRow"><p id="hint" aria-live="polite">Tap Attack to begin</p><button id="help" aria-label="How to play">?</button></section>
 <nav>
 <button id="attack" data-key="j"><svg viewBox="0 0 20 20"><path d="M19 1v4L9 15l2 2-2 2-3-3-3 3-2-2 3-3-3-3 2-2 2 2L15 1z"/></svg><span><span id="verb">ATTACK</span> <kbd>J</kbd></span></button>
-<button id="block" data-key="k"><svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/></svg><span>BLOCK <kbd>K</kbd></span></button>
+<button id="block" data-key="k"><svg viewBox="0 0 20 20"><path class="wall" fill-rule="evenodd" d="M2 4l8-3 8 3v8l-8 7-8-7zm3 2v5l5 5 5-5V6l-5-2zm5 0v7l3-3V7z"/><path class="edge" d="M17 1h2v3L9 14l2 2-2 2-2-2-4 3-2-2 3-4-2-2 2-2 2 2z"/></svg><span><span id="ward">BLOCK</span> <kbd>K</kbd></span></button>
 <button id="jump" data-key=" "><svg viewBox="0 0 20 20"><path d="M1 10l9-9 9 9-3 2-6-6-6 6zm0 7 9-9 9 9-3 2-6-6-6 6z"/></svg><span>JUMP <kbd>Space</kbd></span></button>
 </nav>
 <div id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoTitle" hidden><div id="card">
@@ -4426,7 +4426,7 @@ function meetDjinn(o,b){
  o.hole=0;o.holeAt=others?[-14,-58]:[-1,-50]
  for(let k=0;k<22;k++){const t=k*Math.PI/11;stormBit(...djinnSpot(o,o.holeAt),Math.cos(t)*(60+k%3*30),Math.sin(t)*(60+k%3*30),k%3?'#8fd8ff':'#ffffff')}
  noise(3200,120,.36,.5);beep(220,40,.4,.3,'sawtooth');o.flash=0;shakeAge=0;shakeStrength=4.4
- const loss=Math.min(o.hp,others?20:10+10*Math.min(6,b.n)),high=o.hp>bossMaxHP/2
+ const loss=Math.min(o.hp,(others?20:10+10*Math.min(6,b.n))+2*flowing(player)),high=o.hp>bossMaxHP/2
  o.hp-=loss;o.jolt=0;hud()
  numbers.push({x:o.x-10,y:floor-djinnLift-74*djinnSize,dir:1,age:0,value:loss})
  freeze=.07;impactAge=0
@@ -5929,6 +5929,7 @@ const heroSteel=['#1c2038','#39466e','#5f76a8','#8fb0d8','#c4def0','#f4fbff'],he
 const heroTrim=['#5a2e1c','#b06c2c','#f0b04c','#ffe08c'],heroCloth=['#3a0c1c','#741828','#b42c34','#e8584c','#ff9470'],heroBelt=['#3a1c18','#6a3a24','#96583a']
 function drawHeroShield(at,face,wide=1){
  const rim=heroTrim,field=heroCloth,cross=heroTrim[3],[x,y]=at
+ if(weapon==='great')return drawTowerShield(at,face,wide)
  if(!face){
   // Slung low on the far arm, almost edge on.
   // Its point rests on the floor when he goes to his knees.
@@ -5938,6 +5939,16 @@ function drawHeroShield(at,face,wide=1){
  const w=P=>P.map(([i,j])=>[x+i*wide,y+j])
  puff(w([[-4.8,-6.8],[0,-8],[4.8,-6.8],[5,0],[2.8,5],[0,7.4],[-2.8,5],[-5,0]]),rim,{R:3,spec:.3,soft:rim[0]});if(wide>.4)puff(w([[-3.4,-5.4],[0,-6.2],[3.4,-5.4],[3.6,0],[0,5],[-3.6,0]]),field,{R:4,spec:.3,edge:false})
  crease(w([[0,-4.6],[0,0],[0,3.8]]),cross);if(wide>.6)crease(w([[-2.4,-1.4],[0,-1.4],[2.4,-1.4]]),cross)
+}
+// What goes with the greatsword: a wall with a straight top, as tall as he is to the eyes.
+function drawTowerShield([x,y],face,wide){
+ const rim=heroTrim,w=(P,k=1)=>P.map(([i,j])=>[x+i*k,Math.min(-.5,y+j)])
+ if(!face){
+  puff(w([[-2.6,-10],[1.2,-10.4],[3.4,-5],[3.6,3],[1.2,9],[-2,8]]),rim,{R:2.4,spec:.3,soft:rim[0]});puff(w([[-1.5,-8.4],[.8,-8.7],[2.1,-4],[2.3,2.4],[.6,6.8],[-1.1,6]]),heroCloth,{R:2.4,edge:false});return
+ }
+ puff(w([[-6.6,-10.4],[0,-11.6],[6.6,-10.4],[7,-2],[6.6,5.6],[3.4,8.8],[0,10],[-3.4,8.8],[-6.6,5.6],[-7,-2]],wide),rim,{R:3.4,spec:.35,soft:rim[0]})
+ if(wide>.4)puff(w([[-5,-8.8],[0,-9.8],[5,-8.8],[5.4,-2],[5,4.8],[2.6,7.2],[0,8],[-2.6,7.2],[-5,4.8],[-5.4,-2]],wide),heroCloth,{R:5,spec:.3,edge:false})
+ crease(w([[0,-8.6],[0,-2],[0,6.8]],wide),rim[3]);if(wide>.6){crease(w([[-4.4,-2],[0,-2],[4.4,-2]],wide),rim[3]);puff(w([[-2.2,-2],[0,-4.4],[2.2,-2],[0,.4]],wide),rim,{R:2,spec:.6,soft:rim[0]})}
 }
 // A leg from hip to sole. The knee always bends forward.
 function drawHeroLeg(hip,foot,near,toe=0,down=null){
@@ -5963,7 +5974,7 @@ function drawHeroBody(u,p){
  // The far arm carries the shield, whichever way it is held.
  const hold=[p.sling[0]-.6+(5.4+p.shove-p.sling[0])*p.raise,p.sling[1]+(-11-p.sling[1])*p.raise],[ax,ay]=q([[2,-14.4]])[0],[bx,by]=q([hold])[0],al=Math.hypot(bx-ax,by-ay),ab=Math.sqrt(Math.max(0,5**2-(al/2)**2))
  rod([[ax,ay,4.6],[(ax+bx)/2-(by-ay)/(al||1)*ab*.3,(ay+by)/2+ab*.8,4.2],[bx,by,3.4]],heroFar,{soft:S[0]})
- if(u.lost==='shield');else if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
+ if(u.lost==='shield'||weapon==='epee');else if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
  else if(p.raise<.3)drawHeroShield(q([[p.sling[0]+3*p.raise,p.sling[1]-6*p.raise]])[0],false)
  drawHeroLeg(q([[-1.6,-9]])[0],feet[0],true,p.toe[0],p.knees&&p.knees[0])
  puff(q([[-5,-8.4],[-5.6,-13],[-3.4,-17],[2,-17.4],[4.8,-14.6],[5,-10],[3.8,-8]]),S,{R:5,gain:1.05,spec:.35,soft:S[0]})
@@ -6037,7 +6048,7 @@ function knight(u,t){
  u.shieldUp=(u.clash>0||jolt>0)&&block||!calm?+block:Math.max(0,Math.min(1,(u.shieldUp||0)+(block?lapse/.11:-lapse/.13)));if(cut)u.shieldUp=0
  // The fight's clock stops when he falls, so there his arm gives way by the time since.
  if(u.hp)u.shieldHeld=u.shieldUp;else u.shieldUp=reduced.matches?0:(u.shieldHeld||0)*(1-easeStep(deathAge,.02,.16))
- const up=u.shieldUp,brace=up*up*(3-2*up),over=block?Math.sin(Math.PI*Math.min(1,up))*1.6:0,struck=u.clash>0?u.clash/.3:0
+ const bare=weapon==='epee',up=u.shieldUp,brace=up*up*(3-2*up),over=block?Math.sin(Math.PI*Math.min(1,up))*1.6:0,struck=u.clash>0?u.clash/.3:0
  const lean=cut?swing.lean-recoil:gait+4*rush+flinch-air*.5-brace*(.4+2*struck)
  const breath=u.floor&&!cut&&calm?round(.5-.5*Math.cos(t*3.1))*(gait>.3?0:1):0
  const compression=u.floor&&u.landAge<.16?3*u.landForce*Math.sin(Math.PI*Math.sqrt(u.landAge/.16)):0,bob=calm*.8*gait*Math.cos(4*Math.PI*(phase-.055))
@@ -6049,6 +6060,9 @@ function knight(u,t){
  let gripX=lean+rest[0]+(aim[0]-rest[0])*hold,gripY=dip+rest[1]+(aim[1]-rest[1])*hold
  // Charging, it goes up and back over his shoulder, and shakes when it can hold no more.
  if(held){const f=easeStep(held.t,0,.22),full=held.t>=kit().times[tierCap(u)-1]?calm:0;angle+=(-2.75-angle)*f+.05*full*Math.sin(t*46);gripX+=(lean-3.4-gripX)*f;gripY+=(dip-18.6-gripY)*f+.4*full*Math.sin(t*61)}
+ // With no shield the blade does the work. It stands across him, point up, and a parry beats
+ // the blow aside with it.
+ if(bare&&up>0&&!cut){const f=brace,beat=u.clash>0?Math.sin(Math.PI*Math.min(1,(.3-u.clash)/.2)):0;angle+=(-1.28+.95*beat-.5*jolt-angle)*f;gripX+=(lean+10.4+2.4*beat-2.4*jolt-gripX)*f;gripY+=(dip-9-2.2*beat-gripY)*f}
  // Feet. On the ground one stays planted while the other swings past it.
  const progress=u.jumping?Math.min(1,Math.max(0,(u.vy+jumpSpeed)/(jumpSpeed+64))):0,tuck=u.jumping?Math.sin(Math.PI*progress)**2:0,lunge=cut?swing.lunge:0
  const feet=[],toe=[]
@@ -6066,9 +6080,9 @@ function knight(u,t){
  // Struck down in the air, he comes to the floor as he folds.
  if(!u.hp)c.translate(0,(floor-u.y)*Math.min(1,deathAge/.36)**2)
  clayBegin(k)
- const shove=u.clash>0?round(2*u.clash/.24):0,body={lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,raise:brace,shove,sling:[7-1.2*pump-10.4*hold,-8.8-1.6*air-.6*hold],grip:[gripX/k,gripY/k]}
+ const shove=u.clash>0?round(2*u.clash/.24):0,body={lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,raise:bare?0:brace,shove:bare?0:shove,sling:bare?[-7.2-1.4*hold+.8*pump,-15.6+3.4*hold-1.2*brace-1.6*air]:[7-1.2*pump-10.4*hold,-8.8-1.6*air-.6*hold],grip:[gripX/k,gripY/k]}
  drawHeroBody(u,u.hp?body:heroDeath(body));clayShow(0,0)
- if(up>=.3){
+ if(up>=.3&&!bare){
   // The blade stands between his helmet and the shield, where both can be seen.
   if(!dropped&&u.lost!=='sword'){c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()}
   clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over-2.6*jolt,dip/k-10.6-over*.7],true,.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
@@ -6077,7 +6091,7 @@ function knight(u,t){
  if(spriteFlash){c.globalCompositeOperation='source-atop';box(-60,-80,120,120,spriteFlash);c.globalCompositeOperation='source-over'}
  if(block&&u.clash>0&&!u.stunFlash){const radius=round(7+(.24-u.clash)*35);for(let i=0;i<16;i++){const a=i*Math.PI/8;box(4+radius*Math.cos(a),-11+radius*Math.sin(a),2,1,sky)}}
  c.save();c.translate(lean,dip);if(cut&&swing.trail&&fade<1)swing.thrust?drawThrust(u,swing,fade):drawHeroTrail(u,swing,fade,heavy,t);c.restore()
- if(!dropped&&up<.3&&u.lost!=='sword'){
+ if(!dropped&&(up<.3||bare)&&u.lost!=='sword'){
   c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0||(cut&&u.boost),t)
   box(-2,-2,4,4,heroTrim[0]);box(-1,-1,3,3,heroTrim[1]);box(-1,-1,2,1,heroTrim[3])
  }
@@ -7089,7 +7103,7 @@ function hitByStone(o,s){
  const a=o.act,[x,y]=shotAt(o,{...s,state:'out',t:stoneBack})
  for(let k=0;k<16;k++)wyBit(x,y,Math.cos(k*.4)*(40+k%3*26),Math.sin(k*.4)*50-20,k%3?'#6a6474':'#ffd86a')
  noise(1300,120,.24,.5);beep(200,60,.18,.24);shakeAge=0;shakeStrength=2.6;freeze=.05;impactAge=0;o.jolt=0
- const loss=Math.min(o.hp,10);o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
+ const loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
  if(!o.hp){endWyvern(o);return true}
  if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,1.7,wyAloft());return true}
  return false
@@ -7490,7 +7504,7 @@ function flyCoins(o,dt){
 }
 // Its own money, straight back down its throat.
 function feedMimic(o,s){
- const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10);o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
+ const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
  numbers.push({x:x+6,y:y-14,dir:1,age:0,value:loss});noise(1300,200,.16,.4);chink(2);hud()
  for(let k=0;k<8;k++)mimicBit(x+4,y,(k-4)*14,-30-Math.random()*40,k%2?'#fff0b0':'#cc8a30')
  if(!o.hp){endMimic(o);return true}
@@ -7979,6 +7993,7 @@ function advanceCrab(o,dt){
 function crabRest(o){o.act={kind:'idle',t:0,len:o.raged?.22:.32}}
 // What it has taken goes to the small claw, and flies back to him when it is made to let go.
 function crabSteal(o,kind){
+ if(weapon==='epee')kind='sword'
  const u=player;u.lost=kind;u.swing=0;u.shieldUp=kind==='shield'?0:u.shieldUp;u.boost=false;u.attackQueued=false;u.guard=0;blockInputs.clear()
  o.loot={kind,age:0,from:[u.x+(kind==='sword'?16:11),floor-14]};o.prised=0;o.gloats=0
  noise(4200,1300,.12,.34);beep(620,210,.22,.12,'square')
@@ -9529,14 +9544,15 @@ addEventListener('keydown',e=>{
 // Sword: three cuts, and a parry puts ten more on the next one.
 // Greatsword: hold to charge, let go to swing. The charge keeps while his shield is up. Two
 // tiers are always there, and each parry opens one more until the next great blow is struck.
-// Epee: five quick thrusts. It has to be parried with sooner, but every parry wounds.
+// Epee: five quick thrusts, and no shield. It has to be parried with sooner, but every parry
+// wounds, and every parry in a row makes all he does hit harder until one is missed.
 const weapons={
  sword:{name:'SWORD',verb:'ATTACK',window:.14,moves,cuts,arcs:heroArcs,length:bladeLength,guard:guardAngle,rest:[0,0],charges:3,bonus:10,cost:5,chain:.95,settle:[.02,.09]},
  great:{name:'GREATSWORD',verb:'CHARGE',window:.14,length:27,guard:-2.3,rest:[-3.4,-3.6],charges:2,bonus:0,cost:10,chain:0,settle:[.1,.16],
   tiers:[14,30,52,80],times:[0,.4,.85,1.3],free:2,
   moves:[{start:.09,active:.09,length:.44,cool:.5,power:14,stop:.045,feel:0},{start:.1,active:.1,length:.52,cool:.58,power:52,stop:.085,feel:2}],
   cuts:[[-2.7,-.2,.24],[-2.95,-.12,.27]],arcs:[[[-2.2,8],[-.06,10.2],[.66,10]],[[-2.35,8.4],[-.02,10.2],[.74,10]]]},
- epee:{name:'EPEE',verb:'THRUST',window:.09,reflect:10,length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:4,cost:5,chain:.8,settle:[0,.06],
+ epee:{name:'EPEE',verb:'THRUST',window:.09,reflect:10,flow:{step:1,most:8},length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:0,cost:5,chain:.8,settle:[0,.06],
   moves:[...[0,1,0,1].map(feel=>({start:.03,active:.06,length:.17,cool:.21,power:11,stop:.02,feel})),{start:.07,active:.08,length:.3,cool:.44,power:24,stop:.05,feel:2}],
   // Where the hand starts and ends, and how the blade lies. It goes straight in.
   thrusts:[[-12.6,.03],[-10.4,-.1],[-14,.1],[-11,-.05],[-12.4,0]]}
@@ -9570,11 +9586,14 @@ function advanceWind(u,dt){
 // A perfect parry, whatever it was that got parried.
 function parried(u){
  u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(kit().charges,u.charges+1);u.clash=.30
- if(kit().reflect)u.ripostes.push({at:time+.05,power:kit().reflect})
+ if(!kit().reflect)return
+ u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1);u.ripostes.push({at:time+.05,power:kit().reflect+flowing(u)})
 }
+const flowing=u=>kit().flow?u.flow*kit().flow.step:0
 // What he sends back does its own damage when it gets there.
 function sentBack(u){u.ripostes.pop()}
 function advanceRipostes(u){
+ if(u.hurt>0)u.flow=0
  if(!u.ripostes.length||time<u.ripostes[0].at)return
  const r=u.ripostes.shift();if(!enemy.hp||warded(enemy)||level===9&&!enemy.raged)return
  glances.push({age:0,y:u.y-14});landBlow(u,r.power,true)
@@ -9644,6 +9663,7 @@ const arms=document.getElementById('arms')
 function showArms(){
  for(const b of arms.children){const on=b.dataset.arm===weapon;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
  document.getElementById('verb').textContent=kit().verb
+ const bare=weapon==='epee';document.getElementById('ward').textContent=bare?'DEFLECT':'BLOCK';document.getElementById('block').classList.toggle('edged',bare)
 }
 for(const b of arms.children){b.onclick=()=>{takeUp(b.dataset.arm);b.blur()}}
 // The charge, at his feet where no thumb can cover it: four cells, the shut ones waiting on a parry.
@@ -9893,7 +9913,7 @@ function reset(walkIn=false,nextLevel=level){
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];crabBits=[];bosunBits=[];krakenBits=[];captainBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,ripostes:[]}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,ripostes:[],flow:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
@@ -10083,7 +10103,7 @@ function strike(u){
  if(u.boost)u.charges=kit().tiers?0:u.charges-1
  const move=moveOf(u)
  if(kit().tiers&&u.tier>2){shakeAge=0;shakeStrength=u.tier}
- landBlow(u,kit().tiers?kit().tiers[u.tier-1]:move.power+(u.boost?kit().bonus:0))
+ landBlow(u,kit().tiers?kit().tiers[u.tier-1]:move.power+(u.boost?kit().bonus:0)+flowing(u))
 }
 // Takes it off him, and sees to everything that follows from that. A reflected blow is not a
 // swing, so nothing that depends on the blade being there happens.
@@ -10124,7 +10144,7 @@ function landBlow(u,raw,reflected=false){
  impactAge=0;impact=.24;freeze=Math.max(reflected?freeze:0,move.stop)
  if(u.boost){
   ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
-  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':kit().tiers?'TIER '+u.tier:'COUNTER +'+kit().bonus,level===4?.6:.34)
+  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':kit().tiers?'TIER '+u.tier:'COUNTER +'+(kit().bonus+flowing(u)),level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
@@ -10137,7 +10157,7 @@ function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
   const perfect=u.sharp&&u.guard>=guardWindow-kit().window
-  if(!perfect)u.metAt=time
+  if(!perfect){u.metAt=time;u.flow=0}
   // A shield that met a blow is ready to parry the next one.
   u.guardAge=Infinity
   u.guard=0
@@ -10152,7 +10172,7 @@ function incoming(amount,red,comboHit=true){
     cycleTime+=bonus
    }
    parried(u)
-   felled?note('STAGGERED',1.2):note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
+   felled?note('STAGGERED',1.2):note(u.flow>1?'PERFECT x'+u.flow:'PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
    ringSteel();freeze=.058
    if(level===3&&!u.floor&&enemy.crystals>0)breakCrystal(enemy)
   }else{

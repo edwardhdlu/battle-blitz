@@ -5,6 +5,7 @@ const heroSteel=['#1c2038','#39466e','#5f76a8','#8fb0d8','#c4def0','#f4fbff'],he
 const heroTrim=['#5a2e1c','#b06c2c','#f0b04c','#ffe08c'],heroCloth=['#3a0c1c','#741828','#b42c34','#e8584c','#ff9470'],heroBelt=['#3a1c18','#6a3a24','#96583a']
 function drawHeroShield(at,face,wide=1){
  const rim=heroTrim,field=heroCloth,cross=heroTrim[3],[x,y]=at
+ if(weapon==='great')return drawTowerShield(at,face,wide)
  if(!face){
   // Slung low on the far arm, almost edge on.
   // Its point rests on the floor when he goes to his knees.
@@ -14,6 +15,16 @@ function drawHeroShield(at,face,wide=1){
  const w=P=>P.map(([i,j])=>[x+i*wide,y+j])
  puff(w([[-4.8,-6.8],[0,-8],[4.8,-6.8],[5,0],[2.8,5],[0,7.4],[-2.8,5],[-5,0]]),rim,{R:3,spec:.3,soft:rim[0]});if(wide>.4)puff(w([[-3.4,-5.4],[0,-6.2],[3.4,-5.4],[3.6,0],[0,5],[-3.6,0]]),field,{R:4,spec:.3,edge:false})
  crease(w([[0,-4.6],[0,0],[0,3.8]]),cross);if(wide>.6)crease(w([[-2.4,-1.4],[0,-1.4],[2.4,-1.4]]),cross)
+}
+// What goes with the greatsword: a wall with a straight top, as tall as he is to the eyes.
+function drawTowerShield([x,y],face,wide){
+ const rim=heroTrim,w=(P,k=1)=>P.map(([i,j])=>[x+i*k,Math.min(-.5,y+j)])
+ if(!face){
+  puff(w([[-2.6,-10],[1.2,-10.4],[3.4,-5],[3.6,3],[1.2,9],[-2,8]]),rim,{R:2.4,spec:.3,soft:rim[0]});puff(w([[-1.5,-8.4],[.8,-8.7],[2.1,-4],[2.3,2.4],[.6,6.8],[-1.1,6]]),heroCloth,{R:2.4,edge:false});return
+ }
+ puff(w([[-6.6,-10.4],[0,-11.6],[6.6,-10.4],[7,-2],[6.6,5.6],[3.4,8.8],[0,10],[-3.4,8.8],[-6.6,5.6],[-7,-2]],wide),rim,{R:3.4,spec:.35,soft:rim[0]})
+ if(wide>.4)puff(w([[-5,-8.8],[0,-9.8],[5,-8.8],[5.4,-2],[5,4.8],[2.6,7.2],[0,8],[-2.6,7.2],[-5,4.8],[-5.4,-2]],wide),heroCloth,{R:5,spec:.3,edge:false})
+ crease(w([[0,-8.6],[0,-2],[0,6.8]],wide),rim[3]);if(wide>.6){crease(w([[-4.4,-2],[0,-2],[4.4,-2]],wide),rim[3]);puff(w([[-2.2,-2],[0,-4.4],[2.2,-2],[0,.4]],wide),rim,{R:2,spec:.6,soft:rim[0]})}
 }
 // A leg from hip to sole. The knee always bends forward.
 function drawHeroLeg(hip,foot,near,toe=0,down=null){
@@ -39,7 +50,7 @@ function drawHeroBody(u,p){
  // The far arm carries the shield, whichever way it is held.
  const hold=[p.sling[0]-.6+(5.4+p.shove-p.sling[0])*p.raise,p.sling[1]+(-11-p.sling[1])*p.raise],[ax,ay]=q([[2,-14.4]])[0],[bx,by]=q([hold])[0],al=Math.hypot(bx-ax,by-ay),ab=Math.sqrt(Math.max(0,5**2-(al/2)**2))
  rod([[ax,ay,4.6],[(ax+bx)/2-(by-ay)/(al||1)*ab*.3,(ay+by)/2+ab*.8,4.2],[bx,by,3.4]],heroFar,{soft:S[0]})
- if(u.lost==='shield');else if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
+ if(u.lost==='shield'||weapon==='epee');else if(p.flat)puff([[p.flat-6,-.4],[p.flat-3,-2.4],[p.flat+4,-2.4],[p.flat+7,-.4]],heroTrim,{R:2,soft:heroTrim[0]})
  else if(p.raise<.3)drawHeroShield(q([[p.sling[0]+3*p.raise,p.sling[1]-6*p.raise]])[0],false)
  drawHeroLeg(q([[-1.6,-9]])[0],feet[0],true,p.toe[0],p.knees&&p.knees[0])
  puff(q([[-5,-8.4],[-5.6,-13],[-3.4,-17],[2,-17.4],[4.8,-14.6],[5,-10],[3.8,-8]]),S,{R:5,gain:1.05,spec:.35,soft:S[0]})
@@ -113,7 +124,7 @@ function knight(u,t){
  u.shieldUp=(u.clash>0||jolt>0)&&block||!calm?+block:Math.max(0,Math.min(1,(u.shieldUp||0)+(block?lapse/.11:-lapse/.13)));if(cut)u.shieldUp=0
  // The fight's clock stops when he falls, so there his arm gives way by the time since.
  if(u.hp)u.shieldHeld=u.shieldUp;else u.shieldUp=reduced.matches?0:(u.shieldHeld||0)*(1-easeStep(deathAge,.02,.16))
- const up=u.shieldUp,brace=up*up*(3-2*up),over=block?Math.sin(Math.PI*Math.min(1,up))*1.6:0,struck=u.clash>0?u.clash/.3:0
+ const bare=weapon==='epee',up=u.shieldUp,brace=up*up*(3-2*up),over=block?Math.sin(Math.PI*Math.min(1,up))*1.6:0,struck=u.clash>0?u.clash/.3:0
  const lean=cut?swing.lean-recoil:gait+4*rush+flinch-air*.5-brace*(.4+2*struck)
  const breath=u.floor&&!cut&&calm?round(.5-.5*Math.cos(t*3.1))*(gait>.3?0:1):0
  const compression=u.floor&&u.landAge<.16?3*u.landForce*Math.sin(Math.PI*Math.sqrt(u.landAge/.16)):0,bob=calm*.8*gait*Math.cos(4*Math.PI*(phase-.055))
@@ -125,6 +136,9 @@ function knight(u,t){
  let gripX=lean+rest[0]+(aim[0]-rest[0])*hold,gripY=dip+rest[1]+(aim[1]-rest[1])*hold
  // Charging, it goes up and back over his shoulder, and shakes when it can hold no more.
  if(held){const f=easeStep(held.t,0,.22),full=held.t>=kit().times[tierCap(u)-1]?calm:0;angle+=(-2.75-angle)*f+.05*full*Math.sin(t*46);gripX+=(lean-3.4-gripX)*f;gripY+=(dip-18.6-gripY)*f+.4*full*Math.sin(t*61)}
+ // With no shield the blade does the work. It stands across him, point up, and a parry beats
+ // the blow aside with it.
+ if(bare&&up>0&&!cut){const f=brace,beat=u.clash>0?Math.sin(Math.PI*Math.min(1,(.3-u.clash)/.2)):0;angle+=(-1.28+.95*beat-.5*jolt-angle)*f;gripX+=(lean+10.4+2.4*beat-2.4*jolt-gripX)*f;gripY+=(dip-9-2.2*beat-gripY)*f}
  // Feet. On the ground one stays planted while the other swings past it.
  const progress=u.jumping?Math.min(1,Math.max(0,(u.vy+jumpSpeed)/(jumpSpeed+64))):0,tuck=u.jumping?Math.sin(Math.PI*progress)**2:0,lunge=cut?swing.lunge:0
  const feet=[],toe=[]
@@ -142,9 +156,9 @@ function knight(u,t){
  // Struck down in the air, he comes to the floor as he folds.
  if(!u.hp)c.translate(0,(floor-u.y)*Math.min(1,deathAge/.36)**2)
  clayBegin(k)
- const shove=u.clash>0?round(2*u.clash/.24):0,body={lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,raise:brace,shove,sling:[7-1.2*pump-10.4*hold,-8.8-1.6*air-.6*hold],grip:[gripX/k,gripY/k]}
+ const shove=u.clash>0?round(2*u.clash/.24):0,body={lean:lean/k,dip:dip/k,head:[flinch*.5-struck*brace,cut?.6*lunge:-breath*.5],wind,drift,feet,toe,raise:bare?0:brace,shove:bare?0:shove,sling:bare?[-7.2-1.4*hold+.8*pump,-15.6+3.4*hold-1.2*brace-1.6*air]:[7-1.2*pump-10.4*hold,-8.8-1.6*air-.6*hold],grip:[gripX/k,gripY/k]}
  drawHeroBody(u,u.hp?body:heroDeath(body));clayShow(0,0)
- if(up>=.3){
+ if(up>=.3&&!bare){
   // The blade stands between his helmet and the shield, where both can be seen.
   if(!dropped&&u.lost!=='sword'){c.save();c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0,t);c.restore()}
   clayBegin(k);drawHeroShield([lean*.45/k+7.6+shove+over-2.6*jolt,dip/k-10.6-over*.7],true,.35+.65*Math.min(1,(up-.3)/.5));clayShow(0,0)
@@ -153,7 +167,7 @@ function knight(u,t){
  if(spriteFlash){c.globalCompositeOperation='source-atop';box(-60,-80,120,120,spriteFlash);c.globalCompositeOperation='source-over'}
  if(block&&u.clash>0&&!u.stunFlash){const radius=round(7+(.24-u.clash)*35);for(let i=0;i<16;i++){const a=i*Math.PI/8;box(4+radius*Math.cos(a),-11+radius*Math.sin(a),2,1,sky)}}
  c.save();c.translate(lean,dip);if(cut&&swing.trail&&fade<1)swing.thrust?drawThrust(u,swing,fade):drawHeroTrail(u,swing,fade,heavy,t);c.restore()
- if(!dropped&&up<.3&&u.lost!=='sword'){
+ if(!dropped&&(up<.3||bare)&&u.lost!=='sword'){
   c.translate(round(gripX),round(gripY));drawSword(angle,u.charges>0||(cut&&u.boost),t)
   box(-2,-2,4,4,heroTrim[0]);box(-1,-1,3,3,heroTrim[1]);box(-1,-1,2,1,heroTrim[3])
  }

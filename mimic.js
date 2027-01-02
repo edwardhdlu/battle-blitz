@@ -122,7 +122,7 @@ function flyCoins(o,dt){
 }
 // Its own money, straight back down its throat.
 function feedMimic(o,s){
- const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10);o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
+ const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
  numbers.push({x:x+6,y:y-14,dir:1,age:0,value:loss});noise(1300,200,.16,.4);chink(2);hud()
  for(let k=0;k<8;k++)mimicBit(x+4,y,(k-4)*14,-30-Math.random()*40,k%2?'#fff0b0':'#cc8a30')
  if(!o.hp){endMimic(o);return true}

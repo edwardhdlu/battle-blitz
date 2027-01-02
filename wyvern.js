@@ -226,7 +226,7 @@ function hitByStone(o,s){
  const a=o.act,[x,y]=shotAt(o,{...s,state:'out',t:stoneBack})
  for(let k=0;k<16;k++)wyBit(x,y,Math.cos(k*.4)*(40+k%3*26),Math.sin(k*.4)*50-20,k%3?'#6a6474':'#ffd86a')
  noise(1300,120,.24,.5);beep(200,60,.18,.24);shakeAge=0;shakeStrength=2.6;freeze=.05;impactAge=0;o.jolt=0
- const loss=Math.min(o.hp,10);o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
+ const loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
  if(!o.hp){endWyvern(o);return true}
  if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,1.7,wyAloft());return true}
  return false

@@ -106,6 +106,7 @@ function advanceCrab(o,dt){
 function crabRest(o){o.act={kind:'idle',t:0,len:o.raged?.22:.32}}
 // What it has taken goes to the small claw, and flies back to him when it is made to let go.
 function crabSteal(o,kind){
+ if(weapon==='epee')kind='sword'
  const u=player;u.lost=kind;u.swing=0;u.shieldUp=kind==='shield'?0:u.shieldUp;u.boost=false;u.attackQueued=false;u.guard=0;blockInputs.clear()
  o.loot={kind,age:0,from:[u.x+(kind==='sword'?16:11),floor-14]};o.prised=0;o.gloats=0
  noise(4200,1300,.12,.34);beep(620,210,.22,.12,'square')

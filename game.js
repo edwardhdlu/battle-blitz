@@ -232,7 +232,7 @@ function reset(walkIn=false,nextLevel=level){
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];crabBits=[];bosunBits=[];krakenBits=[];captainBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,ripostes:[]}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,ripostes:[],flow:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
@@ -422,7 +422,7 @@ function strike(u){
  if(u.boost)u.charges=kit().tiers?0:u.charges-1
  const move=moveOf(u)
  if(kit().tiers&&u.tier>2){shakeAge=0;shakeStrength=u.tier}
- landBlow(u,kit().tiers?kit().tiers[u.tier-1]:move.power+(u.boost?kit().bonus:0))
+ landBlow(u,kit().tiers?kit().tiers[u.tier-1]:move.power+(u.boost?kit().bonus:0)+flowing(u))
 }
 // Takes it off him, and sees to everything that follows from that. A reflected blow is not a
 // swing, so nothing that depends on the blade being there happens.
@@ -463,7 +463,7 @@ function landBlow(u,raw,reflected=false){
  impactAge=0;impact=.24;freeze=Math.max(reflected?freeze:0,move.stop)
  if(u.boost){
   ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
-  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':kit().tiers?'TIER '+u.tier:'COUNTER +'+kit().bonus,level===4?.6:.34)
+  note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':kit().tiers?'TIER '+u.tier:'COUNTER +'+(kit().bonus+flowing(u)),level===4?.6:.34)
  }
  if(melting){shakeAge=0;shakeStrength=4}
  if((melting||raging||(level===3&&!rageAge))&&enemy.hp)note('ENRAGED',1.1)
@@ -476,7 +476,7 @@ function incoming(amount,red,comboHit=true){
  const u=player
  if(!red&&guardingNow(u)){
   const perfect=u.sharp&&u.guard>=guardWindow-kit().window
-  if(!perfect)u.metAt=time
+  if(!perfect){u.metAt=time;u.flow=0}
   // A shield that met a blow is ready to parry the next one.
   u.guardAge=Infinity
   u.guard=0
@@ -491,7 +491,7 @@ function incoming(amount,red,comboHit=true){
     cycleTime+=bonus
    }
    parried(u)
-   felled?note('STAGGERED',1.2):note('PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
+   felled?note('STAGGERED',1.2):note(u.flow>1?'PERFECT x'+u.flow:'PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
    ringSteel();freeze=.058
    if(level===3&&!u.floor&&enemy.crystals>0)breakCrystal(enemy)
   }else{

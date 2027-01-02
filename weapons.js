@@ -4,14 +4,15 @@
 // Sword: three cuts, and a parry puts ten more on the next one.
 // Greatsword: hold to charge, let go to swing. The charge keeps while his shield is up. Two
 // tiers are always there, and each parry opens one more until the next great blow is struck.
-// Epee: five quick thrusts. It has to be parried with sooner, but every parry wounds.
+// Epee: five quick thrusts, and no shield. It has to be parried with sooner, but every parry
+// wounds, and every parry in a row makes all he does hit harder until one is missed.
 const weapons={
  sword:{name:'SWORD',verb:'ATTACK',window:.14,moves,cuts,arcs:heroArcs,length:bladeLength,guard:guardAngle,rest:[0,0],charges:3,bonus:10,cost:5,chain:.95,settle:[.02,.09]},
  great:{name:'GREATSWORD',verb:'CHARGE',window:.14,length:27,guard:-2.3,rest:[-3.4,-3.6],charges:2,bonus:0,cost:10,chain:0,settle:[.1,.16],
   tiers:[14,30,52,80],times:[0,.4,.85,1.3],free:2,
   moves:[{start:.09,active:.09,length:.44,cool:.5,power:14,stop:.045,feel:0},{start:.1,active:.1,length:.52,cool:.58,power:52,stop:.085,feel:2}],
   cuts:[[-2.7,-.2,.24],[-2.95,-.12,.27]],arcs:[[[-2.2,8],[-.06,10.2],[.66,10]],[[-2.35,8.4],[-.02,10.2],[.74,10]]]},
- epee:{name:'EPEE',verb:'THRUST',window:.09,reflect:10,length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:4,cost:5,chain:.8,settle:[0,.06],
+ epee:{name:'EPEE',verb:'THRUST',window:.09,reflect:10,flow:{step:1,most:8},length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:0,cost:5,chain:.8,settle:[0,.06],
   moves:[...[0,1,0,1].map(feel=>({start:.03,active:.06,length:.17,cool:.21,power:11,stop:.02,feel})),{start:.07,active:.08,length:.3,cool:.44,power:24,stop:.05,feel:2}],
   // Where the hand starts and ends, and how the blade lies. It goes straight in.
   thrusts:[[-12.6,.03],[-10.4,-.1],[-14,.1],[-11,-.05],[-12.4,0]]}
@@ -45,11 +46,14 @@ function advanceWind(u,dt){
 // A perfect parry, whatever it was that got parried.
 function parried(u){
  u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(kit().charges,u.charges+1);u.clash=.30
- if(kit().reflect)u.ripostes.push({at:time+.05,power:kit().reflect})
+ if(!kit().reflect)return
+ u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1);u.ripostes.push({at:time+.05,power:kit().reflect+flowing(u)})
 }
+const flowing=u=>kit().flow?u.flow*kit().flow.step:0
 // What he sends back does its own damage when it gets there.
 function sentBack(u){u.ripostes.pop()}
 function advanceRipostes(u){
+ if(u.hurt>0)u.flow=0
  if(!u.ripostes.length||time<u.ripostes[0].at)return
  const r=u.ripostes.shift();if(!enemy.hp||warded(enemy)||level===9&&!enemy.raged)return
  glances.push({age:0,y:u.y-14});landBlow(u,r.power,true)
@@ -119,6 +123,7 @@ const arms=document.getElementById('arms')
 function showArms(){
  for(const b of arms.children){const on=b.dataset.arm===weapon;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
  document.getElementById('verb').textContent=kit().verb
+ const bare=weapon==='epee';document.getElementById('ward').textContent=bare?'DEFLECT':'BLOCK';document.getElementById('block').classList.toggle('edged',bare)
 }
 for(const b of arms.children){b.onclick=()=>{takeUp(b.dataset.arm);b.blur()}}
 // The charge, at his feet where no thumb can cover it: four cells, the shut ones waiting on a parry.
