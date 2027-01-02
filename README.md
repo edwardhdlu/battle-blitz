@@ -110,7 +110,7 @@ Each blow deals 10 damage, or 20 for the sweep and the two-sword finish. He cann
 
 His armour cracks and then breaks off as he weakens: the far pauldron at 75%, the breastplate at half health, and the near pauldron at 25%. This is only for show and does not change the damage he takes. On death his helm splits in two and the rest of him burns away.
 
-## Level 9 · Hermit Troll
+## Level 9 · Bell Hermit
 
 Beat the Spectral Duelist or open http://localhost:8010/?level=9. He has 600 HP and hides under a bronze bell for the first half of the fight.
 
@@ -125,7 +125,7 @@ The third rhythm shatters the bell for another 100 damage. He grabs a shard for 
 
 ## Level 10 · Red Wyvern
 
-Beat the Hermit Troll or open http://localhost:8010/?level=10. He has 650 HP and can only be reached when his head is on the ground.
+Beat the Bell Hermit or open http://localhost:8010/?level=10. He has 650 HP and can only be reached when his head is on the ground.
 
 - Bites: three in a row for 10 damage each, in one of two rhythms. His muzzle flashes 0.3 seconds before each. Afterwards he is winded for about a second. Parry every bite in the set and he is staggered for longer.
 - Volley: he takes off and rains down stones and fireballs. A perfect parry knocks a stone back at him for 10 damage, and five in one volley (of seven) bring him down for 2.5 seconds. Anything already in the air when he falls still lands, so deal with it first. Fireballs run on along the ground, so jump them. His outline turns red before he spits one.

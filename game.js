@@ -194,7 +194,7 @@ const requestedLevel=Number(new URLSearchParams(location.search).get('level'))
 const bossOrder=[1,2,3,4,7,6,8,5,9,10,11,12,13,14,15]
 const placeOf=boss=>bossOrder.indexOf(boss)+1
 const initialLevel=bossOrder[requestedLevel-1]??1
-const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Hermit Troll','Red Wyvern','Treasure Chest','Reef Crab','Drowned Bosun','Drowned Kraken','Dread Captain']
+const bossNames=['Ogre Brute','Elven Assassin','Skeletal Mage','Stone Golem','Spectral Duelist','Twin Wolves','Storm Djinn','Gorgon Seer','Bell Hermit','Red Wyvern','Treasure Chest','Reef Crab','Drowned Bosun','Drowned Kraken','Dread Captain']
 // Set to true to show the parry tip and the line of lore under READY?
 const introLines=false
 const bossLore=[

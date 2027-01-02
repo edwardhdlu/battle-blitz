@@ -1,4 +1,4 @@
-// The Hermit Troll. He lives under a bell and tolls a rhythm on it from inside.
+// The Bell Hermit. He lives under a bell and tolls a rhythm on it from inside.
 // Strike the same rhythm back and the bell cracks. Three rhythms break it, and he
 // fights on with the pieces, to the very same rhythms. Nothing on screen says so: he
 // peeks out to listen, a bell struck in time rings and glows, and he laughs at a miss.
