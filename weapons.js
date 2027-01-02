@@ -51,9 +51,17 @@ function parried(u){
 }
 const perfectText=u=>u.flow>1?'PERFECT x'+u.flow:'PERFECT'
 const flowing=u=>kit().flow?u.flow*kit().flow.step:0
-// Her daggers cannot hold off a greatsword with any charge behind it, so long as she is in
-// front of him to be hit.
-function heavyEnough(u,o){const d=(o.x-u.x)*u.dir;return level===2&&!!kit().tiers&&u.tier>1&&d>0&&d<=assassinGap+1&&!o.lift}
+// A great blow, tier three or four, goes straight through a guard. It still has to reach them:
+// not in the air, and not behind his back. What is not a guard (the bell, the gold light round
+// someone changing) holds against anything.
+function breaksGuard(u,o){
+ if(!kit().tiers||u.tier<3)return false
+ if(level===2){const d=(o.x-u.x)*u.dir;if(o.lift||d<=0||d>assassinGap+1)return false}
+ if(level===9&&(!o.raged||['echo','crack'].includes(o.act.kind)))return false
+ if(level===11&&o.act.kind==='asleep')return false
+ if(level>=9)o.hitAt=level===9?[u.x+32,30]:level===11?[u.x+27,28]:[u.x+27,16]
+ sparks(u.x+28,floor-20);noise(3600,300,.16,.34);beep(520,90,.16,.16,'square');return true
+}
 // With some weapons whatever he brings to its knees stays there longer, and while it is down
 // cutting it costs him nothing.
 const reeling=seconds=>seconds+(kit().stagger||0)

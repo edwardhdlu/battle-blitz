@@ -388,18 +388,20 @@ function strike(u){
   bosunStruck()
  }else if(level===12){
   const met=crabContact(u,enemy)
-  if(met==='shut')return crabClang(enemy)
-  if(met!=='open'){u.hit=false;return}
+  const through=met==='shut'&&breaksGuard(u,enemy)
+  if(met==='shut'&&!through)return crabClang(enemy)
+  if(met!=='open'&&!through){u.hit=false;return}
   crabStruck(enemy)
  }else if(level===11){
   const met=mimicContact(u,enemy)
-  if(met==='shut')return mimicClang(enemy)
-  if(met!=='open'){u.hit=false;return}
+  const through=met==='shut'&&breaksGuard(u,enemy)
+  if(met==='shut'&&!through)return mimicClang(enemy)
+  if(met!=='open'&&!through){u.hit=false;return}
   mimicStruck(enemy)
  }else if(level===10){
   if(!wyvernContact(u,enemy)){u.hit=false;return}
  }else if(level===9){
-  if(!hermitContact(u,enemy))return hermitClank(enemy)
+  if(!hermitContact(u,enemy)&&!breaksGuard(u,enemy))return hermitClank(enemy)
  }else if(level===8){
   if(!gorgonContact(u,enemy)){u.hit=false;return}
  }else if(level===7){
@@ -409,7 +411,7 @@ function strike(u){
   if(!wolfInReach(u,enemy)){u.hit=false;return}
  }else if(level===3){
   if(!mageContact(u,enemy))return
- }else if(level<4&&!openingAt(enemy.clock)&&!heavyEnough(u,enemy)){
+ }else if(level<4&&!openingAt(enemy.clock)&&!breaksGuard(u,enemy)){
   if(level===2&&Math.abs(enemy.x-u.x)>assassinGap+1)return
   note('GUARDED',.26)
   sparks(enemy.x+enemy.dir*(level===2?6:16),floor-17)
