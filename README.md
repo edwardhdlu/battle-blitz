@@ -178,7 +178,7 @@ Beat the Drowned Bosun or open http://localhost:8010/?level=14. It has 660 HP. T
 - **Slam:** red outline, 20 damage. Jump it.
 - **Barrel:** 15 damage. It is in the air for 0.6 seconds. A perfect parry knocks it back into the arm that threw it, or into its eye, and staggers it.
 
-At 60% health the tentacles break the boat up, from the stern to the middle and from the middle to the bow. Each time one rears up in a red outline (20 damage): jump, and the knight is thrown back to the next part, or hit and thrown there if he does not. Then the sea goes quiet, and the rest of it comes up in the gap: a deep-sea squid with one lamp of an eye. From then on it lashes faster, always slams twice, follows lashes with a slam, and **bites** (15).
+At 60% health the tentacles break the boat up, from the stern to the middle and from the middle to the bow. Each time one rears up in a red outline (20 damage): jump, and the knight is thrown back to the next part, or hit and thrown there if he does not. Then the sea goes quiet, and the rest of it comes up in the gap: a deep-sea squid with one lamp of an eye. From then on it lashes faster, always slams twice, follows lashes with a slam, and **spears** him with the near tentacle (15).
 
 ## Level 15 · Dread Captain
 
