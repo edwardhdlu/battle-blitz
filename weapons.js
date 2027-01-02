@@ -4,7 +4,7 @@
 // Sword: three cuts, and a parry puts ten more on the next one.
 // Greatsword: hold to charge, let go to swing. The charge keeps while his shield is up. Two
 // tiers are always there, and each parry opens one more until the next great blow is struck.
-// Epee: five quick thrusts, and no shield. It has to be parried with sooner, but every parry
+// Epee: five quick thrusts, and a buckler. It has to be parried with sooner, but every parry
 // wounds, and every parry in a row makes all he does hit harder until one is missed.
 const weapons={
  sword:{name:'SWORD',verb:'ATTACK',window:.14,moves,cuts,arcs:heroArcs,length:bladeLength,guard:guardAngle,rest:[0,0],charges:3,bonus:10,cost:5,chain:.95,settle:[.02,.09]},
@@ -124,7 +124,6 @@ const arms=document.getElementById('arms')
 function showArms(){
  for(const b of arms.children){const on=b.dataset.arm===weapon;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
  document.getElementById('verb').textContent=kit().verb
- const bare=weapon==='epee';document.getElementById('ward').textContent=bare?'DEFLECT':'BLOCK';document.getElementById('block').classList.toggle('edged',bare)
 }
 for(const b of arms.children){b.onclick=()=>{takeUp(b.dataset.arm);b.blur()}}
 // The charge, at his feet where no thumb can cover it: four cells, the shut ones waiting on a parry.

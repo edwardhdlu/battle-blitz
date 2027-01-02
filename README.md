@@ -21,7 +21,7 @@ Choose one before a fight, by button or with 1, 2 and 3. They live in `weapons.j
 
 - **Sword:** three cuts (10, 10, 20). A perfect parry puts 10 more on the next one and makes it free.
 - **Greatsword:** hold Attack to charge, let go to swing. The tiers deal 14, 30, 52 and 80, and take 0, 0.4, 0.85 and 1.3 seconds to reach. The last two are shut until a perfect parry opens them, one each, and both shut again after they are used. A charge waits while the shield is up and is lost when he is hit. A swing costs 10 stamina, or nothing at the last two tiers. His shield is a tower shield. It breaks two of the mage's crystals at once, or three at a high tier.
-- **Epee:** five thrusts (11 each, then 24). The parry window is 0.09 seconds rather than 0.14, but every perfect parry deals 10 to the boss. He has no shield and turns blows aside with the blade. Each perfect parry in a row adds 1 to every thrust, riposte and returned shot, up to 8 (and double that on the djinn's orbs), until he is hit or blocks without parrying. A shot that flies back does its own damage instead.
+- **Epee:** five thrusts (11 each, then 24). The parry window is 0.09 seconds rather than 0.14, but every perfect parry deals 10 to the boss. He carries a small round buckler. Each perfect parry in a row adds 1 to every thrust, riposte and returned shot, up to 8 (and double that on the djinn's orbs), until he is hit or blocks without parrying. A shot that flies back does its own damage instead.
 
 ## Level 1 · Ogre Brute
 
