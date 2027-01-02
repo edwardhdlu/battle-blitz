@@ -91,7 +91,7 @@ const riseTime=.32
 function fellDuelist(o){
  o.broken={at:o.clock,pose:duelistPose(o,o.clock)}
  o.felled={at:o.clock}
- openingStart=o.clock;openingLength=Math.min(2.6,1.35+.17*comboTimes.length)
+ openingStart=o.clock;openingLength=reeling(Math.min(2.6,1.35+.17*comboTimes.length))
  cycleTime=openingStart+openingLength+duelistReset
  o.flare=0;shakeAge=0;shakeStrength=4.2
  noise(140,40,.5,.6);beep(96,30,.55,.45,'triangle');beep(1500,240,.4,.12)

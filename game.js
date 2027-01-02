@@ -110,8 +110,6 @@ function ringSteel(release=false){
 function updateEffects(dt){
  watchWear(enemy)
  impactAge+=dt;player.hurtAge+=dt
- for(const g of glances)g.age+=dt
- glances=glances.filter(g=>g.age<.16)
  player.rush=Math.max(0,player.rush-dt/.1)
  if(level===15)updateCaptain(enemy,dt)
  if(level===14)updateKraken(enemy,dt)
@@ -175,7 +173,7 @@ function hud(){
 // Everything he does draws on the same stamina. A perfect parry gives ten back, and so
 // does breaking one of the mage's crystals.
 // A blow with a parry behind it swings itself.
-const swingPrice=u=>kit().tiers?(u.wind&&tierOf(u)>2?0:kit().cost):u.charges>0?0:kit().cost
+const swingPrice=u=>freeCut(u)?0:kit().tiers?(u.wind&&tierOf(u)>2?0:kit().cost):u.charges>0?0:kit().cost
 let jumpCost=10,regenTime=.15
 function spendStamina(u,cost){
  if(u.stamina<cost){
@@ -228,11 +226,11 @@ function reset(walkIn=false,nextLevel=level){
  ui('stage').textContent='LEVEL '+placeOf(level)
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+placeOf(level)+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- leaving=false;glances=[];stopTune()
+ leaving=false;stopTune()
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];crabBits=[];bosunBits=[];krakenBits=[];captainBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,ripostes:[],flow:0}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,flow:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
@@ -419,17 +417,16 @@ function strike(u){
   return
  }
  u.boost=kit().tiers?u.tier>2:u.charges>0
- if(u.boost)u.charges=kit().tiers?0:u.charges-1
+ // A parry is not used up on something that could be cut for nothing.
+ if(u.boost&&!freeCut(u))u.charges=kit().tiers?0:u.charges-1
  const move=moveOf(u)
  if(kit().tiers&&u.tier>2){shakeAge=0;shakeStrength=u.tier}
  landBlow(u,kit().tiers?kit().tiers[u.tier-1]:move.power+(u.boost?kit().bonus:0)+flowing(u))
 }
-// Takes it off him, and sees to everything that follows from that. A reflected blow is not a
-// swing, so nothing that depends on the blade being there happens.
-function landBlow(u,raw,reflected=false){
- const move=reflected?{stop:.03}:moveOf(u);hitDir=u.dir;moveHit=reflected?0:kit().moves[u.combo].feel??u.combo;power=raw
- if(reflected){u.boost=false;if(level>=7)enemy.hitAt=[u.x+30,30];if(level===6&&!rightWolf(enemy))return}
- if(level===4&&!reflected)power=golemContact(u,enemy,power)
+// Takes it off him, and sees to everything that follows from that.
+function landBlow(u,raw){
+ const move=moveOf(u);hitDir=u.dir;moveHit=kit().moves[u.combo].feel??u.combo;power=raw
+ if(level===4)power=golemContact(u,enemy,power)
  if(level===6)power=woundWolf(enemy,power)
  power=Math.min(enemy.hp,power)
  const wasRed=enraged(enemy),wasHigh=enemy.hp>bossMaxHP/2
@@ -460,7 +457,7 @@ function landBlow(u,raw,reflected=false){
   rageAge=0
   noise(3200,600,.48,.15)
  }
- impactAge=0;impact=.24;freeze=Math.max(reflected?freeze:0,move.stop)
+ impactAge=0;impact=.24;freeze=move.stop
  if(u.boost){
   ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':kit().tiers?'TIER '+u.tier:'COUNTER +'+(kit().bonus+flowing(u)),level===4?.6:.34)
@@ -486,7 +483,7 @@ function incoming(amount,red,comboHit=true){
    const felled=u.stunFlash&&level>=5
    if(felled)level===6?fellWolf(enemy):fellDuelist(enemy)
    else if(u.stunFlash){
-    const bonus=level===4?.3:comboWindow
+    const bonus=reeling(level===4?.3:comboWindow)
     openingLength+=bonus
     cycleTime+=bonus
    }
@@ -630,7 +627,7 @@ function step(dt){
  else{advanceBoss(dt);u.dir=enemy.x<u.x?-1:1}
  const move=moveOf(u),age=move.length-u.swing
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
- if(u.hp)advanceRipostes(u)
+ if(u.hurt>0)u.flow=0
 }
 function redAttack(){
  if(level===15)return captainDanger(enemy)
@@ -860,7 +857,7 @@ function draw(){
  else if(u.clash>0)parryFlash(u.x+u.dir*14,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
- drawGlances();drawTiers(u);damageText()
+ drawTiers(u);damageText()
  c.restore()
  let hint=''
  if(state==='ready'&&player.rushing)hint=''

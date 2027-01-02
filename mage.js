@@ -167,7 +167,7 @@ function breakCrystal(o){
   cutSpells(o)
   o.attacks=[]
   openingStart=o.clock+mageFall
-  openingLength=mageStun
+  openingLength=reeling(mageStun)
   cycleTime=openingStart+openingLength
   noise(1500,160,.4,.2);beep(520,110,.42,.12,'sawtooth')
   ringSteel(true)

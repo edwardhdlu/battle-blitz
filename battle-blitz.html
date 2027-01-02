@@ -1574,7 +1574,7 @@ function breakCrystal(o){
   cutSpells(o)
   o.attacks=[]
   openingStart=o.clock+mageFall
-  openingLength=mageStun
+  openingLength=reeling(mageStun)
   cycleTime=openingStart+openingLength
   noise(1500,160,.4,.2);beep(520,110,.42,.12,'sawtooth')
   ringSteel(true)
@@ -2221,7 +2221,7 @@ function staggerGolem(o){
   openingStart=o.clock;openingLength=0
  }
  o.staggered=true
- openingLength=Math.max(openingLength,o.clock-openingStart+golemStagger)
+ openingLength=Math.max(openingLength,o.clock-openingStart+reeling(golemStagger))
  cycleTime=openingStart+openingLength+golemReset
  beep(420,70,.5,.2,'sawtooth')
 }
@@ -2975,7 +2975,7 @@ const riseTime=.32
 function fellDuelist(o){
  o.broken={at:o.clock,pose:duelistPose(o,o.clock)}
  o.felled={at:o.clock}
- openingStart=o.clock;openingLength=Math.min(2.6,1.35+.17*comboTimes.length)
+ openingStart=o.clock;openingLength=reeling(Math.min(2.6,1.35+.17*comboTimes.length))
  cycleTime=openingStart+openingLength+duelistReset
  o.flare=0;shakeAge=0;shakeStrength=4.2
  noise(140,40,.5,.6);beep(96,30,.55,.45,'triangle');beep(1500,240,.4,.12)
@@ -3916,7 +3916,7 @@ function wolfDanger(o,w){
 function wolvesDanger(o){return o.wolves.some(w=>wolfDanger(o,w))}
 function fellWolf(o){
  o.felled={at:o.clock}
- openingStart=o.clock;openingLength=1.05+.2*comboTimes.length
+ openingStart=o.clock;openingLength=reeling(1.05+.2*comboTimes.length)
  cycleTime=openingStart+openingLength+wolfReset
  shakeAge=0;shakeStrength=3.4
  noise(300,60,.4,.5);beep(420,120,.34,.18,'sawtooth')
@@ -4407,7 +4407,6 @@ function meetKnight(o,b){
  }
  b.from=orbAt(o,b);b.state='out';b.t=0;b.lob=b.high=false
  b.to=[djinnX+handMeet[0]*djinnSize,floor-djinnLift+handMeet[1]*djinnSize]
- if(u.clash>0)sentBack(u)
  if(u.clash<=0){b.T=o.act.twin?2*twinBeat-twinIn:.5;gatherSpark(o,b);return}
  b.n++
  b.T=o.act.twin?2*twinBeat-twinIn:rallyBack(b.n-1)
@@ -4426,14 +4425,14 @@ function meetDjinn(o,b){
  o.hole=0;o.holeAt=others?[-14,-58]:[-1,-50]
  for(let k=0;k<22;k++){const t=k*Math.PI/11;stormBit(...djinnSpot(o,o.holeAt),Math.cos(t)*(60+k%3*30),Math.sin(t)*(60+k%3*30),k%3?'#8fd8ff':'#ffffff')}
  noise(3200,120,.36,.5);beep(220,40,.4,.3,'sawtooth');o.flash=0;shakeAge=0;shakeStrength=4.4
- const loss=Math.min(o.hp,(others?20:10+10*Math.min(6,b.n))+2*flowing(player)),high=o.hp>bossMaxHP/2
+ const loss=Math.min(o.hp,others?20:10+10*Math.min(6,b.n)),high=o.hp>bossMaxHP/2
  o.hp-=loss;o.jolt=0;hud()
  numbers.push({x:o.x-10,y:floor-djinnLift-74*djinnSize,dir:1,age:0,value:loss})
  freeze=.07;impactAge=0
  if(!o.hp){o.orbs=[];return}
  if(high&&o.hp<=bossMaxHP/2){rouseDjinn(o);return}
  if(others)return
- o.orbs=[];o.act={kind:'fallen',t:0,length:fallenFor};note('STAGGERED',1.1)
+ o.orbs=[];o.act={kind:'fallen',t:0,length:reeling(fallenFor)};note('STAGGERED',1.1)
 }
 // Time for one full combo, starting up to .4 seconds late. Never two.
 const fallenFor=1.47
@@ -4883,7 +4882,7 @@ function gorgonOpening(o){
  if(a.kind==='stunned')return [stunFall-.05,stunUp(a)]
  return [9,9]
 }
-function stunUp(a){return a.short?stunRise-.35:stunRise}
+function stunUp(a){return reeling(a.short?stunRise-.35:stunRise)}
 function gazing(o){const a=o.act;return a?.kind==='gaze'&&a.looks.some(l=>!l.cut&&a.t>=l.at&&a.t<l.end)}
 function advanceGorgon(o,dt){
  const a=o.act,prev=a.t,u=player
@@ -6288,7 +6287,7 @@ function lastBlow(a){return a.blows[a.blows.length-1].at}
 function hermitOpening(o){
  const a=o.act
  if(a.kind==='blows'||a.kind==='low')return [lastBlow(a)+.06,lastBlow(a)+.8]
- if(a.kind==='stagger')return [.1,2.4]
+ if(a.kind==='stagger')return [.1,reeling(2.4)]
  return [9,9]
 }
 // A deep bell, or the same one struck from outside.
@@ -6371,7 +6370,7 @@ function advanceHermit(o,dt){
   if(a.t>breakTime)nextHermitAct(o)
  }else if(a.kind==='stagger'){
   if(crossed(.3)){noise(300,70,.2,.3);tollBell(165,.08,.8)}
-  if(a.t>2.75)nextHermitAct(o)
+  if(a.t>reeling(2.75))nextHermitAct(o)
  }else{
   if(a.kind==='swipe'&&crossed(.1))noise(200,700,.3,.25)
   if(a.kind==='blows'&&crossed(.3)){o.knock=0;o.rings.push({age:0});tollBell(196,.12,1.1);noise(900,200,.06,.2)}
@@ -6720,7 +6719,7 @@ function drawHermit(o){
   c.restore();return
  }
  if(!player.hp&&deathAge>=hermitGloat){part(hermitLaugh()+worn);c.restore();return}
- if(a.kind==='stagger'){part((s<.1?'DT':s<2.45?o.jolt<.13?'TF':'T'+swung(s,6,6):s<2.57?'TG1':s<2.69?'TG2':'G0')+worn,jolt+(s<.25?calm*Math.sin(s*60):0));c.restore();return}
+ if(a.kind==='stagger'){part((s<.1?'DT':s<reeling(2.45)?o.jolt<.13?'TF':'T'+swung(s,6,6):s<reeling(2.57)?'TG1':s<reeling(2.69)?'TG2':'G0')+worn,jolt+(s<.25?calm*Math.sin(s*60):0));c.restore();return}
  part(hermitBladePose(o)+worn,jolt+(o.knock<.24?calm*2*Math.sin(o.knock*60)*(1-o.knock/.24):0))
  c.restore()
 }
@@ -6769,7 +6768,7 @@ function drawHermitFront(o){
   for(let k=0;k<=34;k++){const f=k/34,q=from+(to-from)*f,w=1+round(3*f);box(cx+rad*Math.cos(q),cy+rad*(b.i%2?.34:.7)*Math.sin(q),w,w,f>.6?'#fffbe0':'#d2ae5c')}
   c.globalAlpha=1
  }
- if(a.kind==='stagger'&&a.t<2.4)for(let i=0;i<3;i++){
+ if(a.kind==='stagger'&&a.t<reeling(2.4))for(let i=0;i<3;i++){
   const q=(reduced.matches?0:time*5)+i*2.1,x=round(o.x-32+11*Math.cos(q)),y=round(floor-66+3*Math.sin(q));box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x,y,1,1,ivory)
  }
 }
@@ -6944,7 +6943,7 @@ function nextWyvernAct(o){
 function wyvernMouth(o){const p=wyvernPose(o),m=wyvernFrames[p.f][4];return [m[0]+p.dx,floor+m[1]+p.dy]}
 function fellWyvern(o,length,from){
  // Whatever he had already spat keeps coming.
- o.act={kind:'fallen',t:0,length,from}
+ o.act={kind:'fallen',t:0,length:reeling(length),from}
  note('STAGGERED',1.2)
 }
 const wyFall=.5
@@ -6976,7 +6975,7 @@ function advanceWyvern(o,dt){
     u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
     if(u.clash>0)a.clean++
     // Only a parry for every bite in the set really hurts his pride.
-    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=1.35;a.dazed=true;note('STAGGERED',1.2)}
+    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=reeling(1.35);a.dazed=true;note('STAGGERED',1.2)}
    }
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
@@ -7004,7 +7003,7 @@ function advanceWyvern(o,dt){
   if(crossed(a.snap)){
    u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
    if(!u.hp)return
-   if(u.clash>0){a.rest=1.25;a.dazed=true;note('STAGGERED',1.2)}
+   if(u.clash>0){a.rest=reeling(1.25);a.dazed=true;note('STAGGERED',1.2)}
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
  }else if(a.kind==='volley'){
@@ -7098,7 +7097,7 @@ function flyShots(o,dt){
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>s.flight+.25)gone();continue}
   const [x,y]=shotAt(o,s);u.clash=0;incoming(10,false,false)
-  if(u.clash>0){sentBack(u);s.state='out';s.t=0;s.from=[x,y];beep(520+(a.hits||0)*70,1040+(a.hits||0)*140,.16,.1)}
+  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(520+(a.hits||0)*70,1040+(a.hits||0)*140,.16,.1)}
   else{gone();for(let k=0;k<10;k++)wyBit(x,y,(k-3)*17,-30-Math.random()*40,k%3?'#5a5464':'#ff8a3c')}
   if(!u.hp)return
  }
@@ -7107,7 +7106,7 @@ function hitByStone(o,s){
  const a=o.act,[x,y]=shotAt(o,{...s,state:'out',t:stoneBack})
  for(let k=0;k<16;k++)wyBit(x,y,Math.cos(k*.4)*(40+k%3*26),Math.sin(k*.4)*50-20,k%3?'#6a6474':'#ffd86a')
  noise(1300,120,.24,.5);beep(200,60,.18,.24);shakeAge=0;shakeStrength=2.6;freeze=.05;impactAge=0;o.jolt=0
- const loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
+ const loss=Math.min(o.hp,10);o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
  if(!o.hp){endWyvern(o);return true}
  if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,1.7,wyAloft());return true}
  return false
@@ -7416,7 +7415,7 @@ function nextMimicAct(o){
  if(kind==='spit'){a.coins=spitBeats.map(b=>({fire:spitAt+b}));a.back=0;a.end=spitAt+spitBeats[spitBeats.length-1]+spitFlight+spitBack}
  a.clean=0
 }
-function stickMimic(o,length=2){o.act={kind:'stuck',t:0,length};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
+function stickMimic(o,length=2){o.act={kind:'stuck',t:0,length:reeling(length)};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
 const chink=(n=1)=>{for(let i=0;i<n;i++)beep(2100+Math.random()*1500,1900+Math.random()*900,.09+Math.random()*.08,.035,'triangle')}
 function creak(up=1){beep(up?92:150,up?168:70,.42,.05,'sawtooth');beep(up?101:141,up?181:76,.42,.04,'square')}
 function advanceMimic(o,dt){
@@ -7501,14 +7500,14 @@ function flyCoins(o,dt){
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>spitFlight+.25)gone();continue}
   const [x,y]=coinAt(o,s);u.clash=0;incoming(15,false,false)
-  if(u.clash>0){sentBack(u);s.state='out';s.t=0;s.from=[x,y];beep(640+o.act.back*90,1280+o.act.back*180,.16,.1)}
+  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(640+o.act.back*90,1280+o.act.back*180,.16,.1)}
   else{gone();for(let k=0;k<7;k++)mimicBit(x,y,(k-3)*16,-30-Math.random()*40,k%2?'#f4c050':'#8c5424')}
   if(!u.hp)return
  }
 }
 // Its own money, straight back down its throat.
 function feedMimic(o,s){
- const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
+ const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10);o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
  numbers.push({x:x+6,y:y-14,dir:1,age:0,value:loss});noise(1300,200,.16,.4);chink(2);hud()
  for(let k=0;k<8;k++)mimicBit(x+4,y,(k-4)*14,-30-Math.random()*40,k%2?'#fff0b0':'#cc8a30')
  if(!o.hp){endMimic(o);return true}
@@ -7925,7 +7924,7 @@ function nextCrabAct(o){
  if(kind==='sweep'){a.whips=r?[crabWhip-.05,crabWhip-.05+crabWhipGap]:[crabWhip];a.end=a.whips[a.whips.length-1]}
  if(kind==='grab')a.end=grabAt[r]
 }
-function dazeCrab(o,length){o.act={kind:'dazed',t:0,length};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
+function dazeCrab(o,length){o.act={kind:'dazed',t:0,length:reeling(length)};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
 const crabClack=(v=.3)=>{noise(3200,900,.05,v);beep(420,190,.05,v*.5,'square')}
 function sandBurst(x,n=9,h=30){for(let i=0;i<n;i++)crabBit(x+(Math.random()-.5)*10,floor-1,(Math.random()-.5)*70,-12-Math.random()*h,i%3?'#5c6478':'#8a8c94','sand')}
 function advanceCrab(o,dt){
@@ -8282,7 +8281,7 @@ function nextBosunAct(o){
  if(kind==='slam'){let t=0;a.slams=bosunSlams[r].map(g=>t+=g);a.end=t}
  bosunDo(o,a)
 }
-function dazeBosun(o){bosunDo(o,{kind:'dazed',length:1.5});note('STAGGERED',1.2);noise(900,160,.24,.35);beep(170,70,.3,.16,'square')}
+function dazeBosun(o){bosunDo(o,{kind:'dazed',length:reeling(1.5)});note('STAGGERED',1.2);noise(900,160,.24,.35);beep(170,70,.3,.16,'square')}
 const bosunClank=(v=.4,p=1)=>{noise(3000*p,800,.07,v);beep(330*p,170*p,.12,v*.4,'square')}
 const bosunRattle=(v=.2)=>{for(let i=0;i<3;i++)noise(2600+i*500,1500,.03,v)}
 function bosunRest(o){bosunDo(o,{kind:'idle',len:o.raged?.24:.36})}
@@ -8667,7 +8666,7 @@ function nextKrakenAct(o){
  const last=[...a.beats,...a.slams].sort((x,y)=>x.at-y.at).pop();a.end=last.at;a.arm=last.arm
  krakenDo(o,a)
 }
-function dazeKraken(o,eye=false){krakenDo(o,{kind:'dazed',length:1.55,eye});note('STAGGERED',1.2);noise(700,120,.3,.4);beep(130,48,.4,.2,'sawtooth')}
+function dazeKraken(o,eye=false){krakenDo(o,{kind:'dazed',length:reeling(1.55),eye});note('STAGGERED',1.2);noise(700,120,.3,.4);beep(130,48,.4,.2,'sawtooth')}
 function krakenRest(o){krakenDo(o,{kind:'idle',len:o.raged?.22:.34})}
 const krakenSlap=(v=.4)=>{noise(900,160,.11,v);beep(150,60,.12,v*.5)}
 function krakenWet(x,y,n=10,h=50){for(let i=0;i<n;i++)krakenBit(x+(Math.random()-.5)*14,y,(Math.random()-.5)*90,-16-Math.random()*h,i%3?'#3c8c88':'#a8e0d4','drop')}
@@ -8715,7 +8714,7 @@ function advanceKraken(o,dt){
    if(b.barrel){
     noise(1400,300,.1,.4);beep(200,90,.1,.2,'square')
     // Met squarely, it goes back where it came from.
-    if(u.clash>0){sentBack(u);a.returned=a.t;a.clean=-9}else krakenStaves(u.x+18,floor-16)
+    if(u.clash>0){a.returned=a.t;a.clean=-9}else krakenStaves(u.x+18,floor-16)
    }else krakenSlap(.4)
   }
  }
@@ -9059,7 +9058,7 @@ function nextCaptainAct(o){
  captainDo(o,{kind:'rhythm',name,notes,beats:notes.filter(n=>!red(n)),reds:notes.filter(red),end:t})
 }
 // A whole rhythm turned aside. He goes down for longer the more blows it took.
-function dazeCaptain(o,n){captainDo(o,{kind:'dazed',length:Math.min(2.5,1.3+.17*n)});note('STAGGERED',1.2);noise(140,40,.5,.5);beep(96,30,.5,.4,'triangle');beep(1500,240,.4,.12);shakeAge=0;shakeStrength=3.6}
+function dazeCaptain(o,n){captainDo(o,{kind:'dazed',length:reeling(Math.min(2.5,1.3+.17*n))});note('STAGGERED',1.2);noise(140,40,.5,.5);beep(96,30,.5,.4,'triangle');beep(1500,240,.4,.12);shakeAge=0;shakeStrength=3.6}
 const captainSteel=(v=.4)=>{noise(4200,1600,.06,v);beep(1240,700,.1,v*.3,'triangle')}
 function captainSpray(x,n=10,h=40){for(let i=0;i<n;i++)captainBit(x+(Math.random()-.5)*14,floor-3,(Math.random()-.5)*80,-16-Math.random()*h,i%3?'#7cc8bc':'#e4fff4','drop')}
 function advanceCaptain(o,dt){
@@ -9551,15 +9550,16 @@ addEventListener('keydown',e=>{
 // Sword: three cuts, and a parry puts ten more on the next one.
 // Greatsword: hold to charge, let go to swing. The charge keeps while his shield is up. Two
 // tiers are always there, and each parry opens one more until the next great blow is struck.
-// Epee: five quick thrusts, and a buckler. It has to be parried with sooner, but every parry
-// wounds, and every parry in a row makes all he does hit harder until one is missed.
+// Epee: five quick thrusts, and a buckler. It has to be parried with sooner, but every parry in
+// a row makes the thrusts hit harder until one is missed, and anything staggered stays down
+// longer and costs nothing to cut.
 const weapons={
  sword:{name:'SWORD',verb:'ATTACK',window:.14,moves,cuts,arcs:heroArcs,length:bladeLength,guard:guardAngle,rest:[0,0],charges:3,bonus:10,cost:5,chain:.95,settle:[.02,.09]},
  great:{name:'GREATSWORD',verb:'CHARGE',window:.14,length:27,guard:-2.3,rest:[-3.4,-3.6],charges:2,bonus:0,cost:10,chain:0,settle:[.1,.16],
   tiers:[14,30,52,80],times:[0,.4,.85,1.3],free:2,
   moves:[{start:.09,active:.09,length:.44,cool:.5,power:14,stop:.045,feel:0},{start:.1,active:.1,length:.52,cool:.58,power:52,stop:.085,feel:2}],
   cuts:[[-2.7,-.2,.24],[-2.95,-.12,.27]],arcs:[[[-2.2,8],[-.06,10.2],[.66,10]],[[-2.35,8.4],[-.02,10.2],[.74,10]]]},
- epee:{name:'EPEE',verb:'THRUST',window:.09,reflect:10,flow:{step:1,most:8},length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:0,cost:5,chain:.8,settle:[0,.06],
+ epee:{name:'EPEE',verb:'THRUST',window:.09,stagger:.8,flow:{step:1,most:8},length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:0,cost:5,chain:.8,settle:[0,.06],
   moves:[...[0,1,0,1].map(feel=>({start:.03,active:.06,length:.17,cool:.21,power:11,stop:.02,feel})),{start:.07,active:.08,length:.3,cool:.44,power:24,stop:.05,feel:2}],
   // Where the hand starts and ends, and how the blade lies. It goes straight in.
   thrusts:[[-12.6,.03],[-10.4,-.1],[-14,.1],[-11,-.05],[-12.4,0]]}
@@ -9593,28 +9593,25 @@ function advanceWind(u,dt){
 // A perfect parry, whatever it was that got parried.
 function parried(u){
  u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(kit().charges,u.charges+1);u.clash=.30
- if(!kit().reflect)return
- u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1);u.ripostes.push({at:time+.05,power:kit().reflect+flowing(u)})
+ if(kit().flow)u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1)
 }
 const perfectText=u=>u.flow>1?'PERFECT x'+u.flow:'PERFECT'
 const flowing=u=>kit().flow?u.flow*kit().flow.step:0
-// What he sends back does its own damage when it gets there.
-function sentBack(u){u.ripostes.pop()}
-function advanceRipostes(u){
- if(u.hurt>0)u.flow=0
- if(!u.ripostes.length||time<u.ripostes[0].at)return
- const r=u.ripostes.shift();if(!enemy.hp||warded(enemy)||level===9&&!enemy.raged)return
- glances.push({age:0,y:u.y-14});landBlow(u,r.power,true)
-}
-// The blow goes back along the way it came.
-let glances=[]
-function drawGlances(){
- for(const g of glances){
-  const f=g.age/.16,x=player.x+14,far=Math.min(44,enemy.x-player.x-8);c.globalAlpha=1-f*f
-  for(let i=0;i<far*Math.min(1,f*2.4);i++){const y=g.y-i*.16;box(round(x+i),round(y),1,1,i%3?'#efffff':sky);if(i>far*f)for(const j of [-1,1])box(round(x+i),round(y+j),1,1,sky)}
+// With some weapons whatever he brings to its knees stays there longer, and while it is down
+// cutting it costs him nothing.
+const reeling=seconds=>seconds+(kit().stagger||0)
+function staggered(o){
+ const a=o.act
+ switch(level){
+  case 1:case 2:return !!comboTimes.length&&o.parries===comboTimes.length&&openingAt(o.clock)
+  case 3:return mageStunned(o)
+  case 4:return openingAt(o.clock)&&(o.staggered||!!comboTimes.length&&o.parries===comboTimes.length)
+  case 5:case 6:return !!o.felled&&openingAt(o.clock)
+  case 10:return a?.kind==='fallen'||!!a?.dazed&&a.t<a.end+a.rest
  }
- c.globalAlpha=1
+ return ['fallen','stunned','stagger','stuck','dazed'].includes(a?.kind)
 }
+const freeCut=u=>!!kit().stagger&&!!enemy.hp&&staggered(enemy)
 // Straight back, straight in, and out again.
 function thrustPose(u){
  const move=moveOf(u),t=move.length-u.swing,last=lastCut(u),[y,angle]=kit().thrusts[u.combo],[wait,ease]=kit().settle
@@ -9798,8 +9795,6 @@ function ringSteel(release=false){
 function updateEffects(dt){
  watchWear(enemy)
  impactAge+=dt;player.hurtAge+=dt
- for(const g of glances)g.age+=dt
- glances=glances.filter(g=>g.age<.16)
  player.rush=Math.max(0,player.rush-dt/.1)
  if(level===15)updateCaptain(enemy,dt)
  if(level===14)updateKraken(enemy,dt)
@@ -9863,7 +9858,7 @@ function hud(){
 // Everything he does draws on the same stamina. A perfect parry gives ten back, and so
 // does breaking one of the mage's crystals.
 // A blow with a parry behind it swings itself.
-const swingPrice=u=>kit().tiers?(u.wind&&tierOf(u)>2?0:kit().cost):u.charges>0?0:kit().cost
+const swingPrice=u=>freeCut(u)?0:kit().tiers?(u.wind&&tierOf(u)>2?0:kit().cost):u.charges>0?0:kit().cost
 let jumpCost=10,regenTime=.15
 function spendStamina(u,cost){
  if(u.stamina<cost){
@@ -9916,11 +9911,11 @@ function reset(walkIn=false,nextLevel=level){
  ui('stage').textContent='LEVEL '+placeOf(level)
  ui('boss').hidden=level===6;ui('pack').hidden=level!==6
  canvas.setAttribute('aria-label','Level '+placeOf(level)+'. '+name+'. J to attack, K to block, Space to jump. Jump over red attacks.')
- leaving=false;glances=[];stopTune()
+ leaving=false;stopTune()
  deathAge=0;rageAge=Infinity;shadowRemains=null;golemRubble=null;golemChips=[];golemFlare=9;duelistAsh=null;ghostShards=[];fallenArmour=[];embers=[];emberDebt=0;snowPuffs=[];stormBits=[];gorgonBits=[];hermitBits=[];wyBits=[];mimicBits=[];crabBits=[];bosunBits=[];krakenBits=[];captainBits=[];seaCoinTaken=0;mageSmoke=[];mageWaves=[];mageSpent=[];magePages=[0,1,2,3].map(()=>({a:0}));gorgonRuin=null;stoneKnight=null
  blockInputs.clear()
  player={x:walkIn&&!reduced.matches?entryX:startX,y:floor,dir:1,hp:playerMaxHP,stamina:maxStamina,regen:0,guard:0,guardCool:0,guardAge:Infinity,sharp:true,clash:0,stunFlash:false,charges:0,boost:false,
-  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,ripostes:[],flow:0}
+  hurt:0,hurtAge:Infinity,hurtPower:0,jumping:false,rushing:false,rush:0,landAge:1,landForce:0,phase:0,gait:0,vy:0,floor:true,swing:0,cool:0,attackQueued:false,hit:false,combo:0,chain:0,wind:null,tier:1,flow:0}
  enemy={hp:bossMaxHP,x:level===2?startX+assassinGap:84,deck:[],lift:0,dir:-1,clock:0,lastSlam:null,streak:0}
  if(level===3)Object.assign(enemy,{x:86,crystals:mageCrystalCount,rotation:0,phaseTwo:false,attacks:[],broken:null})
  if(level===4)Object.assign(enemy,{x:98,wake:0,cracks:0,closing:9,crackAge:9,molten:false,rage:0,roar:false,staggered:false,attack:null,attacks:[]})
@@ -10107,17 +10102,16 @@ function strike(u){
   return
  }
  u.boost=kit().tiers?u.tier>2:u.charges>0
- if(u.boost)u.charges=kit().tiers?0:u.charges-1
+ // A parry is not used up on something that could be cut for nothing.
+ if(u.boost&&!freeCut(u))u.charges=kit().tiers?0:u.charges-1
  const move=moveOf(u)
  if(kit().tiers&&u.tier>2){shakeAge=0;shakeStrength=u.tier}
  landBlow(u,kit().tiers?kit().tiers[u.tier-1]:move.power+(u.boost?kit().bonus:0)+flowing(u))
 }
-// Takes it off him, and sees to everything that follows from that. A reflected blow is not a
-// swing, so nothing that depends on the blade being there happens.
-function landBlow(u,raw,reflected=false){
- const move=reflected?{stop:.03}:moveOf(u);hitDir=u.dir;moveHit=reflected?0:kit().moves[u.combo].feel??u.combo;power=raw
- if(reflected){u.boost=false;if(level>=7)enemy.hitAt=[u.x+30,30];if(level===6&&!rightWolf(enemy))return}
- if(level===4&&!reflected)power=golemContact(u,enemy,power)
+// Takes it off him, and sees to everything that follows from that.
+function landBlow(u,raw){
+ const move=moveOf(u);hitDir=u.dir;moveHit=kit().moves[u.combo].feel??u.combo;power=raw
+ if(level===4)power=golemContact(u,enemy,power)
  if(level===6)power=woundWolf(enemy,power)
  power=Math.min(enemy.hp,power)
  const wasRed=enraged(enemy),wasHigh=enemy.hp>bossMaxHP/2
@@ -10148,7 +10142,7 @@ function landBlow(u,raw,reflected=false){
   rageAge=0
   noise(3200,600,.48,.15)
  }
- impactAge=0;impact=.24;freeze=Math.max(reflected?freeze:0,move.stop)
+ impactAge=0;impact=.24;freeze=move.stop
  if(u.boost){
   ringSteel(true);shakeAge=0;shakeStrength=level===4&&enemy.staggered?2.8:1.7
   note(level===4&&enemy.hp&&enemy.staggered?'SPLIT OPEN':kit().tiers?'TIER '+u.tier:'COUNTER +'+(kit().bonus+flowing(u)),level===4?.6:.34)
@@ -10174,7 +10168,7 @@ function incoming(amount,red,comboHit=true){
    const felled=u.stunFlash&&level>=5
    if(felled)level===6?fellWolf(enemy):fellDuelist(enemy)
    else if(u.stunFlash){
-    const bonus=level===4?.3:comboWindow
+    const bonus=reeling(level===4?.3:comboWindow)
     openingLength+=bonus
     cycleTime+=bonus
    }
@@ -10318,7 +10312,7 @@ function step(dt){
  else{advanceBoss(dt);u.dir=enemy.x<u.x?-1:1}
  const move=moveOf(u),age=move.length-u.swing
  if(u.hp&&!u.hit&&age>=move.start&&age<move.start+move.active&&u.y>=floor-39)strike(u)
- if(u.hp)advanceRipostes(u)
+ if(u.hurt>0)u.flow=0
 }
 function redAttack(){
  if(level===15)return captainDanger(enemy)
@@ -10548,7 +10542,7 @@ function draw(){
  else if(u.clash>0)parryFlash(u.x+u.dir*14,u.y-12,1-u.clash/.30)
  if(u.boost&&impactAge<.14)burst(level>=6?u.x+26:enemy.x+enemy.dir*(level===2?5:16),u.y-10,impactAge/.14)
  for(const s of particles)line(s.x,s.y,s.x+s.vx*.025,s.y+s.vy*.025,s.life>.06?ivory:gold)
- drawGlances();drawTiers(u);damageText()
+ drawTiers(u);damageText()
  c.restore()
  let hint=''
  if(state==='ready'&&player.rushing)hint=''

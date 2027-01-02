@@ -104,7 +104,7 @@ function wolfDanger(o,w){
 function wolvesDanger(o){return o.wolves.some(w=>wolfDanger(o,w))}
 function fellWolf(o){
  o.felled={at:o.clock}
- openingStart=o.clock;openingLength=1.05+.2*comboTimes.length
+ openingStart=o.clock;openingLength=reeling(1.05+.2*comboTimes.length)
  cycleTime=openingStart+openingLength+wolfReset
  shakeAge=0;shakeStrength=3.4
  noise(300,60,.4,.5);beep(420,120,.34,.18,'sawtooth')

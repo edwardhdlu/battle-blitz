@@ -34,7 +34,7 @@ function nextCrabAct(o){
  if(kind==='sweep'){a.whips=r?[crabWhip-.05,crabWhip-.05+crabWhipGap]:[crabWhip];a.end=a.whips[a.whips.length-1]}
  if(kind==='grab')a.end=grabAt[r]
 }
-function dazeCrab(o,length){o.act={kind:'dazed',t:0,length};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
+function dazeCrab(o,length){o.act={kind:'dazed',t:0,length:reeling(length)};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
 const crabClack=(v=.3)=>{noise(3200,900,.05,v);beep(420,190,.05,v*.5,'square')}
 function sandBurst(x,n=9,h=30){for(let i=0;i<n;i++)crabBit(x+(Math.random()-.5)*10,floor-1,(Math.random()-.5)*70,-12-Math.random()*h,i%3?'#5c6478':'#8a8c94','sand')}
 function advanceCrab(o,dt){

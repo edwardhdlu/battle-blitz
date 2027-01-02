@@ -144,7 +144,6 @@ function meetKnight(o,b){
  }
  b.from=orbAt(o,b);b.state='out';b.t=0;b.lob=b.high=false
  b.to=[djinnX+handMeet[0]*djinnSize,floor-djinnLift+handMeet[1]*djinnSize]
- if(u.clash>0)sentBack(u)
  if(u.clash<=0){b.T=o.act.twin?2*twinBeat-twinIn:.5;gatherSpark(o,b);return}
  b.n++
  b.T=o.act.twin?2*twinBeat-twinIn:rallyBack(b.n-1)
@@ -163,14 +162,14 @@ function meetDjinn(o,b){
  o.hole=0;o.holeAt=others?[-14,-58]:[-1,-50]
  for(let k=0;k<22;k++){const t=k*Math.PI/11;stormBit(...djinnSpot(o,o.holeAt),Math.cos(t)*(60+k%3*30),Math.sin(t)*(60+k%3*30),k%3?'#8fd8ff':'#ffffff')}
  noise(3200,120,.36,.5);beep(220,40,.4,.3,'sawtooth');o.flash=0;shakeAge=0;shakeStrength=4.4
- const loss=Math.min(o.hp,(others?20:10+10*Math.min(6,b.n))+2*flowing(player)),high=o.hp>bossMaxHP/2
+ const loss=Math.min(o.hp,others?20:10+10*Math.min(6,b.n)),high=o.hp>bossMaxHP/2
  o.hp-=loss;o.jolt=0;hud()
  numbers.push({x:o.x-10,y:floor-djinnLift-74*djinnSize,dir:1,age:0,value:loss})
  freeze=.07;impactAge=0
  if(!o.hp){o.orbs=[];return}
  if(high&&o.hp<=bossMaxHP/2){rouseDjinn(o);return}
  if(others)return
- o.orbs=[];o.act={kind:'fallen',t:0,length:fallenFor};note('STAGGERED',1.1)
+ o.orbs=[];o.act={kind:'fallen',t:0,length:reeling(fallenFor)};note('STAGGERED',1.1)
 }
 // Time for one full combo, starting up to .4 seconds late. Never two.
 const fallenFor=1.47

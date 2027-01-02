@@ -42,7 +42,7 @@ function gorgonOpening(o){
  if(a.kind==='stunned')return [stunFall-.05,stunUp(a)]
  return [9,9]
 }
-function stunUp(a){return a.short?stunRise-.35:stunRise}
+function stunUp(a){return reeling(a.short?stunRise-.35:stunRise)}
 function gazing(o){const a=o.act;return a?.kind==='gaze'&&a.looks.some(l=>!l.cut&&a.t>=l.at&&a.t<l.end)}
 function advanceGorgon(o,dt){
  const a=o.act,prev=a.t,u=player

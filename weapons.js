@@ -4,15 +4,16 @@
 // Sword: three cuts, and a parry puts ten more on the next one.
 // Greatsword: hold to charge, let go to swing. The charge keeps while his shield is up. Two
 // tiers are always there, and each parry opens one more until the next great blow is struck.
-// Epee: five quick thrusts, and a buckler. It has to be parried with sooner, but every parry
-// wounds, and every parry in a row makes all he does hit harder until one is missed.
+// Epee: five quick thrusts, and a buckler. It has to be parried with sooner, but every parry in
+// a row makes the thrusts hit harder until one is missed, and anything staggered stays down
+// longer and costs nothing to cut.
 const weapons={
  sword:{name:'SWORD',verb:'ATTACK',window:.14,moves,cuts,arcs:heroArcs,length:bladeLength,guard:guardAngle,rest:[0,0],charges:3,bonus:10,cost:5,chain:.95,settle:[.02,.09]},
  great:{name:'GREATSWORD',verb:'CHARGE',window:.14,length:27,guard:-2.3,rest:[-3.4,-3.6],charges:2,bonus:0,cost:10,chain:0,settle:[.1,.16],
   tiers:[14,30,52,80],times:[0,.4,.85,1.3],free:2,
   moves:[{start:.09,active:.09,length:.44,cool:.5,power:14,stop:.045,feel:0},{start:.1,active:.1,length:.52,cool:.58,power:52,stop:.085,feel:2}],
   cuts:[[-2.7,-.2,.24],[-2.95,-.12,.27]],arcs:[[[-2.2,8],[-.06,10.2],[.66,10]],[[-2.35,8.4],[-.02,10.2],[.74,10]]]},
- epee:{name:'EPEE',verb:'THRUST',window:.09,reflect:10,flow:{step:1,most:8},length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:0,cost:5,chain:.8,settle:[0,.06],
+ epee:{name:'EPEE',verb:'THRUST',window:.09,stagger:.8,flow:{step:1,most:8},length:20,guard:-.5,rest:[.6,-.6],charges:3,bonus:0,cost:5,chain:.8,settle:[0,.06],
   moves:[...[0,1,0,1].map(feel=>({start:.03,active:.06,length:.17,cool:.21,power:11,stop:.02,feel})),{start:.07,active:.08,length:.3,cool:.44,power:24,stop:.05,feel:2}],
   // Where the hand starts and ends, and how the blade lies. It goes straight in.
   thrusts:[[-12.6,.03],[-10.4,-.1],[-14,.1],[-11,-.05],[-12.4,0]]}
@@ -46,28 +47,25 @@ function advanceWind(u,dt){
 // A perfect parry, whatever it was that got parried.
 function parried(u){
  u.stamina=Math.min(maxStamina,u.stamina+tick);u.charges=Math.min(kit().charges,u.charges+1);u.clash=.30
- if(!kit().reflect)return
- u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1);u.ripostes.push({at:time+.05,power:kit().reflect+flowing(u)})
+ if(kit().flow)u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1)
 }
 const perfectText=u=>u.flow>1?'PERFECT x'+u.flow:'PERFECT'
 const flowing=u=>kit().flow?u.flow*kit().flow.step:0
-// What he sends back does its own damage when it gets there.
-function sentBack(u){u.ripostes.pop()}
-function advanceRipostes(u){
- if(u.hurt>0)u.flow=0
- if(!u.ripostes.length||time<u.ripostes[0].at)return
- const r=u.ripostes.shift();if(!enemy.hp||warded(enemy)||level===9&&!enemy.raged)return
- glances.push({age:0,y:u.y-14});landBlow(u,r.power,true)
-}
-// The blow goes back along the way it came.
-let glances=[]
-function drawGlances(){
- for(const g of glances){
-  const f=g.age/.16,x=player.x+14,far=Math.min(44,enemy.x-player.x-8);c.globalAlpha=1-f*f
-  for(let i=0;i<far*Math.min(1,f*2.4);i++){const y=g.y-i*.16;box(round(x+i),round(y),1,1,i%3?'#efffff':sky);if(i>far*f)for(const j of [-1,1])box(round(x+i),round(y+j),1,1,sky)}
+// With some weapons whatever he brings to its knees stays there longer, and while it is down
+// cutting it costs him nothing.
+const reeling=seconds=>seconds+(kit().stagger||0)
+function staggered(o){
+ const a=o.act
+ switch(level){
+  case 1:case 2:return !!comboTimes.length&&o.parries===comboTimes.length&&openingAt(o.clock)
+  case 3:return mageStunned(o)
+  case 4:return openingAt(o.clock)&&(o.staggered||!!comboTimes.length&&o.parries===comboTimes.length)
+  case 5:case 6:return !!o.felled&&openingAt(o.clock)
+  case 10:return a?.kind==='fallen'||!!a?.dazed&&a.t<a.end+a.rest
  }
- c.globalAlpha=1
+ return ['fallen','stunned','stagger','stuck','dazed'].includes(a?.kind)
 }
+const freeCut=u=>!!kit().stagger&&!!enemy.hp&&staggered(enemy)
 // Straight back, straight in, and out again.
 function thrustPose(u){
  const move=moveOf(u),t=move.length-u.swing,last=lastCut(u),[y,angle]=kit().thrusts[u.combo],[wait,ease]=kit().settle

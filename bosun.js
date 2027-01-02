@@ -35,7 +35,7 @@ function nextBosunAct(o){
  if(kind==='slam'){let t=0;a.slams=bosunSlams[r].map(g=>t+=g);a.end=t}
  bosunDo(o,a)
 }
-function dazeBosun(o){bosunDo(o,{kind:'dazed',length:1.5});note('STAGGERED',1.2);noise(900,160,.24,.35);beep(170,70,.3,.16,'square')}
+function dazeBosun(o){bosunDo(o,{kind:'dazed',length:reeling(1.5)});note('STAGGERED',1.2);noise(900,160,.24,.35);beep(170,70,.3,.16,'square')}
 const bosunClank=(v=.4,p=1)=>{noise(3000*p,800,.07,v);beep(330*p,170*p,.12,v*.4,'square')}
 const bosunRattle=(v=.2)=>{for(let i=0;i<3;i++)noise(2600+i*500,1500,.03,v)}
 function bosunRest(o){bosunDo(o,{kind:'idle',len:o.raged?.24:.36})}

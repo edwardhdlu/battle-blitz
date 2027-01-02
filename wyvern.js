@@ -63,7 +63,7 @@ function nextWyvernAct(o){
 function wyvernMouth(o){const p=wyvernPose(o),m=wyvernFrames[p.f][4];return [m[0]+p.dx,floor+m[1]+p.dy]}
 function fellWyvern(o,length,from){
  // Whatever he had already spat keeps coming.
- o.act={kind:'fallen',t:0,length,from}
+ o.act={kind:'fallen',t:0,length:reeling(length),from}
  note('STAGGERED',1.2)
 }
 const wyFall=.5
@@ -95,7 +95,7 @@ function advanceWyvern(o,dt){
     u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
     if(u.clash>0)a.clean++
     // Only a parry for every bite in the set really hurts his pride.
-    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=1.35;a.dazed=true;note('STAGGERED',1.2)}
+    if(b.last&&a.clean===a.bites.length&&u.hp){a.rest=reeling(1.35);a.dazed=true;note('STAGGERED',1.2)}
    }
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
@@ -123,7 +123,7 @@ function advanceWyvern(o,dt){
   if(crossed(a.snap)){
    u.clash=0;incoming(10,false,false);noise(1500,240,.1,.3);beep(170,70,.1,.16)
    if(!u.hp)return
-   if(u.clash>0){a.rest=1.25;a.dazed=true;note('STAGGERED',1.2)}
+   if(u.clash>0){a.rest=reeling(1.25);a.dazed=true;note('STAGGERED',1.2)}
   }
   if(a.t>a.end+a.rest+.25)nextWyvernAct(o)
  }else if(a.kind==='volley'){
@@ -217,7 +217,7 @@ function flyShots(o,dt){
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>s.flight+.25)gone();continue}
   const [x,y]=shotAt(o,s);u.clash=0;incoming(10,false,false)
-  if(u.clash>0){sentBack(u);s.state='out';s.t=0;s.from=[x,y];beep(520+(a.hits||0)*70,1040+(a.hits||0)*140,.16,.1)}
+  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(520+(a.hits||0)*70,1040+(a.hits||0)*140,.16,.1)}
   else{gone();for(let k=0;k<10;k++)wyBit(x,y,(k-3)*17,-30-Math.random()*40,k%3?'#5a5464':'#ff8a3c')}
   if(!u.hp)return
  }
@@ -226,7 +226,7 @@ function hitByStone(o,s){
  const a=o.act,[x,y]=shotAt(o,{...s,state:'out',t:stoneBack})
  for(let k=0;k<16;k++)wyBit(x,y,Math.cos(k*.4)*(40+k%3*26),Math.sin(k*.4)*50-20,k%3?'#6a6474':'#ffd86a')
  noise(1300,120,.24,.5);beep(200,60,.18,.24);shakeAge=0;shakeStrength=2.6;freeze=.05;impactAge=0;o.jolt=0
- const loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
+ const loss=Math.min(o.hp,10);o.hp-=loss;numbers.push({x:x+4,y:y-8,dir:1,age:0,value:loss});hud()
  if(!o.hp){endWyvern(o);return true}
  if(a.kind==='volley'&&++a.hits>=a.need){fellWyvern(o,1.7,wyAloft());return true}
  return false

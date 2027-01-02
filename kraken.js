@@ -29,7 +29,7 @@ function nextKrakenAct(o){
  const last=[...a.beats,...a.slams].sort((x,y)=>x.at-y.at).pop();a.end=last.at;a.arm=last.arm
  krakenDo(o,a)
 }
-function dazeKraken(o,eye=false){krakenDo(o,{kind:'dazed',length:1.55,eye});note('STAGGERED',1.2);noise(700,120,.3,.4);beep(130,48,.4,.2,'sawtooth')}
+function dazeKraken(o,eye=false){krakenDo(o,{kind:'dazed',length:reeling(1.55),eye});note('STAGGERED',1.2);noise(700,120,.3,.4);beep(130,48,.4,.2,'sawtooth')}
 function krakenRest(o){krakenDo(o,{kind:'idle',len:o.raged?.22:.34})}
 const krakenSlap=(v=.4)=>{noise(900,160,.11,v);beep(150,60,.12,v*.5)}
 function krakenWet(x,y,n=10,h=50){for(let i=0;i<n;i++)krakenBit(x+(Math.random()-.5)*14,y,(Math.random()-.5)*90,-16-Math.random()*h,i%3?'#3c8c88':'#a8e0d4','drop')}
@@ -77,7 +77,7 @@ function advanceKraken(o,dt){
    if(b.barrel){
     noise(1400,300,.1,.4);beep(200,90,.1,.2,'square')
     // Met squarely, it goes back where it came from.
-    if(u.clash>0){sentBack(u);a.returned=a.t;a.clean=-9}else krakenStaves(u.x+18,floor-16)
+    if(u.clash>0){a.returned=a.t;a.clean=-9}else krakenStaves(u.x+18,floor-16)
    }else krakenSlap(.4)
   }
  }

@@ -50,7 +50,7 @@ function nextCaptainAct(o){
  captainDo(o,{kind:'rhythm',name,notes,beats:notes.filter(n=>!red(n)),reds:notes.filter(red),end:t})
 }
 // A whole rhythm turned aside. He goes down for longer the more blows it took.
-function dazeCaptain(o,n){captainDo(o,{kind:'dazed',length:Math.min(2.5,1.3+.17*n)});note('STAGGERED',1.2);noise(140,40,.5,.5);beep(96,30,.5,.4,'triangle');beep(1500,240,.4,.12);shakeAge=0;shakeStrength=3.6}
+function dazeCaptain(o,n){captainDo(o,{kind:'dazed',length:reeling(Math.min(2.5,1.3+.17*n))});note('STAGGERED',1.2);noise(140,40,.5,.5);beep(96,30,.5,.4,'triangle');beep(1500,240,.4,.12);shakeAge=0;shakeStrength=3.6}
 const captainSteel=(v=.4)=>{noise(4200,1600,.06,v);beep(1240,700,.1,v*.3,'triangle')}
 function captainSpray(x,n=10,h=40){for(let i=0;i<n;i++)captainBit(x+(Math.random()-.5)*14,floor-3,(Math.random()-.5)*80,-16-Math.random()*h,i%3?'#7cc8bc':'#e4fff4','drop')}
 function advanceCaptain(o,dt){

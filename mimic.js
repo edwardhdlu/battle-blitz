@@ -30,7 +30,7 @@ function nextMimicAct(o){
  if(kind==='spit'){a.coins=spitBeats.map(b=>({fire:spitAt+b}));a.back=0;a.end=spitAt+spitBeats[spitBeats.length-1]+spitFlight+spitBack}
  a.clean=0
 }
-function stickMimic(o,length=2){o.act={kind:'stuck',t:0,length};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
+function stickMimic(o,length=2){o.act={kind:'stuck',t:0,length:reeling(length)};note('STAGGERED',1.2);noise(900,200,.2,.3);beep(190,90,.25,.14,'square')}
 const chink=(n=1)=>{for(let i=0;i<n;i++)beep(2100+Math.random()*1500,1900+Math.random()*900,.09+Math.random()*.08,.035,'triangle')}
 function creak(up=1){beep(up?92:150,up?168:70,.42,.05,'sawtooth');beep(up?101:141,up?181:76,.42,.04,'square')}
 function advanceMimic(o,dt){
@@ -115,14 +115,14 @@ function flyCoins(o,dt){
   const u=player
   if(u.y<=floor-26&&!guardingNow(u)){if(s.t>spitFlight+.25)gone();continue}
   const [x,y]=coinAt(o,s);u.clash=0;incoming(15,false,false)
-  if(u.clash>0){sentBack(u);s.state='out';s.t=0;s.from=[x,y];beep(640+o.act.back*90,1280+o.act.back*180,.16,.1)}
+  if(u.clash>0){s.state='out';s.t=0;s.from=[x,y];beep(640+o.act.back*90,1280+o.act.back*180,.16,.1)}
   else{gone();for(let k=0;k<7;k++)mimicBit(x,y,(k-3)*16,-30-Math.random()*40,k%2?'#f4c050':'#8c5424')}
   if(!u.hp)return
  }
 }
 // Its own money, straight back down its throat.
 function feedMimic(o,s){
- const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10+flowing(player));o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
+ const [x,y]=mimicMouth(o),loss=Math.min(o.hp,10);o.hp-=loss;o.jolt=0;impactAge=0;freeze=.04;shakeAge=0;shakeStrength=2.2
  numbers.push({x:x+6,y:y-14,dir:1,age:0,value:loss});noise(1300,200,.16,.4);chink(2);hud()
  for(let k=0;k<8;k++)mimicBit(x+4,y,(k-4)*14,-30-Math.random()*40,k%2?'#fff0b0':'#cc8a30')
  if(!o.hp){endMimic(o);return true}

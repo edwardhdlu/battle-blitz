@@ -37,7 +37,7 @@ function lastBlow(a){return a.blows[a.blows.length-1].at}
 function hermitOpening(o){
  const a=o.act
  if(a.kind==='blows'||a.kind==='low')return [lastBlow(a)+.06,lastBlow(a)+.8]
- if(a.kind==='stagger')return [.1,2.4]
+ if(a.kind==='stagger')return [.1,reeling(2.4)]
  return [9,9]
 }
 // A deep bell, or the same one struck from outside.
@@ -120,7 +120,7 @@ function advanceHermit(o,dt){
   if(a.t>breakTime)nextHermitAct(o)
  }else if(a.kind==='stagger'){
   if(crossed(.3)){noise(300,70,.2,.3);tollBell(165,.08,.8)}
-  if(a.t>2.75)nextHermitAct(o)
+  if(a.t>reeling(2.75))nextHermitAct(o)
  }else{
   if(a.kind==='swipe'&&crossed(.1))noise(200,700,.3,.25)
   if(a.kind==='blows'&&crossed(.3)){o.knock=0;o.rings.push({age:0});tollBell(196,.12,1.1);noise(900,200,.06,.2)}
@@ -469,7 +469,7 @@ function drawHermit(o){
   c.restore();return
  }
  if(!player.hp&&deathAge>=hermitGloat){part(hermitLaugh()+worn);c.restore();return}
- if(a.kind==='stagger'){part((s<.1?'DT':s<2.45?o.jolt<.13?'TF':'T'+swung(s,6,6):s<2.57?'TG1':s<2.69?'TG2':'G0')+worn,jolt+(s<.25?calm*Math.sin(s*60):0));c.restore();return}
+ if(a.kind==='stagger'){part((s<.1?'DT':s<reeling(2.45)?o.jolt<.13?'TF':'T'+swung(s,6,6):s<reeling(2.57)?'TG1':s<reeling(2.69)?'TG2':'G0')+worn,jolt+(s<.25?calm*Math.sin(s*60):0));c.restore();return}
  part(hermitBladePose(o)+worn,jolt+(o.knock<.24?calm*2*Math.sin(o.knock*60)*(1-o.knock/.24):0))
  c.restore()
 }
@@ -518,7 +518,7 @@ function drawHermitFront(o){
   for(let k=0;k<=34;k++){const f=k/34,q=from+(to-from)*f,w=1+round(3*f);box(cx+rad*Math.cos(q),cy+rad*(b.i%2?.34:.7)*Math.sin(q),w,w,f>.6?'#fffbe0':'#d2ae5c')}
   c.globalAlpha=1
  }
- if(a.kind==='stagger'&&a.t<2.4)for(let i=0;i<3;i++){
+ if(a.kind==='stagger'&&a.t<reeling(2.4))for(let i=0;i<3;i++){
   const q=(reduced.matches?0:time*5)+i*2.1,x=round(o.x-32+11*Math.cos(q)),y=round(floor-66+3*Math.sin(q));box(x-2,y,5,1,gold);box(x,y-2,1,5,gold);box(x,y,1,1,ivory)
  }
 }

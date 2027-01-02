@@ -133,7 +133,7 @@ function staggerGolem(o){
   openingStart=o.clock;openingLength=0
  }
  o.staggered=true
- openingLength=Math.max(openingLength,o.clock-openingStart+golemStagger)
+ openingLength=Math.max(openingLength,o.clock-openingStart+reeling(golemStagger))
  cycleTime=openingStart+openingLength+golemReset
  beep(420,70,.5,.2,'sawtooth')
 }
