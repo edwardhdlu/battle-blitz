@@ -263,7 +263,7 @@ function releaseNote(){
  messageTime=0
 }
 function noteColor(text){
- return ['PERFECT','COUNTER +10','COUNTER +4','SPLIT OPEN','TIER 3','TIER 4'].includes(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
+ return /^(PERFECT|COUNTER|SPLIT OPEN|TIER)/.test(text)?sky:['STAGGERED','BLOCK','NO STAMINA'].includes(text)?gold:'#ff8787'
 }
 function drawNotes(){
  const low=level===5||level>=7,y=viewHeight*.78-(low?42:60),x=low?34:72
@@ -491,7 +491,7 @@ function incoming(amount,red,comboHit=true){
     cycleTime+=bonus
    }
    parried(u)
-   felled?note('STAGGERED',1.2):note(u.flow>1?'PERFECT x'+u.flow:'PERFECT',.45);sparks(u.x+u.dir*2,u.y-9)
+   felled?note('STAGGERED',1.2):note(perfectText(u),.45);sparks(u.x+u.dir*2,u.y-9)
    ringSteel();freeze=.058
    if(level===3&&!u.floor&&enemy.crystals>0)breakCrystal(enemy)
   }else{

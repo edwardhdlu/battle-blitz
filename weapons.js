@@ -49,6 +49,7 @@ function parried(u){
  if(!kit().reflect)return
  u.flow=Math.min(kit().flow.most/kit().flow.step,u.flow+1);u.ripostes.push({at:time+.05,power:kit().reflect+flowing(u)})
 }
+const perfectText=u=>u.flow>1?'PERFECT x'+u.flow:'PERFECT'
 const flowing=u=>kit().flow?u.flow*kit().flow.step:0
 // What he sends back does its own damage when it gets there.
 function sentBack(u){u.ripostes.pop()}

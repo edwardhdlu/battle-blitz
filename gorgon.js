@@ -84,7 +84,7 @@ function advanceGorgon(o,dt){
    // Parried like anything else: her own look comes back at her.
    look.cut=true;u.guard=0;u.guardAge=Infinity;blockInputs.clear()
    parried(u);u.stunFlash=false
-   note('PERFECT',.45);sparks(u.x+2,u.y-9);ringSteel();freeze=.058;shakeAge=0;shakeStrength=2.6;hud()
+   note(perfectText(u),.45);sparks(u.x+2,u.y-9);ringSteel();freeze=.058;shakeAge=0;shakeStrength=2.6;hud()
    if(look===a.looks[a.looks.length-1])return reflectGaze(o)
   }
   if(gazing(o)){
