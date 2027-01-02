@@ -3,10 +3,48 @@
 // that is where it can be cut. Hurt enough, they break the boat up from the stern forward and
 // he has to jump for it, twice. Then the sea goes quiet, and the rest of it comes up in the gap.
 const krakenX=127,krakenKnight=53,krakenHP=660
-const krakenBags=[['lash','slam','barrel'],['lash','flurry','spear','slam','barrel']]
+const krakenBags=[['lash','slam','barrel'],['lash','flurry','spear','slam','barrel','gaze']]
 // The far arm is b, the near one a. Each set is when the first lands, then the gaps.
 const krakenSets=[[[['b',1.25],['a',.72]],[['a',1.2],['b',.72],['a',.78]]],[[['a',1.1],['b',.56],['a',.62]],[['b',1.1],['a',.52],['b',.9]],[['a',1.1],['b',.56],['a',.62],['b',.56]]]]
 const krakenOpenFor=[1.15,.98],krakenRedFor=.62,barrelOut=.62,barrelHome=.36,krakenSurface=.6,boatBreaks=[2.05,3.65],deckWide=111,deckSlide=.52,surfaceAt=5.25,surfaceFor=6.5
+// Its stare. Everything goes dark but what is looking at him. Eyes come open in the dark, and
+// then look at him in the order they opened, in the same rhythm: a pale one to be turned
+// aside, a red one raking the deck. The great one is always last. Each is how long after the
+// one before, and whether it is red.
+const gazeSets=[[[[0],[.6],[1,1]],[[0],[1,1],[.85]],[[0],[.85],[.52]]],[[[0],[.55],[1,1],[.85]],[[0],[1,1],[.85],[.52]],[[0],[.52],[.85],[1,1]]]]
+// The red one is always far out over the stern, so that its look passes under him when he jumps.
+const gazeSpots=[[44,-82],[68,-62],[60,-108],[84,-88]],gazeRed=[108,-106],gazeDark=.5,gazePace=.62,gazeWait=.8,gazeGreat=1.2
+function planGaze(o,a){
+ const set=gazeSets[o.hp<bossMaxHP*.3?1:0],spots=[...gazeSpots].sort(()=>Math.random()-.5);let t=0
+ a.eyes=set[o.stares++%set.length].map(([gap,red])=>({red:!!red,from:t+=gap,spot:red?gazeRed:spots.pop()}))
+ const first=gazeDark+.1+t*gazePace+gazeWait
+ for(const e of a.eyes){e.open=gazeDark+.1+e.from*gazePace;e.at=first+e.from}
+ a.great=a.end=first+t+gazeGreat;a.arm='gaze'
+}
+const gazeMeets=()=>[player.x+17,floor-14]
+function advanceGaze(o,a,crossed){
+ const u=player
+ if(crossed(.02)){beep(90,40,.9,.3,'sine');noise(500,60,.8,.3)}
+ a.eyes.forEach((e,i)=>{
+  if(crossed(e.open)){beep(e.red?180:330+i*70,e.red?120:390+i*70,.16,.12,'triangle');noise(1400,500,.06,.12)}
+  if(e.red){if(crossed(e.at-krakenRedFor))beep(110,330,.5,.12);if(crossed(e.at-.2))noise(600,2200,.34,.3)}
+  else if(crossed(e.at-glintLead-.03))beep(880,1320,.09,.09)
+  if(!crossed(e.at))return
+  if(e.red){if(u.y>floor-12)incoming(20,true,false);beep(420,90,.26,.16,'sawtooth');return}
+  noise(3200,900,.1,.3);beep(980,240,.12,.14,'sawtooth')
+  if(u.y<=floor-24)return
+  u.clash=0;incoming(10,false,false);if(u.clash>0){e.cut=true;beep(700,160,.16,.12,'triangle')}
+ })
+ if(!u.hp)return
+ if(crossed(a.great-.95))beep(60,240,.9,.26,'sawtooth')
+ if(crossed(a.great-glintLead-.03))beep(880,1320,.09,.12)
+ if(crossed(a.great)){
+  noise(2400,200,.34,.6);beep(620,60,.4,.26,'sawtooth');shakeAge=0;shakeStrength=3.6
+  if(u.y>floor-24){u.clash=0;incoming(15,false,false);if(!u.hp)return;if(u.clash>0)a.turned=a.t}
+ }
+ // It cannot bear to be looked at either.
+ if(a.turned&&crossed(a.turned+.2)){const [x,y]=krakenEye(o);for(let i=0;i<18;i++)krakenBit(x,y,(Math.random()-.5)*170,(Math.random()-.7)*130,i%2?'#a8fce8':'#ffffff','drop');noise(1800,160,.2,.55);shakeAge=0;shakeStrength=4;o.glare=0;dazeKraken(o,true)}
+}
 function startKraken(o){
  o.shown=null
  slamBeats=[];comboTimes=[];slamTime=Infinity;openingStart=Infinity;openingLength=0;cycleTime=Infinity
@@ -19,6 +57,8 @@ function nextKrakenAct(o){
   const bag=[...krakenBags[o.raged?1:0]]
   while(bag.length)o.bag.push(...bag.splice(Math.floor(Math.random()*bag.length),1))
   if(o.bag[0]===o.last)o.bag.push(o.bag.shift())
+  // The first thing it does when it has come up is look at him.
+  if(o.raged&&!o.stares)o.bag.sort((x,y)=>(y==='gaze')-(x==='gaze'))
  }
  const kind=o.last=o.bag.shift(),r=o.raged?1:0,a={kind,beats:[],slams:[]}
  if(kind==='lash'){let t=0;a.beats=krakenSets[r][o.sets++%krakenSets[r].length].map(([arm,gap])=>({arm,at:t+=gap}))}
@@ -26,6 +66,7 @@ function nextKrakenAct(o){
  if(kind==='flurry'){const [x,y]=o.turns++%2?['a','b']:['b','a'];a.beats=[{arm:x,at:1.1},{arm:y,at:1.66}];a.slams=[{arm:x,at:2.7}]}
  if(kind==='barrel')a.beats=[{arm:'b',at:r?1.85:2.05,barrel:true}]
  if(kind==='spear')a.beats=[{arm:'b',at:1.1},{arm:'spear',at:1.95}]
+ if(kind==='gaze'){planGaze(o,a);return krakenDo(o,a)}
  const last=[...a.beats,...a.slams].sort((x,y)=>x.at-y.at).pop();a.end=last.at;a.arm=last.arm
  krakenDo(o,a)
 }
@@ -60,9 +101,10 @@ function advanceKraken(o,dt){
   // Nothing at all for a moment. Then a good deal.
   if(crossed(surfaceAt-.75))beep(46,64,.8,.3,'sine')
   if(a.t>surfaceAt-.45&&a.t<surfaceAt&&Math.random()<dt*60)krakenWet(112+Math.random()*30,floor-4,1,26)
-  if(crossed(surfaceAt)){o.raged=true;o.surge=0;note('ENRAGED',1.1);shakeAge=0;shakeStrength=6;noise(1100,50,.9,.75);beep(150,36,.9,.36,'sawtooth');krakenWet(124,floor-14,60,150)}
+  if(crossed(surfaceAt)){o.raged=true;o.bag=[];o.surge=0;note('ENRAGED',1.1);shakeAge=0;shakeStrength=6;noise(1100,50,.9,.75);beep(150,36,.9,.36,'sawtooth');krakenWet(124,floor-14,60,150)}
   if(a.t>surfaceFor)krakenRest(o);return
  }
+ if(a.kind==='gaze'){advanceGaze(o,a,crossed);if(o.act!==a||!u.hp)return}
  for(const b of a.beats){
   if(crossed(b.at-glintLead-.03))beep(880,1320,.09,.09)
   if(b.barrel){
@@ -88,14 +130,14 @@ function advanceKraken(o,dt){
   if(crossed(s.at)){noise(420,50,.34,.6);beep(92,30,.3,.3);shakeAge=0;shakeStrength=4.2;krakenWet(u.x+20,floor-2,18,54);if(u.y>floor-12){incoming(20,true,false);if(!u.hp)return}}
  }
  if(a.beats.length>1&&!a.slams.length&&a.t>a.end+.12&&a.clean===a.beats.length)return dazeKraken(o)
- if(a.t>a.end+krakenOpenFor[o.raged?1:0]+.18&&!a.returned)krakenRest(o)
+ if(a.t>a.end+krakenOpenFor[o.raged?1:0]+.18&&!a.returned&&!a.turned)krakenRest(o)
 }
 function krakenOpen(o){
  const a=o.act,s=a?.t;if(!a)return false
  if(a.kind==='dazed')return s>.12&&s<a.length+.04
- return a.end!==undefined&&!a.returned&&s>a.end+.14&&s<a.end+krakenOpenFor[o.raged?1:0]+.03
+ return a.end!==undefined&&!a.returned&&!a.turned&&s>a.end+.14&&s<a.end+krakenOpenFor[o.raged?1:0]+.03
 }
-function krakenContact(u,o){if(!krakenOpen(o))return false;o.hitAt=[u.x+28,o.raged&&(o.act.kind==='dazed'||o.act.arm==='spear')?22:9];return true}
+function krakenContact(u,o){if(!krakenOpen(o))return false;o.hitAt=[u.x+28,o.raged&&(o.act.kind==='dazed'||o.act.arm==='spear'||o.act.arm==='gaze')?22:9];return true}
 function krakenStruck(o){noise(1200,260,.08,.3);o.sting=0;for(let i=0;i<7;i++)krakenBit(player.x+28,floor-10,20+Math.random()*60,-30-Math.random()*60,i%2?'#0a2a30':'#3cc4ac','drop')}
 function krakenDanger(o){const a=o.act;return !!a?.slams?.some(s=>a.t>s.at-krakenRedFor&&a.t<s.at)||a?.kind==='haul'&&boatBreaks.some(at=>a.t>at-krakenRedFor&&a.t<at)}
 // How far the boat has still to go by under him.
@@ -105,7 +147,8 @@ let krakenBits=[]
 function krakenBit(x,y,vx,vy,color,kind){if(krakenBits.length<220)krakenBits.push({x,y,vx,vy,color,kind,spin:Math.random()*6,life:kind==='plank'?.9+Math.random()*.8:.35+Math.random()*.4})}
 function updateKraken(o,dt){
  if(player.hp&&o.hp)o.shown=krakenLook(o)
- for(const k of ['jolt','surge','sting','slide'])o[k]+=dt
+ for(const k of ['jolt','surge','sting','slide','glare'])o[k]+=dt
+ {const a=o.act,want=o.hp&&player.hp&&a?.kind==='gaze'&&a.t<a.end+.12?1:0;o.dark+=(want-o.dark)*Math.min(1,dt*(want?7:o.glare<.5?16:6))}
  for(const s of krakenBits){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;s.vy+=280*dt;if(s.y>floor-1&&s.x<deckEdge(o)){s.y=floor-1;s.vy*=-.3;s.vx*=.6;if(Math.abs(s.vy)<14)s.vy=0}}
  krakenBits=krakenBits.filter(s=>s.life>0)
  if(!o.hp){
@@ -170,8 +213,9 @@ function krakenLook(o){
   const d=s-q.at,f=a.slams.length>1&&q!==a.slams[a.slams.length-1];arm(q.arm,'high',easeStep(d,-.95,-.5)*(1-easeStep(d,-.13,-.02)));if(d>-.5&&d<-.13){const w=calm*1.1*Math.sin(s*60);if(q.arm==='a')A=A.map(([x,y],i)=>[x+w*i/4,y]);else B=B.map(([x,y],i)=>[x+w*i/4,y])}
   arm(q.arm,'flat',easeStep(d,-.13,0)*(1-easeStep(d,.05,.22)));if(f)arm(q.arm,'limp',easeStep(d,.05,.2)*(1-easeStep(d,.45,.7)))
  }
- if(a.end!==undefined&&!a.returned){
-  const f=E(a.end+.06,a.end+.24)*(1-E(late,late+.18));if(a.arm==='spear'){head('slump',f);h.lid-=.35*f;h.turn+=calm*f*.03*Math.sin(s*9)}
+ if(a.kind==='gaze'){head({x:3,y:-10,turn:-.05,jaw:.25,lid:0},E(0,.5)*(1-E(a.end+.04,a.end+.2)));const w=easeStep(s,a.great-.9,a.great)*(s<a.great+.1?1:0);h.x+=calm*w*Math.sin(s*57)}
+ if(a.end!==undefined&&!a.returned&&!a.turned){
+  const f=E(a.end+.06,a.end+.24)*(1-E(late,late+.18));if(a.arm==='spear'||a.arm==='gaze'){head('slump',f);h.lid-=.35*f;h.turn+=calm*f*.03*Math.sin(s*9)}
   else{arm(a.arm,'limp',f);if(a.arm==='b')arm('a','cock',.85*f);const P=a.arm==='a'?A:B;if(f>0){const w=calm*f*Math.max(0,1-o.sting/.25);P[3][1]-=4*w;P[4][1]-=7*w;P[4][1]+=calm*f*Math.sin(s*8)}}
  }
  if(a.kind==='dazed'){
@@ -209,6 +253,7 @@ function krakenGaze(o){
  if(a?.kind==='dazed'&&s>.1&&s<a.length){if(o.sting<.3)return [0,0,0];const q=Math.floor(s*8)%6;return [2,...[[3,0],[1.5,-3],[-1.5,-3],[-3,0],[-1.5,3],[1.5,3]][reduced.matches?0:q]]}
  if(a?.kind==='haul')return s<surfaceAt+.95?[2,0,0]:[0,0,0]
  if(o.sting<.6)return [0,0,0]
+ if(a?.kind==='gaze'&&s<a.end+.15)return [s>a.great-.55?0:2,1.5,player.y<floor-10?-3.5:1.5]
  // Then on him, wherever he is, and narrowing as it picks its moment.
  const near=[...(a?.beats||[]),...(a?.slams||[])].some(b=>s>b.at-.55&&s<b.at+.05);return [near?0:1,1.5,player.y<floor-10?-3.5:1.5]
 }
@@ -288,7 +333,7 @@ function krakenKeg(q){
 const krakenSea=(x,t)=>floor-5+1.6*Math.sin(x*.16+t*2.1)+.9*Math.sin(x*.31-t*1.6)
 const krakenBulk=o=>o.raged?1.4:1.85
 function drawKraken(o){
- const {h,a,b,up}=krakenLook(o),stage=o.hp?wearStage(o.hp):3,t=reduced.matches?0:time,keg=krakenBarrel(o),X=78,k=krakenBulk(o),struck=up&&o.hp&&o.sting<.07?o.act?.kind==='dazed'||o.act?.arm==='spear'&&o.act.t>o.act.end?'head':o.act?.arm:'',cut=o.hp<bossMaxHP*(up?.45:.8)
+ const {h,a,b,up}=krakenLook(o),stage=o.hp?wearStage(o.hp):3,t=reduced.matches?0:time,keg=krakenBarrel(o),X=78,k=krakenBulk(o),struck=up&&o.hp&&o.sting<.07?o.act?.kind==='dazed'||['spear','gaze'].includes(o.act?.arm)&&o.act.t>o.act.end?'head':o.act?.arm:'',cut=o.hp<bossMaxHP*(up?.45:.8)
  const P=q=>q.map(([x,y])=>[x-X,y]),g=Math.round(Math.max(0,h.jaw)*4)/4,lid=Math.round(h.lid*4)/4,turn=Math.round(h.turn*20)/20
  c.save();c.beginPath();const edge=round(deckEdge(o));c.rect(-40,-240,40+edge,240+floor+1);for(let x=edge;x<156;x+=2)c.rect(x,-240,2,240+round(krakenSea(x,t))+1);c.clip();c.imageSmoothingEnabled=false
  clayBegin(1);krakenLimb(P(b),true,cut,k,struck==='b');clayShow(X,floor);if(keg?.held)krakenKeg(keg)
@@ -323,6 +368,53 @@ function krakenBelow(o,t){
  c.restore()
 }
 function krakenShadow(o){const {h,a,b}=krakenLook(o);for(const p of [a,b]){const [x,y]=p[4];if(x<98)groundShadow(x+8,20,Math.max(0,-y-6))}if(o.raged&&h.x<-16)groundShadow(92,24,0)}
+// One of the lesser eyes, as far open as it has got.
+function gazeEye(x,y,open,red,slit,hot){
+ const w=10,h=Math.max(.6,6.2*open),I=red?['#3c0610','#8c1424','#e03c40','#ffa078']:['#06302e','#1c8c80','#54e0c8','#d0fff2']
+ if(red&&hot)for(let j=-9;j<=9;j++){const q=Math.round((w+2.4)*(1-(Math.abs(j)/9.4)**1.7));if(q>0){box(x-q,y+j,2*q+1,1,'#ff3a3a')}}
+ for(let j=-8;j<=8;j++){const q=Math.round((w+1)*(1-(Math.abs(j)/(h+1.8))**1.7));if(Math.abs(j)<h+1.8&&q>=0)box(x-q,y+j,2*q+1,1,'#04080c')}
+ for(let j=-7;j<=7;j++){if(Math.abs(j)>=h)continue
+  const q=Math.round(w*(1-(Math.abs(j)/h)**1.7))
+  for(let i=-q;i<=q;i++){const d=Math.hypot(i+2,(j+1)*1.3);box(x+i,y+j,1,1,Math.abs(i+1)<=slit*(1-(j/6.4)**2)&&d<9?'#010406':hot>1?'#ffffff':I[d<4.4?3:d<6.6?2:Math.abs(i)>7.4?0:1])}}
+ if(open>.6)box(x-5,y-3,2,1,'#ffffff')
+}
+// A look, from one place to another. As wide as it is given, and white down the middle.
+function gazeRay(x0,y0,x1,y1,w,f,red){
+ const n=Math.ceil(Math.hypot(x1-x0,y1-y0));c.save()
+ for(const [k,col,al] of red?[[2.2,'#a01828',.35],[1.2,'#ff4a44',.8],[.45,'#ffe0c8',1]]:[[2.2,'#1c9486',.35],[1.2,'#5cecd0',.8],[.45,'#ffffff',1]]){c.globalAlpha=al*f;const q=Math.max(1,Math.round(w*k));for(let i=0;i<=n;i++){const g=i/n;box(Math.round(x0+(x1-x0)*g-q/2),Math.round(y0+(y1-y0)*g-q/2),q,q,col)}}
+ c.restore()
+}
+function drawStare(o,t){
+ if(o.dark<.02)return
+ const a=o.act,s=a?.kind==='gaze'?a.t:0,[ex,ey]=krakenEye(o),[mx,my]=gazeMeets()
+ c.save();c.globalAlpha=.93*o.dark;box(-12,-240,170,420,'#01040a');c.restore()
+ // The great eye is not put out with the rest. Nor is a little of the deck he stands on.
+ const L=krakenLook(o),lid=Math.round(L.h.lid*4)/4,f=krakenFace(o.hp?wearStage(o.hp):3,Math.round(Math.max(0,L.h.jaw)*4)/4,lid,Math.round(L.h.turn*20)/20,false,krakenGaze(o))
+ c.save();c.globalAlpha=o.dark;c.beginPath();for(let j=-25;j<=25;j++){const q=Math.round(25*Math.sqrt(1-(j/25.5)**2));c.rect(Math.round(ex)-q,Math.round(ey)+j,2*q+1,1)}c.clip();c.imageSmoothingEnabled=false
+ c.drawImage(clayPicture(f),round(krakenAt+L.h.x)-f.ox,round(floor+L.h.y)-f.oy);c.restore()
+ const charge=a?.kind==='gaze'?easeStep(s,a.great-.95,a.great-.05)*(s<a.great+.1?1:0):0
+ drawGlow(round(ex),round(ey),round(34+22*charge),'#5cecd0',(.34+.34*charge)*o.dark);drawGlow(player.x+4,floor,30,'#2c8c84',.3*o.dark)
+ if(a?.kind!=='gaze'||finished())return
+ for(const e of a.eyes){
+  const [X,Y]=e.spot,x=X+round(1.2*Math.sin(t*1.3+X)),y=floor+Y+round(1.4*Math.cos(t*1.1+X)),d=s-e.at
+  let open=easeStep(s,e.open,e.open+.16)*(1-easeStep(d,e.cut?.1:.16,e.cut?.2:.5));if(open<=.03)continue
+  const near=easeStep(d,-.5,-.1),hot=e.red?(d>-krakenRedFor&&d<.1?1:0):(e.cut&&d>.05||Math.abs(d)<.04?2:0)
+  drawGlow(x,y,round(20+8*near),e.red?'#ff4a44':'#5cecd0',(.26+.3*near)*open*o.dark);c.save();c.globalAlpha=Math.min(1,o.dark*1.1);gazeEye(x,y,open,e.red,d>-.5?1.1:2.6,hot);c.restore()
+  if(e.red){
+   // Down the deck from the stern end, and past him.
+   if(d>-.2&&d<.09){const g=(d+.2)/.4,fx=100+(2*player.x-100-100)*g;gazeRay(x,y,fx,floor-1,2,d>.03?1-(d-.03)/.06:1,true);for(let k=0;k<7;k++){const X2=fx+k*5;if(X2<101){c.globalAlpha=.8*(1-k/7);box(round(X2),floor-2-(k*7%5),3,2+(k*7%5),k<3?'#ffb088':'#d03038')}}c.globalAlpha=1;drawGlow(round(fx),floor,16,'#ff4a44',.6)}
+  }else{
+   if(d>-.05&&d<.1)gazeRay(x,y,mx,my,1.8,d<0?1:1-d/.1)
+   if(e.cut&&d>.02&&d<.16)gazeRay(mx,my,x,y,1.8,1-(d-.02)/.14)
+   const q=1-Math.abs(s-(e.at-glintLead))/.115;if(q>0)starGlint(x,y,q,16)
+  }
+ }
+ // It gathers itself: everything that is left of the light goes in.
+ if(charge>0)for(let i=0;i<16;i++){const q=(i*.37+s*1.9)%1,w=i*2.4+1,R=(1-q)*46+10;c.globalAlpha=charge*q;box(round(ex+Math.cos(w)*R),round(ey+Math.sin(w)*R*.8),2,1,i%3?'#5cecd0':'#ffffff')}
+ c.globalAlpha=1
+ {const q=1-Math.abs(s-(a.great-glintLead))/.13;if(q>0)starGlint(ex-3,ey,q,26)}
+ {const d=s-a.great;if(d>-.05&&d<.2)gazeRay(ex-4,ey,mx,my,6.5,d<.08?1:1-(d-.08)/.12);if(a.turned&&d>.04)gazeRay(mx,my,ex-4,ey,5,1)}
+}
 function drawKrakenFront(o){
  const a=o.act,t=reduced.matches?0:time;krakenBelow(o,t);c.save()
  // The swell it is standing in.
@@ -333,6 +425,7 @@ function drawKrakenFront(o){
   for(const b of a.beats||[]){const f=1-Math.abs(a.t-(b.at-glintLead))/.115;if(f<=0)continue;if(b.arm==='spear'){const [x,y]=L.a[4];starGlint(x-2,floor+y,f,17)}else if(b.barrel){if(keg)starGlint(keg.x,keg.y,f,16)}else{const [x,y]=L[b.arm][4];starGlint(x,floor+y,f,16)}}
   if(a.kind==='dazed'&&a.t<a.length&&a.t>.2){for(let i=0;i<4;i++){const w=t*4.6+i*Math.PI/2,x=round((o.raged?krakenAt+L.h.x-42:88)+15*Math.cos(w)),y=round(floor-(o.raged?96:34)+4*Math.sin(w)),n=Math.sin(w)>0?2:1;box(x-n,y,2*n+1,1,'#ffdf7a');box(x,y-n,1,2*n+1,'#ffdf7a');box(x,y,1,1,'#ffffff')}}
  }
+ c.globalAlpha=1;drawStare(o,t)
  for(const s of krakenBits){c.globalAlpha=Math.min(1,s.life*3);if(s.kind==='plank'){const q=s.spin+s.life*9,k=Math.cos(q),j=Math.sin(q);for(let i=-3;i<=3;i++)box(s.x+i*k,s.y+i*j-1,2,2,s.color)}else{const l=s.life>.3?2:1;box(s.x,s.y,l,l,s.color)}}
  c.globalAlpha=1
  if(o.surge<.5&&o.raged){c.globalAlpha=.6*(1-o.surge/.5);const r=16+130*o.surge/.5;for(let i=0;i<48;i++){const q=i*Math.PI/24;box(krakenX-10+Math.cos(q)*r,floor-44+Math.sin(q)*r,3,2,'#5cecd0')}c.globalAlpha=1}

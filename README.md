@@ -180,6 +180,8 @@ Beat the Drowned Bosun or open http://localhost:8010/?level=14. It has 660 HP. T
 
 At 60% health the tentacles break the boat up, from the stern to the middle and from the middle to the bow. Each time one rears up in a red outline (20 damage): jump, and the knight is thrown back to the next part, or hit and thrown there if he does not. Then the sea goes quiet, and the rest of it comes up in the gap: a deep-sea squid with one lamp of an eye. From then on it lashes faster, always slams twice, follows lashes with a slam, and **spears** him with the near tentacle (15).
 
+He also has a **stare**, and it is the first thing he does when he comes up. Everything goes dark except what is looking at the knight. Three eyes open in the dark one after another (four below 30% health), then each looks at him in the order and rhythm they opened in. Pale ones are parried (10) and the look goes back and shuts them; a red one rakes the deck and has to be jumped (20). The great eye is always last (15). Turned back with a perfect parry, it blinds and staggers him.
+
 ## Level 15 · Dread Captain
 
 Beat the Drowned Kraken or open http://localhost:8010/?level=15. He has 1100 HP and fights the way the Spectral Duelist does: in set rhythms, and every swing lands on him, so parry a beat, slash, and parry the next. The flash comes 0.25 seconds before each blow and its note climbs through the rhythm.
